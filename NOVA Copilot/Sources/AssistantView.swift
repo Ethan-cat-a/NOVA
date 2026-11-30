@@ -1104,6 +1104,7 @@ struct AssistantView: View {
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke((viewState.useDocumentLibrary || viewState.useGitContext) ? accent.opacity(0.35) : Color(nsColor: .separatorColor), lineWidth: 1))
                 }
                 .menuStyle(.borderlessButton)
+                .frame(width: 32, height: 38)
                 .accessibilityLabel(viewState.useGitContext ? "Git status enabled for next message" : (viewState.useDocumentLibrary ? "My Documents enabled for next message" : "Use My Documents for next message"))
                 .help("Choose My Documents or read-only Git context for one request")
 
@@ -1173,6 +1174,7 @@ struct AssistantView: View {
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
                 }
                 .menuStyle(.borderlessButton)
+                .frame(width: 32, height: 38)
                 .help("Attach source files, capture a screen, add copied text, or open CS Agent tools")
 
                 TextField(
@@ -1187,6 +1189,7 @@ struct AssistantView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .lineLimit(1...5)
+                    .layoutPriority(1)
                     .focused($inputFocused)
                     .disabled(viewState.isSearchingDocumentLibrary)
                     .onSubmit { sendMessage() }

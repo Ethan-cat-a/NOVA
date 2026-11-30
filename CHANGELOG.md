@@ -1,3 +1,9 @@
+# NOVA Copilot for macOS Version 2.0.1 (2026-11-30)
+
+- Fixes the chat composer becoming unusually narrow: the document/Git and attachment menus now stay at icon width, and the message field receives the remaining row space.
+- Keeps the message field expandable to five lines for longer prompts.
+- Bumps the Mac marketing version to 2.0.1 and build number to 43.
+
 # NOVA Copilot for macOS Version 2.0.0 (2026-11-19)
 
 - Restores the valid UTF-8 Swift source in the published release tree and builds the universal app sequentially to avoid Xcode runner stalls.
