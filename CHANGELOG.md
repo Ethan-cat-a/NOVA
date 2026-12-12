@@ -1,3 +1,10 @@
+# NOVA Copilot for macOS Version 2.1.1 (2026-12-12)
+
+- Keeps an empty message composer compact; it grows with the draft and the resize handle expands it when requested.
+- Skips local GPU inference unless the local health check succeeds, so a stopped GPU does not delay hosted chat.
+- Retries the backup NOVA V8 hostname after DNS, connection, timeout or server errors, only before reply text has been shown.
+- Bumps the Mac marketing version to 2.1.1 and build number to 46.
+
 # NOVA Copilot for macOS Version 2.1.0 (2026-12-12)
 
 - Uses the current NOVA V8 endpoint and lets the owner use the private local GPU for supported modes, with hosted fallback when it is unavailable before a reply starts.
