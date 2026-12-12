@@ -3,7 +3,7 @@
   <h1>NOVA COPILOT</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for NOVA V8 — one shortcut away on Mac or Windows.</p>
-  <p><strong>macOS 2.1.2 improves recovery when a model gateway returns an empty or failed stream.</strong></p>
+  <p><strong>macOS 2.1.2 improves model recovery and supports local fine-tuned models.</strong></p>
   <p>
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.2/NOVA-Copilot-2.1.2.dmg"><strong>Download latest macOS app · 2.1.2 DMG</strong></a>
     &nbsp; · &nbsp;
@@ -48,6 +48,7 @@
         <li>Read-only public GitHub repository, file, issue and pull request lookups; no private-repository or write access</li>
         <li>CS Agent replies stream as they arrive with batched rendering and periodic chat-history saves</li>
         <li>Detects blank model streams and retries the backup NOVA V8 gateway before reporting an error</li>
+        <li>Owner mode discovers the model served by the local GPU; the launcher accepts a fine-tuned model path and alias</li>
         <li>Streaming auto-scroll is coalesced to keep long replies smoother while the text continues to appear promptly</li>
         <li>The drawer handle remembers its vertical position independently on each display</li>
         <li>Include read-only Git status for a selected repository on a single request</li>

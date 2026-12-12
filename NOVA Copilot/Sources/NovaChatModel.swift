@@ -141,7 +141,10 @@ final class NovaChatModel: ObservableObject {
             }
         }
 
-        Task { await checkConnection() }
+        Task {
+            await NovaAccountStore.shared.refreshOwnerStatus()
+            await checkConnection()
+        }
     }
 
     func setMode(_ mode: NovaMode) {

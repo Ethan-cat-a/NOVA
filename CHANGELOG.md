@@ -3,7 +3,9 @@
 - Detects empty or failed model streams instead of showing a blank successful reply.
 - Retries the backup NOVA V8 gateway when the first route returns no reply text.
 - Converts upstream OpenRouter stream errors into useful NOVA error responses.
-- Bumps the Mac marketing version to 2.1.2 and build number to 47.
+- Refreshes owner access before model routing and detects the model served by the local GPU.
+- Allows the local GPU launcher to select a fine-tuned model file and alias through environment variables.
+- Bumps the Mac marketing version to 2.1.2 and build number to 48.
 
 # NOVA Copilot for macOS Version 2.1.1 (2026-12-12)
 

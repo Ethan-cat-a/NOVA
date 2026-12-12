@@ -46,7 +46,9 @@ final class NovaAPIClient {
     ]
     // AutoDL stays private. A local SSH tunnel forwards the instance's port 6006 here.
     private let localGPUChatURL = URL(string: "http://127.0.0.1:6006/v1/chat/completions")!
-    private let localGPUModel = "Qwen4-35B-A3B-GGUF"
+    private let localGPUModelsURL = URL(string: "http://127.0.0.1:6006/v1/models")!
+    private let defaultLocalGPUModel = "Qwen4-35B-A3B-GGUF"
+    private var localGPUModel = "Qwen4-35B-A3B-GGUF"
     private var localGPUAvailable = false
     private(set) var lastProviderLabel = "Vercel/OpenRouter"
 
@@ -62,6 +64,7 @@ final class NovaAPIClient {
             if let (_, response) = try? await NovaNetworkSession.shared.data(for: localRequest),
                let http = response as? HTTPURLResponse,
                (200..<300).contains(http.statusCode) {
+                localGPUModel = await discoverLocalGPUModel() ?? defaultLocalGPUModel
                 localGPUAvailable = true
                 lastProviderLabel = "Local GPU"
                 return NovaHealthResponse(ok: true, keyConfigured: true, model: localGPUModel, upstream: "Local GPU")
@@ -244,6 +247,20 @@ final class NovaAPIClient {
         return mode == "fast" || mode == "thinker" || mode == "hardthinker"
     }
 
+    private func discoverLocalGPUModel() async -> String? {
+        var request = URLRequest(url: localGPUModelsURL)
+        request.httpMethod = "GET"
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = 3
+        guard let (data, response) = try? await NovaNetworkSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let models = try? JSONDecoder().decode(LocalGPUModelsResponse.self, from: data),
+              let model = models.data?.first?.id?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !model.isEmpty else { return nil }
+        return model
+    }
+
     private func localResponseMode(messages: [NovaAPIMessage]) -> String? {
         let instructions = messages.first(where: { $0.role == "assistant" || $0.role == "system" })?.content ?? ""
         guard let match = instructions.range(of: #"Active response mode\s*\(([^)]+)\)"#, options: .regularExpression) else { return nil }
@@ -357,6 +374,13 @@ private struct LocalGPUChatChunk: Decodable {
         let delta: Delta?
     }
     let choices: [Choice]?
+}
+
+private struct LocalGPUModelsResponse: Decodable {
+    struct Model: Decodable {
+        let id: String?
+    }
+    let data: [Model]?
 }
 
 private struct GatewayErrorResponse: Decodable {
