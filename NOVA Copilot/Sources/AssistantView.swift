@@ -49,6 +49,8 @@ struct AssistantView: View {
     @ObservedObject var updateStatus: UpdaterStatus
 
     @FocusState private var inputFocused: Bool
+    @State private var composerMinimumHeight: CGFloat = 38
+    @State private var composerDragStartHeight: CGFloat?
     @State private var isConversationAtBottom = true
     @State private var isUserScrollingConversation = false
     @State private var conversationViewportBottomY: CGFloat = .infinity
@@ -119,7 +121,10 @@ struct AssistantView: View {
         .frame(minWidth: 370, minHeight: 500)
         .background(Color(nsColor: .windowBackgroundColor))
         .onExitCommand(perform: onHide)
-        .onDisappear { streamingAutoScroll.cancel() }
+        .onDisappear {
+            streamingAutoScroll.cancel()
+            model.flushDraftPersistence()
+        }
         .fileImporter(
             isPresented: $viewState.showsContextImporter,
             allowedContentTypes: [.image, .pdf, .plainText, .rtf, UTType(filenameExtension: "md") ?? .plainText] + WordDocument.importTypes + ContextTextExtractor.sourceCodeTypes,
@@ -1015,6 +1020,33 @@ struct AssistantView: View {
         .help("\(attachment.kind.label) · \(attachment.extractedText.count.formatted()) characters extracted. Review or remove this file.")
     }
 
+    private func contextModeChip(
+        _ title: String,
+        systemImage: String,
+        onRemove: @escaping () -> Void
+    ) -> some View {
+        Button(action: onRemove) {
+            HStack(spacing: 5) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 9, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 9.5, weight: .medium))
+                    .lineLimit(1)
+                Image(systemName: "xmark")
+                    .font(.system(size: 7, weight: .bold))
+                    .padding(.leading, 1)
+            }
+            .foregroundStyle(accent)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(accent.opacity(0.07), in: Capsule())
+            .overlay(Capsule().stroke(accent.opacity(0.24), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Remove \(title) from the next message")
+        .help("\(title) will be included with the next message. Click to remove it.")
+    }
+
     private func showFeedback(_ message: String, isError: Bool = false, duration: TimeInterval = 4) {
         withAnimation(.easeOut(duration: 0.18)) {
             viewState.feedbackMessage = message
@@ -1028,6 +1060,8 @@ struct AssistantView: View {
 
     private var composer: some View {
         VStack(spacing: 8) {
+            composerResizeHandle
+
             if let feedbackMessage = viewState.feedbackMessage {
                 HStack(spacing: 7) {
                     Image(systemName: viewState.feedbackIsError ? "info.circle.fill" : "checkmark.circle.fill")
@@ -1188,14 +1222,14 @@ struct AssistantView: View {
                 )
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
-                    .lineLimit(1...5)
+                    .lineLimit(1...8)
                     .layoutPriority(1)
                     .focused($inputFocused)
                     .disabled(viewState.isSearchingDocumentLibrary)
                     .onSubmit { sendMessage() }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
-                    .frame(minHeight: 38)
+                    .frame(minHeight: composerMinimumHeight, maxHeight: 188, alignment: .topLeading)
                     .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 11))
                     .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
 
@@ -1248,9 +1282,19 @@ struct AssistantView: View {
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(muted)
             }
-            if !viewState.contextAttachments.isEmpty {
+            if !viewState.contextAttachments.isEmpty || viewState.useDocumentLibrary || viewState.useGitContext {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
+                        if viewState.useDocumentLibrary {
+                            contextModeChip("My Documents", systemImage: "books.vertical") {
+                                viewState.useDocumentLibrary = false
+                            }
+                        }
+                        if viewState.useGitContext {
+                            contextModeChip("Git status", systemImage: "arrow.triangle.branch") {
+                                viewState.useGitContext = false
+                            }
+                        }
                         ForEach(viewState.contextAttachments) { attachment in
                             contextAttachmentChip(attachment)
                         }
@@ -1291,6 +1335,46 @@ struct AssistantView: View {
         .padding(.bottom, 11)
         .background(Color(nsColor: .windowBackgroundColor))
         .overlay(alignment: .top) { Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1) }
+    }
+
+    private var composerResizeHandle: some View {
+        HStack {
+            Spacer(minLength: 0)
+            Capsule()
+                .fill(muted.opacity(0.55))
+                .frame(width: 38, height: 4)
+                .frame(width: 72, height: 14)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 3)
+                        .onChanged { value in
+                            if composerDragStartHeight == nil {
+                                composerDragStartHeight = composerMinimumHeight
+                            }
+                            let startHeight = composerDragStartHeight ?? composerMinimumHeight
+                            composerMinimumHeight = min(188, max(38, startHeight - value.translation.height))
+                        }
+                        .onEnded { _ in composerDragStartHeight = nil }
+                )
+                .accessibilityElement()
+                .accessibilityLabel("Resize message composer")
+                .accessibilityValue(composerMinimumHeight > 38 ? "Expanded" : "Compact")
+                .accessibilityHint("Drag up to make more writing space. Drag down to reduce it.")
+                .accessibilityAdjustableAction { direction in
+                    withAnimation(.easeOut(duration: 0.15)) {
+                        switch direction {
+                        case .increment:
+                            composerMinimumHeight = min(188, composerMinimumHeight + 24)
+                        case .decrement:
+                            composerMinimumHeight = max(38, composerMinimumHeight - 24)
+                        @unknown default:
+                            break
+                        }
+                    }
+                }
+            Spacer(minLength: 0)
+        }
+        .frame(height: 14)
     }
 }
 
