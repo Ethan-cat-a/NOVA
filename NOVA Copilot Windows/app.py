@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 38543)
-Total output lines: 2952
-
 from __future__ import annotations
 
 import ctypes
@@ -1189,7 +1186,688 @@ class NovaCopilotApp:
             "bottom": max(600, self.root.winfo_screenheight()),
         }
 
-    def _place_window(self, window: tk.Toplevel | tk.Tk, x: int, y: int, width: int, height: int) -> N…8543 tokens truncated…       sections = [paragraph.text for paragraph in document.paragraphs if paragraph.text.strip()]
+    def _place_window(self, window: tk.Toplevel | tk.Tk, x: int, y: int, width: int, height: int) -> None:
+        window.geometry(f"{width}x{height}")
+        window.update_idletasks()
+        try:
+            set_window_pos = ctypes.windll.user32.SetWindowPos
+            set_window_pos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.wintypes.UINT]
+            set_window_pos.restype = ctypes.wintypes.BOOL
+            set_window_pos(
+                window.winfo_id(), None, x, y, 0, 0,
+                0x0001 | 0x0004 | 0x0010,  # NOSIZE, NOZORDER, NOACTIVATE
+            )
+        except (AttributeError, OSError, tk.TclError):
+            window.geometry(f"{width}x{height}+{max(0, x)}+{max(0, y)}")
+
+    def _place_panel_on_monitor(self, monitor: dict[str, int | str] | None) -> None:
+        area = self._work_area(monitor)
+        width = min(430, max(370, int(area["right"]) - int(area["left"]) - 20))
+        height = min(700, max(520, int(area["bottom"]) - int(area["top"]) - 24))
+        key = str(area["device"])
+        saved = self.monitor_positions.get(key, {})
+        if isinstance(saved, dict):
+            try:
+                saved_x = int(saved.get("x", int(area["right"]) - int(area["left"]) - width - 14))
+                saved_y = int(saved.get("y", 24))
+            except (TypeError, ValueError):
+                saved_x = int(area["right"]) - int(area["left"]) - width - 14
+                saved_y = 24
+            x = int(area["left"]) + saved_x
+            y = int(area["top"]) + saved_y
+        else:
+            x = int(area["right"]) - width - 14
+            y = int(area["top"]) + 24
+        x = min(max(x, int(area["left"])), int(area["right"]) - width)
+        y = min(max(y, int(area["top"])), int(area["bottom"]) - height)
+        self._place_window(self.root, x, y, width, height)
+        self.current_monitor = area
+
+    def _remember_panel_position(self) -> None:
+        try:
+            x, y = self.root.winfo_x(), self.root.winfo_y()
+            width, height = self.root.winfo_width(), self.root.winfo_height()
+            monitor = _monitor_at_point(x + width // 2, y + height // 2) or self.current_monitor
+            area = self._work_area(monitor)
+            self.monitor_positions[str(area["device"])] = {
+                "x": x - int(area["left"]),
+                "y": y - int(area["top"]),
+            }
+            self.current_monitor = area
+            self.preferences["monitor_positions"] = self.monitor_positions
+            save_preferences(self.preferences)
+        except (tk.TclError, TypeError, ValueError):
+            pass
+
+    def _place_edge_handle(self) -> None:
+        if not self.edge_window:
+            return
+        area = self._work_area(self.current_monitor)
+        width, height = 42, 112
+        x = int(area["right"]) - width
+        y = min(max(int(area["top"]) + (int(area["bottom"]) - int(area["top"]) - height) // 2, int(area["top"])), int(area["bottom"]) - height)
+        self._place_window(self.edge_window, x, y, width, height)
+
+    def _apply_text_scale(self, root: tk.Misc | None) -> None:
+        if root is None:
+            return
+        widgets = [root]
+        while widgets:
+            widget = widgets.pop()
+            try:
+                widgets.extend(widget.winfo_children())
+                font_spec = widget.cget("font")
+                if not font_spec:
+                    continue
+                original = self._original_fonts.get(widget)
+                if original is None:
+                    font = tkfont.Font(root=self.root, font=font_spec)
+                    original = tuple(font.cget(name) for name in ("family", "size", "weight", "slant", "underline", "overstrike"))
+                    self._original_fonts[widget] = original
+                family, size, weight, slant, underline, overstrike = original
+                scaled_size = max(8, round(abs(int(size)) * self.text_scale))
+                scaled = tkfont.Font(root=self.root, family=family, size=scaled_size, weight=weight, slant=slant, underline=underline, overstrike=overstrike)
+                self._scaled_fonts[widget] = scaled
+                widget.configure(font=scaled)
+            except (tk.TclError, TypeError, ValueError):
+                continue
+
+    def _change_text_scale(self, delta: float) -> None:
+        self.text_scale = min(1.3, max(0.85, round(self.text_scale + delta, 2)))
+        self.preferences["text_scale"] = self.text_scale
+        save_preferences(self.preferences)
+        for window in (self.root, self.edge_window):
+            self._apply_text_scale(window)
+        self.status_label.configure(text=f"Text size {round(self.text_scale * 100)}%")
+
+    def increase_text_size(self) -> str:
+        self._change_text_scale(0.1)
+        return "break"
+
+    def decrease_text_size(self) -> str:
+        self._change_text_scale(-0.1)
+        return "break"
+
+    def _cycle_focus(self, event: tk.Event) -> str:
+        try:
+            current = self.root.focus_get()
+            if current:
+                target = current.tk_focusPrev() if event.state & 0x0001 else current.tk_focusNext()
+                if target:
+                    target.focus_set()
+        except tk.TclError:
+            pass
+        return "break"
+
+    def _remember_foreground_app(self) -> None:
+        app_name = _foreground_executable()
+        own_names = {"nova copilot.exe", Path(sys.executable).name.lower()}
+        if app_name and app_name not in own_names:
+            self.last_foreground_app = app_name
+
+    def set_mode_for_current_app(self) -> None:
+        app_name = self.last_foreground_app
+        if not app_name:
+            messagebox.showinfo("App mode defaults", f"Press {HOTKEY_LABEL} from an app first. Then choose its default mode here.", parent=self.root)
+            return
+        dialog = tk.Toplevel(self.root)
+        dialog.title(f"Default mode · {app_name}")
+        dialog.transient(self.root)
+        dialog.resizable(False, False)
+        tk.Label(dialog, text=f"New chats opened from {app_name} will use this mode.", wraplength=340, justify="left").pack(fill="x", padx=16, pady=(16, 10))
+        current = self.app_mode_defaults.get(app_name, "Use current mode")
+        mode_var = tk.StringVar(value=current if current in MODE_INSTRUCTIONS else "Use current mode")
+        ttk.Combobox(dialog, textvariable=mode_var, values=("Use current mode", *MODE_INSTRUCTIONS.keys()), state="readonly", width=24).pack(fill="x", padx=16)
+        buttons = tk.Frame(dialog)
+        buttons.pack(fill="x", padx=16, pady=14)
+        tk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="right")
+
+        def save() -> None:
+            selected = mode_var.get()
+            if selected == "Use current mode":
+                self.app_mode_defaults.pop(app_name, None)
+            else:
+                self.app_mode_defaults[app_name] = selected
+            self.preferences["app_mode_defaults"] = self.app_mode_defaults
+            save_preferences(self.preferences)
+            dialog.destroy()
+            messagebox.showinfo("App mode saved", f"New chats opened from {app_name} will use {selected}.", parent=self.root)
+
+        tk.Button(buttons, text="Save", bg=ACCENT, fg=WHITE, relief="flat", command=save).pack(side="right", padx=(0, 8))
+        self._apply_text_scale(dialog)
+        dialog.bind("<Escape>", lambda _event: dialog.destroy())
+        dialog.grab_set()
+
+    def _create_edge_handle(self) -> None:
+        self.edge_window = tk.Toplevel(self.root)
+        self.edge_window.overrideredirect(True)
+        self.edge_window.attributes("-topmost", True)
+        self.edge_window.configure(bg="#14284E")
+        self.edge_window.geometry("42x112+0+0")
+        self.edge_window.withdraw()
+        handle = tk.Button(self.edge_window, text="✦\n│\nNOVA\n›", font=("Segoe UI", 9, "bold"), bg="#14284E", fg=WHITE, activebackground="#213D70", activeforeground=WHITE, relief="flat", bd=0, cursor="hand2", command=self.show_panel)
+        handle.pack(fill="both", expand=True)
+        self.edge_window.bind("<Enter>", lambda _e: self.edge_window.attributes("-alpha", 1.0))
+
+    def show_edge_handle(self) -> None:
+        if self._closing or not self.edge_window:
+            return
+        try:
+            self._place_edge_handle()
+            self.edge_window.deiconify()
+            self.edge_window.lift()
+        except tk.TclError:
+            pass
+
+    def show_panel(self) -> None:
+        if self._closing:
+            return
+        self.current_monitor = _monitor_at_cursor() or self.current_monitor
+        self._place_panel_on_monitor(self.current_monitor)
+        if self.edge_window:
+            self.edge_window.withdraw()
+        self.root.deiconify()
+        self.root.lift()
+        if self.pinned:
+            self.root.attributes("-topmost", True)
+        self.root.focus_force()
+        self.input_text.focus_set()
+
+    def hide_panel(self) -> None:
+        if self._closing:
+            return
+        self._remember_panel_position()
+        self.root.withdraw()
+        self.show_edge_handle()
+
+    def toggle_panel(self) -> None:
+        if self.root.state() == "withdrawn":
+            self.show_panel()
+        else:
+            self.hide_panel()
+
+    def _menu_toggle_pin(self) -> None:
+        self.pinned = bool(self.pin_menu_var.get())
+        self._apply_pin_state()
+
+    def toggle_pin(self) -> None:
+        self.pinned = not self.pinned
+        if hasattr(self, "pin_menu_var"):
+            self.pin_menu_var.set(self.pinned)
+        self._apply_pin_state()
+
+    def _apply_pin_state(self) -> None:
+        self.root.attributes("-topmost", self.pinned)
+        self.pin_button.configure(fg=ACCENT if self.pinned else MUTED, text="📌" if self.pinned else "⌖")
+
+    def set_mode(self, mode: str) -> None:
+        self.current_thread["mode"] = mode
+        self.current_thread["updated_at"] = utc_now()
+        self._update_mode_buttons()
+        self._save()
+
+    def toggle_word_doc_mode(self) -> None:
+        thread = self.current_thread
+        thread["word_doc_mode"] = not bool(thread.get("word_doc_mode", False))
+        thread["updated_at"] = utc_now()
+        if not thread["word_doc_mode"]:
+            self.pending_context.pop(thread["id"], None)
+        self._update_mode_buttons()
+        self._update_attachment_status()
+        self._save()
+
+    def _update_mode_buttons(self) -> None:
+        selected = self.current_thread.get("mode", "Fast")
+        for mode, button in getattr(self, "mode_buttons", {}).items():
+            active = mode == selected
+            button.configure(bg=ACCENT_LIGHT if active else WHITE, fg=ACCENT if active else MUTED, font=("Segoe UI", 8, "bold" if active else "normal"))
+        word_doc_active = bool(self.current_thread.get("word_doc_mode", False))
+        self.word_doc_button.configure(
+            bg=ACCENT_LIGHT if word_doc_active else WHITE,
+            fg=ACCENT if word_doc_active else MUTED,
+            font=("Segoe UI", 8, "bold" if word_doc_active else "normal"),
+        )
+        if hasattr(self, "attach_button"):
+            self.attach_button.configure(fg=ACCENT if self.current_thread.get("word_doc_mode", False) else MUTED)
+
+    def _update_attachment_status(self) -> None:
+        context = self.pending_context.get(self.active_thread_id)
+        if context:
+            self.attachment_status.configure(text=f"Attached: {context['name']} · text previewed before sending")
+        elif self.current_thread.get("word_doc_mode", False):
+            self.attachment_status.configure(text="Word Doc mode · use ＋ to attach a .docx, or describe a new document")
+        else:
+            self.attachment_status.configure(text="")
+            self.attachment_status.pack_forget()
+            return
+        if not self.attachment_status.winfo_manager():
+            self.attachment_status.pack(fill="x", pady=(6, 0), before=self.footer)
+
+    def new_chat(self) -> None:
+        if self.is_sending:
+            self.stop_response()
+        thread = new_thread()
+        preferred_mode = self.app_mode_defaults.get(self.last_foreground_app or "")
+        if preferred_mode in MODE_INSTRUCTIONS:
+            thread["mode"] = preferred_mode
+        self.threads.insert(0, thread)
+        self.active_thread_id = thread["id"]
+        self.input_text.delete("1.0", "end")
+        self._save()
+        self._render_conversation()
+        self._update_mode_buttons()
+        self._update_attachment_status()
+        self._refresh_history_menu()
+        self.input_text.focus_set()
+
+    def switch_thread(self, thread_id: str) -> None:
+        if not any(t["id"] == thread_id for t in self.threads):
+            return
+        if self.is_sending:
+            self.stop_response()
+        self.active_thread_id = thread_id
+        self.input_text.delete("1.0", "end")
+        self._render_conversation()
+        self._update_mode_buttons()
+        self._update_attachment_status()
+        self._refresh_history_menu()
+        self.input_text.focus_set()
+
+    def clear_current_chat(self) -> None:
+        if self.is_sending:
+            self.stop_response()
+        self.current_thread["messages"] = []
+        self.current_thread["title"] = "New chat"
+        self.current_thread["updated_at"] = utc_now()
+        self.pending_context.pop(self.current_thread["id"], None)
+        self._save()
+        self._render_conversation()
+        self._update_attachment_status()
+        self._refresh_history_menu()
+
+    def insert_clipboard(self) -> None:
+        try:
+            copied = self.root.clipboard_get().strip()
+        except tk.TclError:
+            copied = ""
+        if not copied:
+            messagebox.showinfo("Clipboard", "No text found. Copy some text in any app first.", parent=self.root)
+            return
+        context = "Use this copied text as context.\n\n--- Clipboard text ---\n" + copied[:18000] + "\n--- End clipboard text ---\n"
+        existing = self.input_text.get("1.0", "end-1c").strip()
+        self.input_text.delete("1.0", "end")
+        self.input_text.insert("1.0", (existing + "\n\n" if existing else "") + context)
+        self.input_text.focus_set()
+
+    def _sendto_shortcut_path(self) -> Path:
+        app_data = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+        return app_data / "Microsoft" / "Windows" / "SendTo" / "NOVA Copilot.cmd"
+
+    def install_explorer_sendto(self) -> None:
+        """Add a per-user File Explorer Send To command; it needs no admin rights."""
+        shortcut = self._sendto_shortcut_path()
+        try:
+            shortcut.parent.mkdir(parents=True, exist_ok=True)
+            pythonw = Path(sys.executable).with_name("pythonw.exe")
+            runner = pythonw if not getattr(sys, "frozen", False) and pythonw.exists() else Path(sys.executable)
+            launcher = f'"{runner}"'
+            if not getattr(sys, "frozen", False):
+                launcher += f' "{Path(__file__).resolve()}"'
+            shortcut.write_text(
+                "@echo off\r\n"
+                "setlocal\r\n"
+                f"{launcher} --explorer-file %*\r\n",
+                encoding="utf-8",
+            )
+            messagebox.showinfo(
+                "Explorer shortcut added",
+                "NOVA Copilot is now available under File Explorer → right-click → Show more options → Send to.\n\n"
+                "Choose one or more supported files to review their text before attaching them.",
+                parent=self.root,
+            )
+        except OSError as exc:
+            messagebox.showerror("Explorer shortcut", f"Could not add the Send To shortcut.\n\n{exc}", parent=self.root)
+
+    def remove_explorer_sendto(self) -> None:
+        try:
+            self._sendto_shortcut_path().unlink(missing_ok=True)
+            messagebox.showinfo("Explorer shortcut removed", "NOVA Copilot was removed from File Explorer’s Send To menu.", parent=self.root)
+        except OSError as exc:
+            messagebox.showerror("Explorer shortcut", f"Could not remove the Send To shortcut.\n\n{exc}", parent=self.root)
+
+    def _read_explorer_file(self, path: Path) -> tuple[str, str]:
+        if path.stat().st_size > 12_000_000:
+            raise ValueError(f"{path.name} is larger than the 12 MB per-file limit.")
+        suffix = path.suffix.lower()
+        if suffix == ".docx":
+            from docx import Document
+
+            document = Document(path)
+            sections = [paragraph.text for paragraph in document.paragraphs if paragraph.text.strip()]
+            for table in document.tables:
+                for row in table.rows:
+                    cells = [cell.text.replace("\n", " ").strip() for cell in row.cells]
+                    if any(cells):
+                        sections.append("\t".join(cells))
+            text = "\n".join(sections).strip()
+            kind = "Word document"
+        elif suffix == ".pdf":
+            from pypdf import PdfReader
+
+            reader = PdfReader(str(path))
+            if len(reader.pages) > 40:
+                raise ValueError(f"{path.name} has more than 40 pages.")
+            text = "\n\n".join((page.extract_text() or "") for page in reader.pages).strip()
+            kind = "PDF"
+        elif suffix in PROJECT_SOURCE_EXTENSIONS:
+            if path.stat().st_size > PROJECT_FILE_SIZE_LIMIT:
+                raise ValueError(f"{path.name} is larger than the {PROJECT_FILE_SIZE_LIMIT // 1000} KB per-file limit.")
+            text = path.read_text(encoding="utf-8", errors="replace").strip()
+            kind = "text or source file"
+        else:
+            raise ValueError(f"{path.name} is not a supported text, source, .docx, or PDF file.")
+        if not text:
+            raise ValueError(f"No readable text was found in {path.name}.")
+        return kind, text
+
+    def _open_explorer_files(self, file_paths: list[str]) -> None:
+        readable: list[tuple[str, str, str]] = []
+        errors: list[str] = []
+        for raw_path in file_paths[:5]:
+            path = Path(raw_path)
+            try:
+                if not path.is_file():
+                    raise ValueError("The selected path is not a file.")
+                kind, text = self._read_explorer_file(path)
+                readable.append((path.name, kind, text))
+            except Exception as exc:
+                errors.append(f"{path.name}: {exc}")
+        if not readable:
+            messagebox.showerror("Send to NOVA", "NOVA could not read the selected files.\n\n" + "\n".join(errors), parent=self.root)
+            return
+
+        remaining = CONTEXT_LIMIT - 512
+        sections: list[str] = []
+        for name, kind, text in readable:
+            if remaining <= 0:
+                break
+            excerpt = text[:remaining]
+            sections.append(f"File: {name} ({kind})\n--- Begin file ---\n{excerpt}\n--- End file ---")
+            remaining -= len(excerpt)
+        notes = f"Reviewed {len(readable)} selected file(s)."
+        if errors:
+            notes += " Skipped: " + "; ".join(errors[:3])
+        self._preview_imported_text(
+            ", ".join(name for name, _, _ in readable),
+            "File Explorer selection",
+            "\n\n".join(sections) + "\n\n" + notes,
+        )
+
+    def attach_project_folder(self, *, patch_mode: bool = False) -> None:
+        folder = filedialog.askdirectory(parent=self.root, title="Choose a project folder for a patch" if patch_mode else "Choose a project folder")
+        if not folder:
+            return
+        patch_prompt = ""
+        if patch_mode:
+            current_draft = self.input_text.get("1.0", "end-1c").strip()
+            if current_draft and not messagebox.askyesno("Replace the current draft?", "A project patch request will replace the unsent draft after you approve the file preview. Continue?", parent=self.root):
+                return
+            patch_prompt = simpledialog.askstring("Describe the change", "What should NOVA change in this project?", parent=self.root)
+            if not patch_prompt or not patch_prompt.strip():
+                return
+        root = Path(folder).resolve()
+        candidates: list[Path] = []
+        scanned = 0
+        scan_limit_reached = False
+        for directory, directories, filenames in os.walk(root, followlinks=False):
+            scanned += 1
+            if scanned > PROJECT_SCAN_LIMIT:
+                scan_limit_reached = True
+                break
+            directories[:] = sorted(name for name in directories if name.lower() not in PROJECT_EXCLUDED_DIRS)
+            available_entries = max(0, PROJECT_SCAN_LIMIT - scanned)
+            ordered_filenames = sorted(filenames[:available_entries], key=str.lower)
+            if len(filenames) > available_entries:
+                scan_limit_reached = True
+            for filename in ordered_filenames:
+                scanned += 1
+                lower = filename.lower()
+                path = Path(directory) / filename
+                if lower in PROJECT_EXCLUDED_FILES or lower.startswith(".env"):
+                    continue
+                if path.suffix.lower() not in PROJECT_SOURCE_EXTENSIONS:
+                    continue
+                if path.suffix.lower() in {".pem", ".key", ".p12", ".pfx", ".p8", ".cer", ".crt"}:
+                    continue
+                try:
+                    path.resolve().relative_to(root)
+                except (OSError, ValueError):
+                    continue
+                candidates.append(path)
+            if scan_limit_reached:
+                break
+
+        priority_names = {"readme.md": 0, "pyproject.toml": 1, "package.json": 1, "requirements.txt": 1, "go.mod": 1}
+        candidates.sort(key=lambda path: (priority_names.get(path.name.lower(), 2), str(path.relative_to(root)).lower()))
+        sections: list[str] = []
+        patch_hashes: dict[str, str] = {}
+        remaining = CONTEXT_LIMIT
+        included = 0
+        for path in candidates:
+            if included >= PROJECT_FILE_LIMIT or remaining <= 0:
+                break
+            try:
+                if path.stat().st_size > PROJECT_FILE_SIZE_LIMIT:
+                    continue
+                raw = path.read_bytes()
+                if patch_mode:
+                    text = raw.decode("utf-8-sig").strip()
+                else:
+                    text = raw.decode("utf-8", errors="replace").strip()
+            except OSError:
+                continue
+            except UnicodeDecodeError:
+                continue
+            if not text:
+                continue
+            relative = str(path.relative_to(root)).replace("\\", "/")
+            if patch_mode and len(text) > remaining:
+                continue
+            excerpt = text[:remaining]
+            sections.append(f"File: {relative}\n--- Begin file ---\n{excerpt}\n--- End file ---")
+            if patch_mode:
+                patch_hashes[relative] = hashlib.sha256(raw).hexdigest()
+            remaining -= len(excerpt)
+            included += 1
+
+        if not sections:
+            messagebox.showinfo("Project folder", "No supported, readable source or project files were found in that folder.", parent=self.root)
+            return
+        source_text = (
+            f"Read-only preview from the selected project folder: {root.name}.\n"
+            f"Included at most {PROJECT_FILE_LIMIT} files, {PROJECT_FILE_SIZE_LIMIT // 1000} KB each, and {CONTEXT_LIMIT:,} characters total. "
+            f"Scanned at most {PROJECT_SCAN_LIMIT:,} entries. Common environment and credential filenames were skipped; inspect this preview for other sensitive text.\n\n"
+            + "\n\n".join(sections)
+        )
+        extra_context: dict[str, Any] | None = None
+        if patch_mode:
+            if not patch_hashes:
+                messagebox.showinfo("Project patch", "No UTF-8 source files small enough to review were found.", parent=self.root)
+                return
+            extra_context = {
+                "patch_mode": True,
+                "patch_root": str(root),
+                "patch_hashes": patch_hashes,
+                "composer_prompt": f"Propose a small, focused code patch for this request:\n{patch_prompt.strip()}",
+            }
+        self._preview_imported_text(f"Project folder · {root.name}", "Project folder", source_text, extra_context=extra_context)
+
+    def propose_project_patch(self) -> None:
+        self.attach_project_folder(patch_mode=True)
+
+    def review_project_patch(self, message_id: str) -> None:
+        message = next((item for thread in self.threads for item in thread.get("messages", []) if item.get("id") == message_id), None)
+        context = (message or {}).get("patch_context")
+        if not isinstance(context, dict):
+            return
+        root = Path(str(context.get("root", ""))).resolve()
+        hashes = context.get("hashes")
+        if not root.is_dir() or not isinstance(hashes, dict):
+            messagebox.showerror("Review patch", "The selected project folder or its review details are no longer available.", parent=self.root)
+            return
+        try:
+            patches = parse_unified_diff(str(message.get("content", "")))
+            prepared: list[dict[str, Any]] = []
+            for patch in patches:
+                relative = patch["path"]
+                expected_hash = hashes.get(relative)
+                if not isinstance(expected_hash, str):
+                    raise ValueError(f"NOVA proposed a change to a file that was not included in the preview: {relative}")
+                target = (root / Path(*relative.split("/"))).resolve()
+                target.relative_to(root)
+                if not target.is_file() or target.stat().st_size > PROJECT_FILE_SIZE_LIMIT:
+                    raise ValueError(f"The reviewed file is missing or exceeds the file-size limit: {relative}")
+                original_bytes = target.read_bytes()
+                if hashlib.sha256(original_bytes).hexdigest() != expected_hash:
+                    raise ValueError(f"{relative} changed after the preview. Generate a new patch from the current file.")
+                encoding = "utf-8-sig" if original_bytes.startswith(b"\xef\xbb\xbf") else "utf-8"
+                original = original_bytes.decode(encoding).replace("\r\n", "\n").replace("\r", "\n")
+                updated = _apply_unified_hunks(original, patch["hunks"])
+                if updated == original:
+                    raise ValueError(f"The proposed patch does not change {relative}.")
+                newline = "\r\n" if b"\r\n" in original_bytes else "\n"
+                updated_bytes = updated.replace("\n", newline).encode(encoding)
+                diff = "".join(difflib.unified_diff(
+                    original.splitlines(keepends=True),
+                    updated.splitlines(keepends=True),
+                    fromfile=f"a/{relative}",
+                    tofile=f"b/{relative}",
+                ))
+                prepared.append({"path": relative, "target": target, "original": original_bytes, "updated": updated_bytes, "diff": diff})
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            messagebox.showerror("Review patch", f"NOVA's patch could not be safely reviewed. No files were changed.\n\n{exc}", parent=self.root)
+            return
+
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Review proposed project patch")
+        dialog.transient(self.root)
+        dialog.geometry("840x600")
+        dialog.minsize(640, 440)
+        tk.Label(dialog, text="Choose the files you approve", font=("Segoe UI Semibold", 12), anchor="w").pack(fill="x", padx=14, pady=(14, 4))
+        tk.Label(dialog, text="Only selected files can be written. NOVA makes a local backup first and never runs commands.", fg=MUTED, anchor="w", wraplength=800, justify="left").pack(fill="x", padx=14, pady=(0, 10))
+        body = tk.Frame(dialog)
+        body.pack(fill="both", expand=True, padx=14)
+        file_list = tk.Listbox(body, selectmode="extended", exportselection=False, width=28, font=("Segoe UI", 9))
+        file_list.pack(side="left", fill="y")
+        diff_frame = tk.Frame(body)
+        diff_frame.pack(side="left", fill="both", expand=True, padx=(10, 0))
+        diff_box = tk.Text(diff_frame, wrap="none", font=("Consolas", 9), padx=8, pady=8)
+        y_scroll = ttk.Scrollbar(diff_frame, orient="vertical", command=diff_box.yview)
+        x_scroll = ttk.Scrollbar(diff_frame, orient="horizontal", command=diff_box.xview)
+        diff_box.configure(yscrollcommand=y_scroll.set, xscrollcommand=x_scroll.set, state="disabled")
+        diff_box.pack(side="top", fill="both", expand=True)
+        y_scroll.pack(side="right", fill="y")
+        x_scroll.pack(side="bottom", fill="x")
+        for item in prepared:
+            file_list.insert("end", item["path"])
+
+        def show_diff(_event: tk.Event | None = None) -> None:
+            selected = file_list.curselection()
+            value = "\n\n".join(prepared[index]["diff"] for index in selected)
+            diff_box.configure(state="normal")
+            diff_box.delete("1.0", "end")
+            diff_box.insert("1.0", value or "Select one or more files to inspect the changes.")
+            diff_box.configure(state="disabled")
+
+        file_list.bind("<<ListboxSelect>>", show_diff)
+        show_diff()
+        buttons = tk.Frame(dialog)
+        buttons.pack(fill="x", padx=14, pady=12)
+        tk.Button(buttons, text="Cancel", command=dialog.destroy).pack(side="right")
+
+        def apply_selected() -> None:
+            indices = list(file_list.curselection())
+            if not indices:
+                messagebox.showinfo("Select files", "Choose at least one file from the list first.", parent=dialog)
+                return
+            if not messagebox.askyesno(
+                "Apply reviewed changes?",
+                f"Apply changes to {len(indices)} selected file(s)? NOVA will save original copies in its local app-data folder first.",
+                parent=dialog,
+            ):
+                return
+            selected_items = [prepared[index] for index in indices]
+            backup_dir = app_data_dir() / "patch-backups" / hashlib.sha256(str(root).encode("utf-8")).hexdigest()[:12] / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+            try:
+                for item in selected_items:
+                    item["target"].relative_to(root)
+                    if hashlib.sha256(item["target"].read_bytes()).hexdigest() != hashlib.sha256(item["original"]).hexdigest():
+                        raise ValueError(f"{item['path']} changed while the patch was open. Recreate the patch before applying it.")
+                for item in selected_items:
+                    backup_path = backup_dir / Path(*item["path"].split("/"))
+                    backup_path.parent.mkdir(parents=True, exist_ok=True)
+                    backup_path.write_bytes(item["original"])
+                applied: list[dict[str, Any]] = []
+                try:
+                    for item in selected_items:
+                        if hashlib.sha256(item["target"].read_bytes()).hexdigest() != hashlib.sha256(item["original"]).hexdigest():
+                            raise ValueError(f"{item['path']} changed while applying the selected files.")
+                        handle, temp_name = tempfile.mkstemp(prefix=f".{item['target'].name}.nova-", dir=str(item["target"].parent))
+                        try:
+                            with os.fdopen(handle, "wb") as output:
+                                output.write(item["updated"])
+                                output.flush()
+                                os.fsync(output.fileno())
+                            os.replace(temp_name, item["target"])
+                            applied.append(item)
+                        finally:
+                            if os.path.exists(temp_name):
+                                os.unlink(temp_name)
+                except Exception as apply_error:
+                    rollback_errors: list[str] = []
+                    for item in reversed(applied):
+                        temp_name = ""
+                        try:
+                            handle, temp_name = tempfile.mkstemp(prefix=f".{item['target'].name}.nova-restore-", dir=str(item["target"].parent))
+                            with os.fdopen(handle, "wb") as output:
+                                output.write(item["original"])
+                                output.flush()
+                                os.fsync(output.fileno())
+                            os.replace(temp_name, item["target"])
+                        except OSError as rollback_error:
+                            rollback_errors.append(f"{item['path']}: {rollback_error}")
+                        finally:
+                            if temp_name and os.path.exists(temp_name):
+                                os.unlink(temp_name)
+                    if rollback_errors:
+                        raise RuntimeError(
+                            f"Patch application failed: {apply_error}. Automatic rollback also failed for "
+                            f"{'; '.join(rollback_errors)}. Original backups are available at {backup_dir}."
+                        ) from apply_error
+                    raise
+                dialog.destroy()
+                messagebox.showinfo("Patch applied", f"Updated {len(selected_items)} file(s). Backups are saved at:\n{backup_dir}", parent=self.root)
+            except Exception as exc:
+                messagebox.showerror("Patch not applied", f"The selected patch could not be applied safely.\n\n{exc}", parent=dialog)
+
+        tk.Button(buttons, text="Apply selected files…", bg=ACCENT, fg=WHITE, relief="flat", padx=12, command=apply_selected).pack(side="right", padx=(0, 8))
+        self._apply_text_scale(dialog)
+        dialog.bind("<Escape>", lambda _event: dialog.destroy())
+        dialog.grab_set()
+
+    def attach_word_document(self) -> None:
+        path = filedialog.askopenfilename(
+            parent=self.root,
+            title="Choose a Word document",
+            filetypes=[("Word documents", "*.docx"), ("All files", "*.*")],
+        )
+        if not path:
+            return
+        try:
+            from docx import Document
+
+            document = Document(path)
+            sections = [paragraph.text for paragraph in document.paragraphs if paragraph.text.strip()]
             for table in document.tables:
                 for row in table.rows:
                     cells = [cell.text.replace("\n", " ").strip() for cell in row.cells]
