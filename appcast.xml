@@ -7,28 +7,26 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>NOVA Copilot software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.1.2</title>
-      <pubDate>Sat, 12 Dec 2026 05:30:26 GMT</pubDate>
-      <sparkle:version>48</sparkle:version>
-      <sparkle:shortVersionString>2.1.2</sparkle:shortVersionString>
+      <title>Version 2.0.2</title>
+      <pubDate>Sat, 12 Dec 2026 12:15:00 GMT</pubDate>
+      <sparkle:version>49</sparkle:version>
+      <sparkle:shortVersionString>2.0.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.1.2.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.0.2.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Detects an empty or failed model stream instead of treating it as a successful blank reply.
-• Tries the backup NOVA V8 gateway when the first gateway returns no reply text.
-• Upstream OpenRouter stream errors are returned as readable errors, including failures sent after an HTTP 200 response.
-• Refreshes owner access at launch and discovers the model name served by the local GPU.
-• Lets the local GPU launcher select a fine-tuned model file and model alias with environment variables.
+• Restores the Mac app code from the 2.0.1 release, including its compact composer and hosted NOVA V8 request path.
+• Removes the 2.1.x local GPU routing from this rollback build; local AutoDL inference is unavailable in this version.
+• Uses build number 49 so Sparkle recognizes this rollback as newer than build 48.
 
-• macOS marketing version: 2.1.2
-• Build number: 48
+• macOS marketing version: 2.0.2
+• Build number: 49
 • Supports macOS 13 or later.
 • Ad-hoc signed and not notarized; macOS may ask you to approve the app the first time you open it.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.2/NOVA-Copilot-2.1.2.zip" length="5691816" type="application/octet-stream" sparkle:edSignature="5MMC31P3LXYJNSgksxNeBEZ9Ens4xCoD+owfXZ0x8RYQVvt+8CNog1WHeNWwZqmLgvm7+h3V9OeprmD91i+bAA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.2/NOVA-Copilot-2.0.2.zip" length="5579107" type="application/octet-stream" sparkle:edSignature="nOszIafDdxc/iHJQZvQz40acoaJcmkVSStWUWy404jDcrjj/Q6bjCyf0QmXT7WUljF4EBr10zt+ZstJfvXzyBQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: /j1ydkLb9pe8VyuxfkUzd4EBCIoqn0gCpS0thWHDX52nJnYxzvLg6HEQnujaGB+M2FSqqP4FaTF8Ns2WjS6lBA==
-length: 2097
+edSignature: isQj5ADdPY+cSqQewEcqKtKTy4jR1QqiCs2yIfauZDsUTiXYQCeYQjUNxYrq0PJPRFXwMhl1zAMq7N40Di9YAQ==
+length: 1921
 -->
