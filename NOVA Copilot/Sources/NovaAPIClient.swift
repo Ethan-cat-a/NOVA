@@ -40,15 +40,20 @@ final class NovaAPIClient {
     static let shared = NovaAPIClient()
 
     private let localGPUHealthURL = URL(string: "http://127.0.0.1:6006/health")!
-    private let chatURL = URL(string: "https://nova-v8.vercel.app/api/chat")!
+    private let gatewayURLs = [
+        URL(string: "https://nova-v8.vercel.app/api/chat")!,
+        URL(string: "https://nova-copilot-gateway.vercel.app/api/chat")!
+    ]
     // AutoDL stays private. A local SSH tunnel forwards the instance's port 6006 here.
     private let localGPUChatURL = URL(string: "http://127.0.0.1:6006/v1/chat/completions")!
     private let localGPUModel = "Qwen4-35B-A3B-GGUF"
+    private var localGPUAvailable = false
     private(set) var lastProviderLabel = "Vercel/OpenRouter"
 
     private init() {}
 
     func healthCheck() async throws -> NovaHealthResponse {
+        localGPUAvailable = false
         if NovaAccountStore.shared.isOwner {
             var localRequest = URLRequest(url: localGPUHealthURL)
             localRequest.httpMethod = "GET"
@@ -57,24 +62,37 @@ final class NovaAPIClient {
             if let (_, response) = try? await NovaNetworkSession.shared.data(for: localRequest),
                let http = response as? HTTPURLResponse,
                (200..<300).contains(http.statusCode) {
+                localGPUAvailable = true
                 lastProviderLabel = "Local GPU"
                 return NovaHealthResponse(ok: true, keyConfigured: true, model: localGPUModel, upstream: "Local GPU")
             }
         }
 
         lastProviderLabel = "Vercel/OpenRouter"
-        var request = URLRequest(url: chatURL)
-        request.httpMethod = "GET"
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.timeoutInterval = 12
-        let (data, response) = try await NovaNetworkSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
-            throw NovaAPIError.invalidResponse
+        var lastError: Error?
+        for (index, url) in gatewayURLs.enumerated() {
+            do {
+                var request = URLRequest(url: url)
+                request.httpMethod = "GET"
+                request.cachePolicy = .reloadIgnoringLocalCacheData
+                request.timeoutInterval = 12
+                let (data, response) = try await NovaNetworkSession.shared.data(for: request)
+                guard let http = response as? HTTPURLResponse else {
+                    throw NovaAPIError.invalidResponse
+                }
+                guard (200..<300).contains(http.statusCode) else {
+                    throw NovaAPIError.httpStatus(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+                }
+                return try JSONDecoder().decode(NovaHealthResponse.self, from: data)
+            } catch {
+                if Task.isCancelled { throw CancellationError() }
+                lastError = error
+                guard index < gatewayURLs.count - 1, shouldRetryGateway(after: error) else {
+                    throw error
+                }
+            }
         }
-        guard (200..<300).contains(http.statusCode) else {
-            throw NovaAPIError.httpStatus(http.statusCode, String(data: data, encoding: .utf8) ?? "")
-        }
-        return try JSONDecoder().decode(NovaHealthResponse.self, from: data)
+        throw lastError ?? NovaAPIError.invalidResponse
     }
 
     /// Uses the private local GPU for eligible owner requests, then the authenticated gateway as fallback.
@@ -92,6 +110,7 @@ final class NovaAPIClient {
                 throw CancellationError()
             } catch {
                 if Task.isCancelled { throw CancellationError() }
+                localGPUAvailable = false
                 // A partial GPU reply cannot safely be retried through OpenRouter without
                 // duplicating text. Fall back only if the local request failed pre-output.
                 if localTextWasEmitted {
@@ -106,7 +125,33 @@ final class NovaAPIClient {
     private func streamGateway(messages: [NovaAPIMessage], onText: @escaping @MainActor (String) -> Void) async throws {
         lastProviderLabel = "Vercel/OpenRouter"
         let accessToken = try await NovaAccountStore.shared.accessTokenForRequest()
-        var request = URLRequest(url: chatURL)
+        var lastError: Error?
+        for (index, url) in gatewayURLs.enumerated() {
+            var emittedText = false
+            do {
+                try await streamGatewayAttempt(messages: messages, accessToken: accessToken, url: url) { piece in
+                    emittedText = true
+                    onText(piece)
+                }
+                return
+            } catch {
+                if Task.isCancelled { throw CancellationError() }
+                lastError = error
+                guard !emittedText, index < gatewayURLs.count - 1, shouldRetryGateway(after: error) else {
+                    throw error
+                }
+            }
+        }
+        throw lastError ?? NovaAPIError.invalidResponse
+    }
+
+    private func streamGatewayAttempt(
+        messages: [NovaAPIMessage],
+        accessToken: String,
+        url: URL,
+        onText: @escaping @MainActor (String) -> Void
+    ) async throws {
+        var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/plain, */*", forHTTPHeaderField: "Accept")
@@ -149,10 +194,31 @@ final class NovaAPIClient {
         }
     }
 
+    private func shouldRetryGateway(after error: Error) -> Bool {
+        if let apiError = error as? NovaAPIError {
+            if case let .httpStatus(code, _) = apiError {
+                return code == 408 || code == 429 || code >= 500
+            }
+            return false
+        }
+        guard let urlError = error as? URLError else { return false }
+        return [
+            .cannotFindHost,
+            .dnsLookupFailed,
+            .cannotConnectToHost,
+            .networkConnectionLost,
+            .notConnectedToInternet,
+            .timedOut,
+            .secureConnectionFailed,
+            .cannotLoadFromNetwork
+        ].contains(urlError.code)
+    }
+
     private func shouldUseLocalGPU(messages: [NovaAPIMessage]) -> Bool {
         // Local inference is reserved for the owner account. Other accounts continue
         // through the authenticated gateway, which enforces NOVA's per-user limits.
         guard NovaAccountStore.shared.isOwner else { return false }
+        guard localGPUAvailable else { return false }
         guard let mode = localResponseMode(messages: messages) else { return false }
         // CS Agent needs NOVA's server-side tools, so keep it on the hosted route.
         return mode == "fast" || mode == "thinker" || mode == "hardthinker"

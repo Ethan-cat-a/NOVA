@@ -1223,6 +1223,7 @@ struct AssistantView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .lineLimit(1...8)
+                    .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
                     .focused($inputFocused)
                     .disabled(viewState.isSearchingDocumentLibrary)
