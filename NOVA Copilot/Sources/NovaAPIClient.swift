@@ -39,11 +39,30 @@ private final class NovaNetworkMetricsDelegate: NSObject, URLSessionTaskDelegate
 final class NovaAPIClient {
     static let shared = NovaAPIClient()
 
-    private let chatURL = URL(string: "https://nova-copilot-gateway.vercel.app/api/chat")!
+    private let localGPUHealthURL = URL(string: "http://127.0.0.1:6006/health")!
+    private let chatURL = URL(string: "https://nova-v8.vercel.app/api/chat")!
+    // AutoDL stays private. A local SSH tunnel forwards the instance's port 6006 here.
+    private let localGPUChatURL = URL(string: "http://127.0.0.1:6006/v1/chat/completions")!
+    private let localGPUModel = "Qwen4-35B-A3B-GGUF"
+    private(set) var lastProviderLabel = "Vercel/OpenRouter"
 
     private init() {}
 
     func healthCheck() async throws -> NovaHealthResponse {
+        if NovaAccountStore.shared.isOwner {
+            var localRequest = URLRequest(url: localGPUHealthURL)
+            localRequest.httpMethod = "GET"
+            localRequest.cachePolicy = .reloadIgnoringLocalCacheData
+            localRequest.timeoutInterval = 3
+            if let (_, response) = try? await NovaNetworkSession.shared.data(for: localRequest),
+               let http = response as? HTTPURLResponse,
+               (200..<300).contains(http.statusCode) {
+                lastProviderLabel = "Local GPU"
+                return NovaHealthResponse(ok: true, keyConfigured: true, model: localGPUModel, upstream: "Local GPU")
+            }
+        }
+
+        lastProviderLabel = "Vercel/OpenRouter"
         var request = URLRequest(url: chatURL)
         request.httpMethod = "GET"
         request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -58,9 +77,34 @@ final class NovaAPIClient {
         return try JSONDecoder().decode(NovaHealthResponse.self, from: data)
     }
 
-    /// Streams the raw text response through the authenticated NOVA gateway.
-    /// The model credential remains on the server.
+    /// Uses the private local GPU for eligible owner requests, then the authenticated gateway as fallback.
     func stream(messages: [NovaAPIMessage], onText: @escaping @MainActor (String) -> Void) async throws {
+        if shouldUseLocalGPU(messages: messages) {
+            lastProviderLabel = "Local GPU"
+            var localTextWasEmitted = false
+            do {
+                try await streamLocalGPU(messages: messages) { piece in
+                    localTextWasEmitted = true
+                    onText(piece)
+                }
+                return
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                if Task.isCancelled { throw CancellationError() }
+                // A partial GPU reply cannot safely be retried through OpenRouter without
+                // duplicating text. Fall back only if the local request failed pre-output.
+                if localTextWasEmitted {
+                    throw NovaAPIError.localGPUInterrupted
+                }
+            }
+        }
+
+        try await streamGateway(messages: messages, onText: onText)
+    }
+
+    private func streamGateway(messages: [NovaAPIMessage], onText: @escaping @MainActor (String) -> Void) async throws {
+        lastProviderLabel = "Vercel/OpenRouter"
         let accessToken = try await NovaAccountStore.shared.accessTokenForRequest()
         var request = URLRequest(url: chatURL)
         request.httpMethod = "POST"
@@ -105,6 +149,80 @@ final class NovaAPIClient {
         }
     }
 
+    private func shouldUseLocalGPU(messages: [NovaAPIMessage]) -> Bool {
+        // Local inference is reserved for the owner account. Other accounts continue
+        // through the authenticated gateway, which enforces NOVA's per-user limits.
+        guard NovaAccountStore.shared.isOwner else { return false }
+        guard let mode = localResponseMode(messages: messages) else { return false }
+        // CS Agent needs NOVA's server-side tools, so keep it on the hosted route.
+        return mode == "fast" || mode == "thinker" || mode == "hardthinker"
+    }
+
+    private func localResponseMode(messages: [NovaAPIMessage]) -> String? {
+        let instructions = messages.first(where: { $0.role == "assistant" || $0.role == "system" })?.content ?? ""
+        guard let match = instructions.range(of: #"Active response mode\s*\(([^)]+)\)"#, options: .regularExpression) else { return nil }
+        return String(instructions[match])
+            .replacingOccurrences(of: #"^Active response mode\s*\("#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\)$"#, with: "", options: .regularExpression)
+            .lowercased()
+            .filter { $0.isLetter }
+    }
+
+    private func streamLocalGPU(messages: [NovaAPIMessage], onText: @escaping @MainActor (String) -> Void) async throws {
+        let mode = localResponseMode(messages: messages) ?? "fast"
+        let normalizedMessages = messages.enumerated().map { index, message in
+            NovaAPIMessage(role: index == 0 && message.role == "assistant" ? "system" : message.role, content: message.content)
+        }
+        var request = URLRequest(url: localGPUChatURL)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 60
+        request.httpBody = try JSONEncoder().encode(LocalGPUChatRequest(
+            model: localGPUModel,
+            messages: normalizedMessages,
+            stream: true,
+            chatTemplateKwargs: ["enable_thinking": mode != "fast"]
+        ))
+
+        let (bytes, response) = try await NovaNetworkSession.shared.bytes(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw NovaAPIError.invalidResponse
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            var errorData = Data()
+            for try await byte in bytes {
+                try Task.checkCancellation()
+                errorData.append(byte)
+                if errorData.count >= 8192 { break }
+            }
+            let detail = String(data: errorData, encoding: .utf8) ?? "Local GPU returned an error."
+            throw NovaAPIError.httpStatus(http.statusCode, detail)
+        }
+
+        lastProviderLabel = "Local GPU"
+        var receivedContent = false
+        var completed = false
+        for try await line in bytes.lines {
+            try Task.checkCancellation()
+            guard line.hasPrefix("data:") else { continue }
+            let dataText = String(line.dropFirst("data:".count)).trimmingCharacters(in: .whitespacesAndNewlines)
+            if dataText == "[DONE]" {
+                completed = true
+                break
+            }
+            guard let data = dataText.data(using: .utf8),
+                  let event = try? JSONDecoder().decode(LocalGPUChatChunk.self, from: data),
+                  let text = event.choices?.first?.delta?.content,
+                  !text.isEmpty else { continue }
+            receivedContent = true
+            onText(text)
+        }
+        guard receivedContent && completed else {
+            throw NovaAPIError.invalidResponse
+        }
+    }
+
     private static func completeUTF8PrefixLength(in data: Data) -> Int {
         guard !data.isEmpty else { return 0 }
         let bytes = [UInt8](data)
@@ -129,18 +247,43 @@ private struct NovaChatRequest: Encodable {
     let messages: [NovaAPIMessage]
 }
 
+private struct LocalGPUChatRequest: Encodable {
+    let model: String
+    let messages: [NovaAPIMessage]
+    let stream: Bool
+    let chatTemplateKwargs: [String: Bool]
+
+    enum CodingKeys: String, CodingKey {
+        case model, messages, stream
+        case chatTemplateKwargs = "chat_template_kwargs"
+    }
+}
+
+private struct LocalGPUChatChunk: Decodable {
+    struct Choice: Decodable {
+        struct Delta: Decodable {
+            let content: String?
+        }
+        let delta: Delta?
+    }
+    let choices: [Choice]?
+}
+
 private struct GatewayErrorResponse: Decodable {
     let error: String?
 }
 
 enum NovaAPIError: LocalizedError {
     case invalidResponse
+    case localGPUInterrupted
     case httpStatus(Int, String)
 
     var errorDescription: String? {
         switch self {
         case .invalidResponse:
             return "Nova V8 returned an invalid response."
+        case .localGPUInterrupted:
+            return "The local NOVA GPU connection stopped mid-reply. Retry once the GPU server is available."
         case let .httpStatus(code, detail):
             let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? "Nova V8 request failed (HTTP \(code))." : "Nova V8 request failed (HTTP \(code)): \(trimmed.prefix(450))"

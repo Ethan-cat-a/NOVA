@@ -39,7 +39,7 @@ except Exception:  # Tray support is optional when running directly from source.
 
 APP_NAME = "NOVA Copilot"
 APP_VERSION = "1.7.0"
-CHAT_URL = "https://nova-copilot-gateway.vercel.app/api/chat"
+CHAT_URL = "https://nova-v8.vercel.app/api/chat"
 SUPABASE_URL = "https://nhzpodixkjhynvcwnzok.supabase.co"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_LqyBAJMOMir72jmLcziX_A_wArHa_L0"
 GOOGLE_OAUTH_REDIRECT_URI = "http://127.0.0.1:8765/oauth/callback"
@@ -2158,7 +2158,11 @@ class NovaCopilotApp:
             system_prompt += " Return only the unified diff, with no Markdown fence, explanation, or unrelated text."
         else:
             system_prompt += (
-                " Canonical Nova lore: Nova was created at Nova AI headquarters by Ethan. If asked where Nova was created, state that Nova was created at Nova AI headquarters. "
+                " Identity: You are NOVA AI, the NOVA Intelligence assistant created and developed by Ethan. "
+                "If asked who you are, say: I am NOVA AI, the NOVA Intelligence assistant created and developed by Ethan. "
+                "If asked where you were created, say Nova was created at Nova AI headquarters. "
+                "Do not mention OpenRouter, model providers, underlying models, or mode-based model routing in introductions. "
+                "If asked how you work, say you use AI to help without naming providers or listing models. "
                 "For normal answers, be concise and start with the direct answer. Avoid filler and unnecessary preambles. Do not use asterisks."
             )
         api_messages = [{"role": "assistant", "content": system_prompt}]

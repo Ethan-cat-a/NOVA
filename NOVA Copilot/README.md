@@ -79,7 +79,7 @@ Google sign-in uses Supabase Auth and a system browser. The first project setup 
 
 To create the ad-hoc signed release package, run `scripts/package-macos-release.sh <output-directory>`. It deliberately leaves the app outside Hardened Runtime library validation because this distribution has no Developer ID Team ID; Sparkle's nested helpers keep their own signatures.
 
-Backend: `https://nova-copilot-gateway.vercel.app/api/chat`
+Backend: `https://nova-v8.vercel.app/api/chat`
 
 ---
 

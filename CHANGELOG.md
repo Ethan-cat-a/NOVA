@@ -1,3 +1,18 @@
+# NOVA Copilot for macOS Version 2.1.0 (2026-12-12)
+
+- Uses the current NOVA V8 endpoint and lets the owner use the private local GPU for supported modes, with hosted fallback when it is unavailable before a reply starts.
+- Sets NOVA's identity consistently as NOVA AI, the NOVA Intelligence assistant created and developed by Ethan, without provider names in introductions.
+- Enables background download and installation of verified Sparkle updates.
+- Adds the resizable composer, per-chat draft recovery and next-message context chips introduced in the pending 2.0.2 source.
+- Bumps the Mac marketing version to 2.1.0 and build number to 45.
+
+# NOVA Copilot for macOS Version 2.0.2 (2026-11-30)
+
+- Adds a draggable composer handle and automatic growth up to eight lines.
+- Saves unsent message drafts locally per chat and restores each draft when returning to its conversation.
+- Shows compact next-message context chips for attachments, My Documents and Git status, with a quick remove action.
+- Bumps the Mac marketing version to 2.0.2 and build number to 44.
+
 # NOVA Copilot for macOS Version 2.0.1 (2026-11-30)
 
 - Fixes the chat composer becoming unusually narrow: the document/Git and attachment menus now stay at icon width, and the message field receives the remaining row space.
