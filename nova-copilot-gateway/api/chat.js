@@ -183,9 +183,10 @@ function textContent(content) {
   }).join("");
 }
 
-async function streamOpenRouterText(upstream, res) {
+async function streamOpenRouterText(upstream, res, startResponse) {
   const decoder = new StringDecoder("utf8");
   let pending = "";
+  let emittedText = false;
 
   const writeDelta = async (line) => {
     const trimmed = line.trim();
@@ -199,9 +200,15 @@ async function streamOpenRouterText(upstream, res) {
     } catch {
       return;
     }
+    if (event.error) {
+      const statusCode = Number(event.error.code) || 502;
+      throw Object.assign(new Error(openRouterErrorMessage(event.error, statusCode)), { status: statusCode });
+    }
     const text = textContent(event.choices?.[0]?.delta?.content);
-    if (text && !res.write(text)) {
-      await new Promise((resolve) => res.once("drain", resolve));
+    if (text) {
+      emittedText = true;
+      startResponse();
+      if (!res.write(text)) await new Promise((resolve) => res.once("drain", resolve));
     }
   };
 
@@ -213,6 +220,9 @@ async function streamOpenRouterText(upstream, res) {
   }
   pending += decoder.end();
   if (pending) await writeDelta(pending);
+  if (!emittedText) {
+    throw Object.assign(new Error("The selected model returned no reply text. Please try again shortly."), { status: 502 });
+  }
 }
 
 function openRouterErrorMessage(error, statusCode) {
@@ -560,13 +570,16 @@ module.exports = async function handler(req, res) {
         return sendJSON(res, upstream.statusCode || 502, { error: detail });
       }
 
-      res.statusCode = 200;
-      res.setHeader("Content-Type", "text/plain; charset=utf-8");
-      res.setHeader("X-NOVA-Model", route.model);
-      res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "daily-limit");
-      if (Number.isFinite(Number(quota.remaining))) res.setHeader("X-NOVA-Remaining", String(quota.remaining));
-      res.flushHeaders();
-      await streamOpenRouterText(upstream, res);
+      const startTextResponse = () => {
+        if (res.headersSent) return;
+        res.statusCode = 200;
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        res.setHeader("X-NOVA-Model", route.model);
+        res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "daily-limit");
+        if (Number.isFinite(Number(quota.remaining))) res.setHeader("X-NOVA-Remaining", String(quota.remaining));
+        res.flushHeaders();
+      };
+      await streamOpenRouterText(upstream, res, startTextResponse);
       return res.end();
     } finally {
       clearTimeout(timeout);
@@ -579,7 +592,10 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     if (res.headersSent) {
       if (!res.destroyed && !res.writableEnded) {
-        res.write("\n\nNOVA couldn’t finish this reply. Please retry.");
+        const upstreamDetail = Number.isInteger(error.status) && typeof error.message === "string"
+          ? ` ${error.message.slice(0, 300)}`
+          : " Please retry.";
+        res.write(`\n\nNOVA couldn’t finish this reply.${upstreamDetail}`);
         return res.end();
       }
       return;

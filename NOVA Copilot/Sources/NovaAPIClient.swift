@@ -130,7 +130,7 @@ final class NovaAPIClient {
             var emittedText = false
             do {
                 try await streamGatewayAttempt(messages: messages, accessToken: accessToken, url: url) { piece in
-                    emittedText = true
+                    if Self.containsVisibleText(piece) { emittedText = true }
                     onText(piece)
                 }
                 return
@@ -176,6 +176,21 @@ final class NovaAPIClient {
 
         // Flush small chunks for a responsive typing effect without splitting UTF-8 characters.
         var buffer = Data()
+        var receivedVisibleText = false
+        var leadingWhitespace = ""
+        func emit(_ piece: String) {
+            guard !piece.isEmpty else { return }
+            if receivedVisibleText {
+                onText(piece)
+            } else if Self.containsVisibleText(piece) {
+                receivedVisibleText = true
+                onText(leadingWhitespace + piece)
+                leadingWhitespace = ""
+            } else {
+                leadingWhitespace += piece
+            }
+        }
+
         for try await byte in bytes {
             try Task.checkCancellation()
             buffer.append(byte)
@@ -185,21 +200,26 @@ final class NovaAPIClient {
                     let prefix = buffer.prefix(safeCount)
                     let piece = String(decoding: prefix, as: UTF8.self)
                     buffer.removeFirst(safeCount)
-                    if !piece.isEmpty { onText(piece) }
+                    emit(piece)
                 }
             }
         }
         if !buffer.isEmpty {
-            onText(String(decoding: buffer, as: UTF8.self))
+            emit(String(decoding: buffer, as: UTF8.self))
         }
+        guard receivedVisibleText else { throw NovaAPIError.emptyResponse }
     }
 
     private func shouldRetryGateway(after error: Error) -> Bool {
         if let apiError = error as? NovaAPIError {
-            if case let .httpStatus(code, _) = apiError {
+            switch apiError {
+            case let .httpStatus(code, _):
                 return code == 408 || code == 429 || code >= 500
+            case .emptyResponse:
+                return true
+            case .invalidResponse, .localGPUInterrupted:
+                return false
             }
-            return false
         }
         guard let urlError = error as? URLError else { return false }
         return [
@@ -307,6 +327,10 @@ final class NovaAPIClient {
         if availableFromLead < expectedLength { return leadIndex }
         return bytes.count
     }
+
+    private static func containsVisibleText(_ text: String) -> Bool {
+        text.unicodeScalars.contains { !CharacterSet.whitespacesAndNewlines.contains($0) }
+    }
 }
 
 private struct NovaChatRequest: Encodable {
@@ -341,6 +365,7 @@ private struct GatewayErrorResponse: Decodable {
 
 enum NovaAPIError: LocalizedError {
     case invalidResponse
+    case emptyResponse
     case localGPUInterrupted
     case httpStatus(Int, String)
 
@@ -348,6 +373,8 @@ enum NovaAPIError: LocalizedError {
         switch self {
         case .invalidResponse:
             return "Nova V8 returned an invalid response."
+        case .emptyResponse:
+            return "Nova V8 returned no reply text from either gateway. Please try again shortly."
         case .localGPUInterrupted:
             return "The local NOVA GPU connection stopped mid-reply. Retry once the GPU server is available."
         case let .httpStatus(code, detail):

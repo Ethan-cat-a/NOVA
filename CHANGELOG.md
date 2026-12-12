@@ -1,3 +1,10 @@
+# NOVA Copilot for macOS Version 2.1.2 (2026-12-12)
+
+- Detects empty or failed model streams instead of showing a blank successful reply.
+- Retries the backup NOVA V8 gateway when the first route returns no reply text.
+- Converts upstream OpenRouter stream errors into useful NOVA error responses.
+- Bumps the Mac marketing version to 2.1.2 and build number to 47.
+
 # NOVA Copilot for macOS Version 2.1.1 (2026-12-12)
 
 - Keeps an empty message composer compact; it grows with the draft and the resize handle expands it when requested.

@@ -3,16 +3,16 @@
   <h1>NOVA COPILOT</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for NOVA V8 — one shortcut away on Mac or Windows.</p>
-  <p><strong>macOS 2.1.1 keeps the composer compact and improves NOVA V8 connection fallback.</strong></p>
+  <p><strong>macOS 2.1.2 improves recovery when a model gateway returns an empty or failed stream.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.1/NOVA-Copilot-2.1.1.dmg"><strong>Download latest macOS app · 2.1.1 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.2/NOVA-Copilot-2.1.2.dmg"><strong>Download latest macOS app · 2.1.2 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.7.0/NOVA-Copilot-Windows-1.7.0.exe"><strong>Download Windows app · 1.7.0</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-2.1.1-263C63?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-2.1.2-263C63?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-1.7.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-NOVA%20V8-526B91?style=flat-square" />
   </p>
@@ -26,7 +26,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; NOVA Copilot for macOS</h3>
-      <p><strong>Source version 2.1.1 · Native Swift / AppKit</strong></p>
+      <p><strong>Source version 2.1.2 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, floating assistant panel and persistent draggable edge launcher.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -47,6 +47,7 @@
         <li>Reviewable project patches: select source files, inspect each unified diff, approve files individually and save backups before changes</li>
         <li>Read-only public GitHub repository, file, issue and pull request lookups; no private-repository or write access</li>
         <li>CS Agent replies stream as they arrive with batched rendering and periodic chat-history saves</li>
+        <li>Detects blank model streams and retries the backup NOVA V8 gateway before reporting an error</li>
         <li>Streaming auto-scroll is coalesced to keep long replies smoother while the text continues to appear promptly</li>
         <li>The drawer handle remembers its vertical position independently on each display</li>
         <li>Include read-only Git status for a selected repository on a single request</li>
@@ -58,7 +59,7 @@
         <li>Compact chips show selected attachments, My Documents and Git status for the next message</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.1/NOVA-Copilot-2.1.1.dmg"><strong>↓ Latest published Mac release · 2.1.1 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.2/NOVA-Copilot-2.1.2.dmg"><strong>↓ Latest published Mac release · 2.1.2 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
       <p><a href="NOVA%20Copilot/README.md">Mac installation guide</a> · <a href="NOVA%20Copilot.xcodeproj">Xcode project</a></p>
     </td>
@@ -87,7 +88,7 @@
   </tr>
 </table>
 
-> Version 2.1.1 is the current published macOS release. Windows 1.7.0 is available as a standalone EXE below.
+> Version 2.1.2 is the current published macOS release. Windows 1.7.0 is available as a standalone EXE below.
 
 > **Mac install:** Open the downloaded DMG and drag **NOVA Copilot.app** onto the **Applications** shortcut. This build is ad-hoc signed but not signed with an Apple Developer ID or notarized; macOS may ask you to approve it under **System Settings → Privacy & Security** the first time.
 
