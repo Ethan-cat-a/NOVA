@@ -7,35 +7,29 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>NOVA Copilot software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.1.0</title>
-      <pubDate>Sat, 12 Dec 2026 04:22:49 GMT</pubDate>
-      <sparkle:version>45</sparkle:version>
-      <sparkle:shortVersionString>2.1.0</sparkle:shortVersionString>
+      <title>Version 2.1.1</title>
+      <pubDate>Sat, 12 Dec 2026 04:48:36 GMT</pubDate>
+      <sparkle:version>46</sparkle:version>
+      <sparkle:shortVersionString>2.1.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.1.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.1.1.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Updates the desktop app to the current NOVA V8 service address.
-• For the owner account, supported modes try the private local NOVA GPU first. If it is unavailable before a reply starts, NOVA falls back to its hosted service.
+• Keeps the empty message field at its compact height instead of filling the composer with a large blank box.
+• The field grows naturally as you type, up to eight lines. Drag the handle when you want more writing space.
 
-• Identifies the assistant as NOVA AI, the NOVA Intelligence assistant created and developed by Ethan.
-• Keeps provider names and model-routing details out of NOVA's introductions.
+• Checks that the private local GPU is healthy before sending owner requests to it. When it is stopped, NOVA goes straight to the hosted service.
+• Retries the backup NOVA V8 hostname if the primary host cannot resolve or connect, or returns a temporary server error.
+• Avoids retrying after any reply text has appeared, so responses are not duplicated.
 
-• NOVA checks for updates daily and can download and install verified, Sparkle-signed updates in the background.
-• Update archives and the appcast are signed with NOVA's Sparkle EdDSA key.
-
-• The message field grows up to eight lines and has a drag handle for resizing.
-• Unsent drafts are saved locally per chat and restored when you return to that chat.
-• Compact context chips show files and other context queued for the next message and let you remove them before sending.
-
-• macOS marketing version: 2.1.0
-• Build number: 45
+• macOS marketing version: 2.1.1
+• Build number: 46
 • Universal app for Apple silicon and Intel Macs running macOS 13 or later.
 • The app is ad-hoc signed and not notarized; macOS may ask you to approve it the first time you open it.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.0/NOVA-Copilot-2.1.0.zip" length="5670892" type="application/octet-stream" sparkle:edSignature="np/StITTY7kADqRZXExVrrXV73EwPTBKwkx/fhNsnhrPZS6z8GJB59RD8oskp6YLo4x1mnyQgRUnU91bI5IhBA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.1/NOVA-Copilot-2.1.1.zip" length="5678795" type="application/octet-stream" sparkle:edSignature="dfJ4z7lFqQhOmblf5XYWDOMJuiIbJ/utYtx3NnM4h8X9Q9Ge0BOS9nve6DdZMNpbORpPwF3Ev56NMEPbG8tWDg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: rqq5L0k53sDy/gX7l5nAaJgXjcXo3V9UY7JkidSZ14tDmRIXyUQbHt4YJM/G7X6V+WsKLpaB0k8efl4WAZyPBw==
-length: 2555
+edSignature: l10sNy0Z9f/+BnDNEGpNRnVLSz19mnYiRZwNvHscnX+TT+DboMGAV1Za0dDfMXjfGQh5x/1GqObtp0UehiaiAA==
+length: 2234
 -->
