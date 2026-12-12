@@ -1,3 +1,10 @@
+# NOVA Copilot for macOS Version 2.0.2 (2026-12-12)
+
+- Rolls back the Mac app implementation to the last released 2.0.x code line.
+- Restores the hosted NOVA V8 request route and compact composer from 2.0.1.
+- Removes local GPU routing in this rollback.
+- Uses build number 49 so Sparkle can offer this rollback over build 48.
+
 # NOVA Copilot for macOS Version 2.1.2 (2026-12-12)
 
 - Detects empty or failed model streams instead of showing a blank successful reply.
@@ -19,15 +26,8 @@
 - Uses the current NOVA V8 endpoint and lets the owner use the private local GPU for supported modes, with hosted fallback when it is unavailable before a reply starts.
 - Sets NOVA's identity consistently as NOVA AI, the NOVA Intelligence assistant created and developed by Ethan, without provider names in introductions.
 - Enables background download and installation of verified Sparkle updates.
-- Adds the resizable composer, per-chat draft recovery and next-message context chips introduced in the pending 2.0.2 source.
+- Adds the resizable composer, per-chat draft recovery and next-message context chips introduced during 2.0.x development.
 - Bumps the Mac marketing version to 2.1.0 and build number to 45.
-
-# NOVA Copilot for macOS Version 2.0.2 (2026-11-30)
-
-- Adds a draggable composer handle and automatic growth up to eight lines.
-- Saves unsent message drafts locally per chat and restores each draft when returning to its conversation.
-- Shows compact next-message context chips for attachments, My Documents and Git status, with a quick remove action.
-- Bumps the Mac marketing version to 2.0.2 and build number to 44.
 
 # NOVA Copilot for macOS Version 2.0.1 (2026-11-30)
 

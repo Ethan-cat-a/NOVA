@@ -2,9 +2,9 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="NOVA Copilot original app icon" />
   <h1>NOVA Copilot for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.0.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Version 2.0.0 adds reviewable project patches to CS Agent.</p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.0/NOVA-Copilot-2.0.0.dmg"><strong>↓ Latest Mac app · 2.0.0 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.0.2-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Version 2.0.2 restores the stable 2.0.x Mac client and hosted NOVA V8 route.</p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.2/NOVA-Copilot-2.0.2.dmg"><strong>↓ Latest Mac app · 2.0.2 DMG</strong></a></p>
 </div>
 
 ---
@@ -50,7 +50,7 @@ A native Swift / AppKit assistant that brings NOVA V8 into a lightweight floatin
 
 ## Install
 
-1. [Download the latest Mac app DMG (2.0.0)](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.0/NOVA-Copilot-2.0.0.dmg).
+1. [Download the latest Mac app DMG (2.0.2)](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.2/NOVA-Copilot-2.0.2.dmg).
 2. Open the downloaded disk image and drag **NOVA Copilot.app** onto the **Applications** shortcut.
 3. Eject the disk image, then launch NOVA Copilot from Applications.
 
@@ -79,7 +79,7 @@ Google sign-in uses Supabase Auth and a system browser. The first project setup 
 
 To create the ad-hoc signed release package, run `scripts/package-macos-release.sh <output-directory>`. It deliberately leaves the app outside Hardened Runtime library validation because this distribution has no Developer ID Team ID; Sparkle's nested helpers keep their own signatures.
 
-Backend: `https://nova-v8.vercel.app/api/chat`
+Backend: `https://nova-copilot-gateway.vercel.app/api/chat`
 
 ---
 
