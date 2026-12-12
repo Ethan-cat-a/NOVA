@@ -7,29 +7,28 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>NOVA Copilot software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.1.1</title>
-      <pubDate>Sat, 12 Dec 2026 04:48:36 GMT</pubDate>
-      <sparkle:version>46</sparkle:version>
-      <sparkle:shortVersionString>2.1.1</sparkle:shortVersionString>
+      <title>Version 2.1.2</title>
+      <pubDate>Sat, 12 Dec 2026 05:30:26 GMT</pubDate>
+      <sparkle:version>48</sparkle:version>
+      <sparkle:shortVersionString>2.1.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.1.1.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.1.2.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Keeps the empty message field at its compact height instead of filling the composer with a large blank box.
-• The field grows naturally as you type, up to eight lines. Drag the handle when you want more writing space.
+• Detects an empty or failed model stream instead of treating it as a successful blank reply.
+• Tries the backup NOVA V8 gateway when the first gateway returns no reply text.
+• Upstream OpenRouter stream errors are returned as readable errors, including failures sent after an HTTP 200 response.
+• Refreshes owner access at launch and discovers the model name served by the local GPU.
+• Lets the local GPU launcher select a fine-tuned model file and model alias with environment variables.
 
-• Checks that the private local GPU is healthy before sending owner requests to it. When it is stopped, NOVA goes straight to the hosted service.
-• Retries the backup NOVA V8 hostname if the primary host cannot resolve or connect, or returns a temporary server error.
-• Avoids retrying after any reply text has appeared, so responses are not duplicated.
-
-• macOS marketing version: 2.1.1
-• Build number: 46
-• Universal app for Apple silicon and Intel Macs running macOS 13 or later.
-• The app is ad-hoc signed and not notarized; macOS may ask you to approve it the first time you open it.
+• macOS marketing version: 2.1.2
+• Build number: 48
+• Supports macOS 13 or later.
+• Ad-hoc signed and not notarized; macOS may ask you to approve the app the first time you open it.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.1/NOVA-Copilot-2.1.1.zip" length="5678795" type="application/octet-stream" sparkle:edSignature="dfJ4z7lFqQhOmblf5XYWDOMJuiIbJ/utYtx3NnM4h8X9Q9Ge0BOS9nve6DdZMNpbORpPwF3Ev56NMEPbG8tWDg=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.1.2/NOVA-Copilot-2.1.2.zip" length="5691816" type="application/octet-stream" sparkle:edSignature="5MMC31P3LXYJNSgksxNeBEZ9Ens4xCoD+owfXZ0x8RYQVvt+8CNog1WHeNWwZqmLgvm7+h3V9OeprmD91i+bAA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: l10sNy0Z9f/+BnDNEGpNRnVLSz19mnYiRZwNvHscnX+TT+DboMGAV1Za0dDfMXjfGQh5x/1GqObtp0UehiaiAA==
-length: 2234
+edSignature: /j1ydkLb9pe8VyuxfkUzd4EBCIoqn0gCpS0thWHDX52nJnYxzvLg6HEQnujaGB+M2FSqqP4FaTF8Ns2WjS6lBA==
+length: 2097
 -->
