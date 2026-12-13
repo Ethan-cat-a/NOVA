@@ -39,30 +39,65 @@ private final class NovaNetworkMetricsDelegate: NSObject, URLSessionTaskDelegate
 final class NovaAPIClient {
     static let shared = NovaAPIClient()
 
-    private let chatURL = URL(string: "https://nova-copilot-gateway.vercel.app/api/chat")!
+    private let gatewayURLs = [
+        URL(string: "https://nova-copilot-gateway.vercel.app/api/chat")!,
+        URL(string: "https://nova-v8.vercel.app/api/chat")!
+    ]
 
     private init() {}
 
     func healthCheck() async throws -> NovaHealthResponse {
-        var request = URLRequest(url: chatURL)
-        request.httpMethod = "GET"
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        request.timeoutInterval = 12
-        let (data, response) = try await NovaNetworkSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
-            throw NovaAPIError.invalidResponse
+        for (index, url) in gatewayURLs.enumerated() {
+            var request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            request.timeoutInterval = 12
+            do {
+                let (data, response) = try await NovaNetworkSession.shared.data(for: request)
+                guard let http = response as? HTTPURLResponse else {
+                    throw NovaAPIError.invalidResponse
+                }
+                guard (200..<300).contains(http.statusCode) else {
+                    throw NovaAPIError.httpStatus(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+                }
+                return try JSONDecoder().decode(NovaHealthResponse.self, from: data)
+            } catch {
+                if Task.isCancelled { throw CancellationError() }
+                guard Self.isHostResolutionFailure(error) else { throw error }
+                if index == gatewayURLs.count - 1 { throw NovaAPIError.connectionUnavailable }
+            }
         }
-        guard (200..<300).contains(http.statusCode) else {
-            throw NovaAPIError.httpStatus(http.statusCode, String(data: data, encoding: .utf8) ?? "")
-        }
-        return try JSONDecoder().decode(NovaHealthResponse.self, from: data)
+        throw NovaAPIError.connectionUnavailable
     }
 
     /// Streams the raw text response through the authenticated NOVA gateway.
     /// The model credential remains on the server.
     func stream(messages: [NovaAPIMessage], onText: @escaping @MainActor (String) -> Void) async throws {
         let accessToken = try await NovaAccountStore.shared.accessTokenForRequest()
-        var request = URLRequest(url: chatURL)
+        for (index, url) in gatewayURLs.enumerated() {
+            var emittedText = false
+            do {
+                try await streamGatewayAttempt(messages: messages, accessToken: accessToken, url: url) { piece in
+                    emittedText = true
+                    onText(piece)
+                }
+                return
+            } catch {
+                if Task.isCancelled { throw CancellationError() }
+                guard !emittedText, Self.isHostResolutionFailure(error) else { throw error }
+                if index == gatewayURLs.count - 1 { throw NovaAPIError.connectionUnavailable }
+            }
+        }
+        throw NovaAPIError.connectionUnavailable
+    }
+
+    private func streamGatewayAttempt(
+        messages: [NovaAPIMessage],
+        accessToken: String,
+        url: URL,
+        onText: @escaping @MainActor (String) -> Void
+    ) async throws {
+        var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/plain, */*", forHTTPHeaderField: "Accept")
@@ -105,6 +140,12 @@ final class NovaAPIClient {
         }
     }
 
+    private static func isHostResolutionFailure(_ error: Error) -> Bool {
+        let urlError = error as NSError
+        return urlError.domain == NSURLErrorDomain
+            && [NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed].contains(urlError.code)
+    }
+
     private static func completeUTF8PrefixLength(in data: Data) -> Int {
         guard !data.isEmpty else { return 0 }
         let bytes = [UInt8](data)
@@ -135,12 +176,15 @@ private struct GatewayErrorResponse: Decodable {
 
 enum NovaAPIError: LocalizedError {
     case invalidResponse
+    case connectionUnavailable
     case httpStatus(Int, String)
 
     var errorDescription: String? {
         switch self {
         case .invalidResponse:
             return "Nova V8 returned an invalid response."
+        case .connectionUnavailable:
+            return "Couldn’t reach the NOVA servers. Check your internet connection and try again."
         case let .httpStatus(code, detail):
             let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? "Nova V8 request failed (HTTP \(code))." : "Nova V8 request failed (HTTP \(code)): \(trimmed.prefix(450))"

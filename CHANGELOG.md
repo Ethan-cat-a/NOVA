@@ -1,3 +1,9 @@
+# NOVA Copilot for macOS Version 2.0.3 (2026-12-13)
+
+- Retries the backup NOVA V8 hostname when DNS cannot resolve the primary gateway, for both connection checks and chat.
+- Shows a clearer network message if neither gateway hostname resolves.
+- Uses build number 50 so Sparkle can install this fix over 2.0.2 build 49.
+
 # NOVA Copilot for macOS Version 2.0.2 (2026-12-12)
 
 - Rolls back the Mac app implementation to the last released 2.0.x code line.
