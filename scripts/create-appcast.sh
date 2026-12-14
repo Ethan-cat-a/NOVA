@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -lt 2 || $# -gt 4 ]]; then
-  echo "Usage: $0 <Caelvyr.app> <update.dmg> [download-url-prefix] [appcast.xml]" >&2
+  echo "Usage: $0 <Caelvyr.app> <update-archive> [download-url-prefix] [appcast.xml]" >&2
   exit 64
 fi
 
@@ -43,7 +43,7 @@ fi
 short_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")"
 build_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")"
 minimum_system_version="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$plist")"
-release_notes_file="$repo_root/NOVA Copilot/RELEASE_NOTES_v${short_version}.md"
+release_notes_file="$repo_root/Caelvyr/RELEASE_NOTES_v${short_version}.md"
 if [[ ! -f "$release_notes_file" ]]; then
   echo "Release notes for ${short_version} not found: $release_notes_file" >&2
   exit 66
@@ -67,7 +67,7 @@ archive_length="$(stat -f '%z' "$archive")"
 published_at="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S GMT')"
 archive_signature="$("$sign_update" -p "$archive")"
 download_url="${download_prefix}${archive_name}"
-release_notes_url="https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v${short_version}.md"
+release_notes_url="https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v${short_version}.md"
 output_dir="$(dirname "$output")"
 mkdir -p "$output_dir"
 temporary_feed="$(mktemp "$output_dir/.appcast.XXXXXX.xml")"

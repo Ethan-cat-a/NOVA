@@ -1,3 +1,12 @@
+# Caelvyr for macOS Version 2.5.1 (2026-12-14)
+
+- Renames the macOS Xcode project, shared scheme, app bundle, source folder and app icon asset to Caelvyr.
+- Sets the Finder and Dock app name to Caelvyr, so the app hover label uses the rebrand.
+- Keeps the existing bundle identifier, sign-in callback and server RPC names so saved profiles and account access continue to work.
+- Keeps the rolling 5-hour and 7-day weighted usage limits, and presents them as separate compact usage meters.
+- Preserves the existing Sparkle update path for users with the older app bundle name.
+- Bumps the Mac marketing version to 2.5.1 and build number to 57.
+
 # Caelvyr for macOS Version 2.5.0 (2026-12-14)
 
 - Replaces the daily request allowance with rolling limits of 120,000 weighted tokens per 5 hours and 600,000 per 7 days.
@@ -54,20 +63,20 @@
 - Renames the standalone executable and release asset to Caelvyr while preserving existing profile data.
 - Bumps the Windows source version to 1.8.0.
 
-# NOVA Copilot for macOS Version 2.0.3 (2026-12-13)
+# Caelvyr for macOS Version 2.0.3 (2026-12-13)
 
 - Retries the backup NOVA V8 hostname when DNS cannot resolve the primary gateway, for both connection checks and chat.
 - Shows a clearer network message if neither gateway hostname resolves.
 - Uses build number 50 so Sparkle can install this fix over 2.0.2 build 49.
 
-# NOVA Copilot for macOS Version 2.0.2 (2026-12-12)
+# Caelvyr for macOS Version 2.0.2 (2026-12-12)
 
 - Rolls back the Mac app implementation to the last released 2.0.x code line.
 - Restores the hosted NOVA V8 request route and compact composer from 2.0.1.
 - Removes local GPU routing in this rollback.
 - Uses build number 49 so Sparkle can offer this rollback over build 48.
 
-# NOVA Copilot for macOS Version 2.1.2 (2026-12-12)
+# Caelvyr for macOS Version 2.1.2 (2026-12-12)
 
 - Detects empty or failed model streams instead of showing a blank successful reply.
 - Retries the backup NOVA V8 gateway when the first route returns no reply text.
@@ -76,14 +85,14 @@
 - Allows the local GPU launcher to select a fine-tuned model file and alias through environment variables.
 - Bumps the Mac marketing version to 2.1.2 and build number to 48.
 
-# NOVA Copilot for macOS Version 2.1.1 (2026-12-12)
+# Caelvyr for macOS Version 2.1.1 (2026-12-12)
 
 - Keeps an empty message composer compact; it grows with the draft and the resize handle expands it when requested.
 - Skips local GPU inference unless the local health check succeeds, so a stopped GPU does not delay hosted chat.
 - Retries the backup NOVA V8 hostname after DNS, connection, timeout or server errors, only before reply text has been shown.
 - Bumps the Mac marketing version to 2.1.1 and build number to 46.
 
-# NOVA Copilot for macOS Version 2.1.0 (2026-12-12)
+# Caelvyr for macOS Version 2.1.0 (2026-12-12)
 
 - Uses the current NOVA V8 endpoint and lets the owner use the private local GPU for supported modes, with hosted fallback when it is unavailable before a reply starts.
 - Sets NOVA's identity consistently as NOVA AI, the NOVA Intelligence assistant created and developed by Ethan, without provider names in introductions.
@@ -91,13 +100,13 @@
 - Adds the resizable composer, per-chat draft recovery and next-message context chips introduced during 2.0.x development.
 - Bumps the Mac marketing version to 2.1.0 and build number to 45.
 
-# NOVA Copilot for macOS Version 2.0.1 (2026-11-30)
+# Caelvyr for macOS Version 2.0.1 (2026-11-30)
 
 - Fixes the chat composer becoming unusually narrow: the document/Git and attachment menus now stay at icon width, and the message field receives the remaining row space.
 - Keeps the message field expandable to five lines for longer prompts.
 - Bumps the Mac marketing version to 2.0.1 and build number to 43.
 
-# NOVA Copilot for macOS Version 2.0.0 (2026-11-19)
+# Caelvyr for macOS Version 2.0.0 (2026-11-19)
 
 - Restores the valid UTF-8 Swift source in the published release tree and builds the universal app sequentially to avoid Xcode runner stalls.
 - Adds an opt-in CS Agent project-patch workflow. Choose a folder, inspect and select up to 12 bounded source files, then ask NOVA to propose a unified diff.
@@ -106,7 +115,7 @@
 - Keeps project files out of requests until the user selects the files and asks for a patch. The app does not run shell commands, builds or tests, and does not commit or push.
 - Bumps the Mac marketing version to 2.0.0 and build number to 42.
 
-# NOVA Copilot for Windows Version 1.7.0 (2026-11-18)
+# Caelvyr for Windows Version 1.7.0 (2026-11-18)
 
 - Adds a keyboard-first **Ctrl+K** command palette with filtering, arrow-key navigation and Enter-to-run actions.
 - Remembers per-monitor panel placement inside the monitor work area and supports a default chat mode per foreground app.
@@ -115,7 +124,7 @@
 - Adds a **Copy code** action for fenced code in responses and improves the terminal helper's copyable PowerShell suggestions.
 - Bumps the Windows source version to 1.7.0 and publishes the standalone EXE in the Windows release.
 
-# NOVA Copilot for Windows Version 1.6.0 (2026-11-18)
+# Caelvyr for Windows Version 1.6.0 (2026-11-18)
 
 - Adds an optional per-user File Explorer **Send to NOVA** action for supported files, with a text preview before attaching.
 - Adds bounded, read-only project-folder context and an opt-in terminal-error explainer that suggests steps without executing commands.
@@ -123,13 +132,13 @@
 - Preserves saved sign-in and guest profiles when session refresh fails because of a temporary connection or service error.
 - Bumps the Windows source version to 1.6.0. The published Windows download remains 1.5.3 until a 1.6.0 release is built and published.
 
-# NOVA Copilot for macOS Version 1.9.0 (2026-11-17)
+# Caelvyr for macOS Version 1.9.0 (2026-11-17)
 
 - Remembers the drawer handle’s vertical placement independently on each display and migrates the existing saved position to the current display.
 - Coalesces streaming auto-scroll requests to at most 30 updates per second while keeping response text streaming as before.
 - Bumps the Mac marketing version to 1.9.0 and build number to 41.
 
-# NOVA Copilot for macOS Version 1.8.0 (2026-11-15)
+# Caelvyr for macOS Version 1.8.0 (2026-11-15)
 
 - Keeps the attached drawer tab above other app windows, including while the drawer is open.
 - Adds an explicit **Hide NOVA Drawer Handle** action. The tab stays hidden until you choose **Show NOVA Drawer Handle** or reopen NOVA from the menu bar.
@@ -137,45 +146,45 @@
 - Includes version-specific release notes in the signed Sparkle feed so the update prompt and **What’s New** preview explain each update; links to full notes when NOVA is already current.
 - Bumps the Mac marketing version to 1.8.0 and build number to 40.
 
-# NOVA Copilot for macOS Version 1.7.9 (2026-11-15)
+# Caelvyr for macOS Version 1.7.9 (2026-11-15)
 
 - Adds a clearer cyan-blue tint and brighter grip marks to the frosted drawer handle.
 - Softens the assistant panel's outer corners with a continuous macOS-style edge, subtle outline and shadow while keeping the handle attached.
 - Bumps the Mac marketing version to 1.7.9 and build number to 39.
 
-# NOVA Copilot for macOS Version 1.7.8 (2026-11-15)
+# Caelvyr for macOS Version 1.7.8 (2026-11-15)
 
 - Replaces the wide avatar grip with a slim, translucent macOS-style pull tab; keeps a small direction arrow and simple grip marks.
 - Anchors dragging to the screen pointer to stop the panel from shaking while it follows the pull.
 - Snaps to the nearest open or tucked position on release, with the halfway point favoring open so the panel remains visible.
 - Bumps the Mac marketing version to 1.7.8 and build number to 38.
 
-# NOVA Copilot for macOS Version 1.7.7 (2026-11-15)
+# Caelvyr for macOS Version 1.7.7 (2026-11-15)
 
 - Replaces the separate edge launcher and chat windows with one drawer window and an attached grip.
 - Keeps the grip visible while tucked away; dragging left reveals the panel and dragging right tucks it back. Clicking the grip also toggles the drawer.
 - Bumps the Mac marketing version to 1.7.7 and build number to 37.
 
-# NOVA Copilot for macOS Version 1.7.6 (2026-11-15)
+# Caelvyr for macOS Version 1.7.6 (2026-11-15)
 
 - Attaches the edge grip to the open assistant drawer so it moves with the panel.
 - Lets users push the connected grip right to slide the drawer back in; restores the grab tab at the screen edge when tucked away.
 - Bumps the Mac marketing version to 1.7.6 and build number to 36.
 
-# NOVA Copilot for macOS Version 1.7.5 (2026-11-15)
+# Caelvyr for macOS Version 1.7.5 (2026-11-15)
 
 - Makes the edge launcher drag reliably by separating its tap action from the parent drag gesture.
 - Shows the assistant drawer following the pull, snaps it flush against the launcher after a short intentional swipe, and lets users pull right to tuck it away.
 - Bumps the Mac marketing version to 1.7.5 and build number to 35.
 
-# NOVA Copilot for macOS Version 1.7.4 (2026-11-15)
+# Caelvyr for macOS Version 1.7.4 (2026-11-15)
 
 - Keeps the draggable side launcher visible at the screen edge while the assistant panel is open or closed, reserving space so it does not cover the chat.
 - Reasserts the launcher after startup, app activation and display changes; keeps a visible recovery command in the Window menu.
 - Lets the edge avatar toggle the assistant panel, and retains the 1.7.3 launcher drag and owner-access recovery improvements.
 - Bumps the Mac marketing version to 1.7.4 and build number to 34.
 
-# NOVA Copilot for macOS Version 1.6.8 (2026-11-14)
+# Caelvyr for macOS Version 1.6.8 (2026-11-14)
 
 - Adds read-only GitHub access for searching public repositories and reading public files, issues and pull requests; private repositories and write operations are not supported.
 - Keeps Google Search as a user-triggered handoff to Chrome and removes paid hosted web-search calls.
@@ -184,18 +193,18 @@
 - Keeps Word document creation and fill-in requests in the existing review-before-save flow.
 - Bumps the Mac marketing version to 1.6.8 and build number to 28.
 
-# NOVA Copilot for macOS Version 1.6.7 (2026-11-14)
+# Caelvyr for macOS Version 1.6.7 (2026-11-14)
 
 - Fixes startup crashes on ad-hoc signed builds by not enabling the Hardened Runtime's library validation for the embedded Sparkle framework.
 - Adds a repeatable macOS packaging script that preserves Sparkle's nested helper signatures and verifies the app bundle signature.
 - Bumps the Mac marketing version to 1.6.7 and build number to 27.
 
-# NOVA Copilot for Windows Version 1.5.3 (2026-11-14)
+# Caelvyr for Windows Version 1.5.3 (2026-11-14)
 
 - Fixes startup failure caused by Tk parsing the space in `Segoe UI` as a font-size separator.
 - Bumps the Windows client to 1.5.3.
 
-# NOVA Copilot for macOS Version 1.6.6 (2026-11-14)
+# Caelvyr for macOS Version 1.6.6 (2026-11-14)
 
 - Combines Coding, Word Doc and Agent into one CS Agent mode; existing chats in those modes migrate automatically.
 - Adds project-source file search and an optional, read-only Git summary from a folder the user selected.
@@ -203,7 +212,7 @@
 - Restricts Google Chrome reading to the current tab after an explicit action and a local text preview; macOS Automation permission is requested by the OS.
 - Bumps the Mac marketing version to 1.6.6 and build number to 26.
 
-# NOVA Copilot for macOS Version 1.6.5 (2026-11-14)
+# Caelvyr for macOS Version 1.6.5 (2026-11-14)
 
 - Adds an opt-in Agent mode powered by Nemotron 3 Ultra with a bounded OpenRouter tool-call loop.
 - Adds a modular server-side plugin registry with calculator and selected-document search tools; it cannot access unselected files, modify files, run shell commands or control other apps.
@@ -211,7 +220,7 @@
 - Routes Hard Thinker to NVIDIA Nemotron 3 Ultra and improves 429 messages to distinguish provider capacity from OpenRouter rate limits where metadata is available.
 - Bumps the Mac marketing version to 1.6.5 and build number to 25.
 
-# NOVA Copilot for macOS Version 1.6.0 (2026-11-10)
+# Caelvyr for macOS Version 1.6.0 (2026-11-10)
 
 - Adds an optional My Documents library: choose folders once, then explicitly enable a one-message search when you want NOVA to use them.
 - Searches PDFs, Word documents, RTF, Markdown and plain-text files locally, ranks matches against the question, and sends at most four short excerpts only for that opted-in request.
@@ -219,25 +228,25 @@
 - Adds persistent, user-selected folder bookmarks for the macOS app sandbox.
 - Bumps the Mac marketing version to 1.6.0 and build number to 24.
 
-# NOVA Copilot for macOS Version 1.5.6 (2026-11-10)
+# Caelvyr for macOS Version 1.5.6 (2026-11-10)
 
 - Adds a collapsed source-details disclosure under replies to requests with attached files, showing their exact filenames and PDF pages included in the extracted text.
 - Asks NOVA to cite only filenames and PDF page labels present in the supplied material; it does not invent external citations.
 - Bumps the Mac marketing version to 1.5.6 and build number to 23.
 
-# NOVA Copilot for macOS Version 1.5.5 (2026-11-09)
+# Caelvyr for macOS Version 1.5.5 (2026-11-09)
 
 - Reuses one long-lived URLSession connection pool for Mac chat and Supabase account traffic, and records privacy-safe DNS, TCP, TLS and first-byte timings.
 - Keeps HTTPS sockets and TLS sessions pooled for Supabase and the NOVA V8 upstream on warm gateway instances; enables Vercel Fluid Compute and reports gateway stage timings.
 - Bumps the Mac marketing version to 1.5.5 and build number to 22.
 
-# NOVA Copilot for macOS Version 1.5.4 (2026-11-07)
+# Caelvyr for macOS Version 1.5.4 (2026-11-07)
 
 - Fixes owner-code entry with a visible **Paste** button that reads clipboard text directly while keeping the code masked.
 - Fixes the production gateway's `/api/chat` route by deploying from the `nova-copilot-gateway` project directory.
 - Bumps the Mac marketing version to 1.5.4 and build number to 21.
 
-# NOVA Copilot Version 1.5.2 (2026-11-07)
+# Caelvyr Version 1.5.2 (2026-11-07)
 
 - Makes account sign-in optional. Chat starts a Supabase guest profile automatically; existing Google and email/password sign-in remain available.
 - Enforces 25 chat requests per UTC day and 10 per minute for guest and regular profiles. The owner profile keeps unlimited daily use with a 30-per-minute cap.
@@ -245,14 +254,14 @@
 - Bumps the Mac build number to 20 and both clients to version 1.5.2.
 - Guest allowances are associated with a device profile. Clearing saved app data can create a new profile and a new allowance.
 
-# NOVA Copilot Version 1.5.1 (2026-11-06)
+# Caelvyr Version 1.5.1 (2026-11-06)
 
 - Removes self-service email/password account creation from the Mac and Windows clients. Email/password remains available for existing accounts.
 - Keeps Google sign-in as the simple path to an existing account, including the precreated owner account when the verified Google email matches.
 - Bumps the Mac build number to 19 and both clients to version 1.5.1.
 - No shared owner login code is embedded in the public app; the owner account remains protected by Google authentication or its existing password.
 
-# NOVA Copilot Version 1.5.0 (2026-11-06)
+# Caelvyr Version 1.5.0 (2026-11-06)
 
 - Adds email/password account creation and sign-in. Chat requires a verified email address.
 - Stores Mac sessions in Keychain and Windows sessions with Windows DPAPI encryption.
@@ -261,18 +270,18 @@
 - Email confirmation and Supabase Auth rate protections reduce sign-up abuse. Cloudflare Turnstile is not configured; it needs site and secret keys. General sign-ups also need a custom SMTP sender before launch because Supabase’s built-in sender is restricted.
 - The production gateway is deployed. Existing older app versions continue using the legacy endpoint until the authenticated clients are distributed.
 
-# NOVA Copilot Version 1.4.8 (2026-11-06)
+# Caelvyr Version 1.4.8 (2026-11-06)
 
 - Keeps new replies in view while you’re at the bottom and adds a **Latest** button after you scroll up.
 - Preserves the next message draft when retrying a failed or regenerated response.
 - Shows a brief **Copied** confirmation after copying an answer or code block.
-- Keeps the NOVA Copilot name on two lines in the compact panel header.
+- Keeps the Caelvyr name on two lines in the compact panel header.
 
-# NOVA Copilot Version 1.4.7 (2026-11-06)
+# Caelvyr Version 1.4.7 (2026-11-06)
 
 - Lightens the conversation canvas so it matches the normal panel background around messages.
 
-# NOVA Copilot for Windows Version 1.4.2 (2026-11-05)
+# Caelvyr for Windows Version 1.4.2 (2026-11-05)
 
 - Updates the Windows edition to the current 1.4.2 feature line.
 - Adds visible thinking/writing status, a labeled Stop control, Copy and Try again for responses.
@@ -281,33 +290,33 @@
 - Adds a manual GitHub update check and keeps the immediate Stop and in-place streaming fixes.
 - Documents Windows-specific limits: scanned PDF/image OCR and screen capture are not included; `.docx` export is text-based.
 
-# NOVA Copilot for Windows Version 1.1.0 (2026-11-05)
+# Caelvyr for Windows Version 1.1.0 (2026-11-05)
 
 - Adds a self-contained Windows release package built for download.
 - Makes Stop release the UI immediately while a cancelled connection finishes winding down.
 - Updates streamed responses in place, preserving scroll position and avoiding full conversation redraws.
 - Adds cancellation, UTF-8 streaming and incremental-rendering tests.
 
-# NOVA Copilot Version 1.4.6 (2026-11-05)
+# Caelvyr Version 1.4.6 (2026-11-05)
 
 - Formats completed answers with readable headings, lists, quotes and code blocks while keeping live streaming responsive.
 - Adds hover-to-copy controls to individual code blocks.
 - Adds local chat-history search across conversation titles and messages, with rename and confirmed delete actions.
 
-# NOVA Copilot Version 1.4.5 (2026-11-05)
+# Caelvyr Version 1.4.5 (2026-11-05)
 
 - Lets you add up to five context items total—images, PDFs, Word documents or screen captures—review each extracted text preview locally, and remove individual items before sending.
 - Formats new Word exports with headings, bulleted and numbered lists, bold, italics and code blocks; original Word layouts, tables and images are not preserved.
 - Follows the Mac’s light or dark appearance.
 - Hides reply actions until you hover over a completed answer, while keeping Copy available as an accessibility action.
 
-# NOVA Copilot Version 1.4.2 (2026-11-05)
+# Caelvyr Version 1.4.2 (2026-11-05)
 
 - Shows a clear thinking or writing indicator while NOVA streams a response, with a labeled Stop button.
 - Adds Copy to completed replies and Try again to the latest reply.
 - Regenerates the latest reply in the same mode and with its original document context when applicable.
 
-# NOVA Copilot Version 1.4.1 (2026-11-05)
+# Caelvyr Version 1.4.1 (2026-11-05)
 
 - Adds **Word Doc** mode to create a document from a request or fill an attached Word document.
 - Reads `.docx` and `.doc` files as text on the Mac, with a preview before sending their contents to NOVA.
@@ -315,7 +324,7 @@
 - Uses the current request with each newly attached Word document so earlier drafts do not get mixed in.
 - Exports text rather than the original document's formatting, tables or images; documents above the context limit cannot be filled in this mode.
 
-# NOVA Copilot Version 1.4.0 (2026-11-05)
+# Caelvyr Version 1.4.0 (2026-11-05)
 
 - Adds a context menu for importing images and PDFs, capturing a screen or window on macOS 14+, and adding copied text.
 - Extracts readable text from images, PDFs and captures locally with Apple Vision; review it before sending it with a question.
@@ -323,37 +332,37 @@
 - Adds PDF page limits and import size limits to keep context capture responsive.
 - Keeps the newest response in view as its streamed text arrives.
 
-# NOVA Copilot Version 1.3.5 (2026-11-05)
+# Caelvyr Version 1.3.5 (2026-11-05)
 
 - Shows the installed version when NOVA is up to date and both installed and available versions when an update is found.
 - Adds a compact **What’s New** view with release notes from the signed Sparkle feed before installing an update.
 
-# NOVA Copilot Version 1.3.4 (2026-11-05)
+# Caelvyr Version 1.3.4 (2026-11-05)
 
 - Remembers the selected rewrite tone and adds a dismissible first-run tip.
 - Adds Preferences for Launch at Login, automatic update checks, check frequency, and the keyboard shortcut.
 - Shows manual update check results in the panel and makes failed connection requests retryable.
 
-# NOVA Copilot Version 1.3.3
+# Caelvyr Version 1.3.3
 
 - Adds one-click clipboard actions to summarize or rewrite copied text.
 - Keeps quick actions explicit: text is read from the clipboard only when an action is selected, and NOVA starts a separate chat when needed.
 - Adds a panel-header button for checking Sparkle updates immediately.
 
-# NOVA Copilot Version 1.3.2
+# Caelvyr Version 1.3.2
 
 - Fixes launch failure by embedding the correct Frameworks runtime search path for Sparkle.
 - Disables Hardened Runtime library validation so the app can load the embedded ad-hoc-signed Sparkle framework when distributed without an Apple Developer ID.
 - Increments the marketing version to 1.3.2 and build number to 6.
 - Users on 1.2.0, 1.3.0, or 1.3.1 must install this release manually once; later updates can install through Sparkle.
 
-# NOVA Copilot Version 1.3.1
+# Caelvyr Version 1.3.1
 
 - Fixes launch failure by adding the app’s embedded `Frameworks` directory to the runtime library search paths, so macOS can load Sparkle.
 - Increments the marketing version to 1.3.1 and build number to 5.
 - Users on 1.2.0 or the broken 1.3.0 build must install this release manually once; later updates can install through Sparkle.
 
-# NOVA Copilot Version 1.3.0
+# Caelvyr Version 1.3.0
 
 - Checks the signed GitHub-hosted Sparkle appcast once per day and includes a manual **Check for Updates…** menu item.
 - Prompts before downloading and installing an update; verifies the signed feed and update archive before installation.
@@ -361,14 +370,14 @@
 - Sets the marketing version to 1.3.0 and build number to 4.
 - Existing 1.2.0 installs must install 1.3.0 manually once to receive future in-app updates.
 
-# NOVA Copilot Version 1.2.0
+# Caelvyr Version 1.2.0
 
 - Keeps a labeled NOVA control in the macOS menu bar alongside the global shortcut.
 - Adds a right-edge handle that opens the assistant with a spring-slide animation and returns it to the edge when dismissed.
 - Starts with the assistant tucked away, ready to open from the menu bar, screen edge, Dock, or keyboard shortcut.
 - Sets the marketing version to 1.2.0 and build number to 3.
 
-# NOVA Copilot Version 1.1.2
+# Caelvyr Version 1.1.2
 
 - Runs as a regular macOS app with a Dock icon while retaining the menu-bar sparkle and global shortcut.
 - Adds a standard app menu and a Dock-click reopen action for the floating panel.
@@ -377,10 +386,10 @@
 - Documents the Developer ID signing and notarization steps required for a no-warning shareable build.
 - Sets the marketing version to 1.1.2 and build number to 2.
 
-# NOVA Copilot Version 1.1.1
+# Caelvyr Version 1.1.1
 
 - Based on Version 1.1.0 and retains the original AppKit `NSApplication` / `AppDelegate` startup architecture.
-- Adds an explicit, standard Xcode `BuildableProductRunnable` to the shared scheme's `LaunchAction`, pointing to the existing `NOVA Copilot.app` target (blueprint ID `E10000000000000000000001`).
+- Adds an explicit, standard Xcode `BuildableProductRunnable` to the shared scheme's `LaunchAction`, pointing to the existing `Caelvyr.app` target (blueprint ID `E10000000000000000000001`).
 - Keeps the original product name, bundle identifier, executable naming, entitlements, target membership, source files, and assets.
 - Retains the `NovaChatModel` initializer correction, Carbon buffer-size type correction, immutable hot-key ID, and removal of redundant `await` expressions.
 - Sets the marketing version to 1.1.1.

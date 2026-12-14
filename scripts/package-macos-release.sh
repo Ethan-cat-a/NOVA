@@ -15,10 +15,10 @@ else
 fi
 output_dir="$(mkdir -p "$output_dir" && cd "$output_dir" && pwd)"
 derived_data="$(mkdir -p "$derived_data" && cd "$derived_data" && pwd)"
-project="$repo_root/NOVA Copilot.xcodeproj"
-scheme="NOVA Copilot"
-app="$derived_data/Build/Products/Release/NOVA Copilot.app"
-entitlements="$repo_root/NOVA Copilot/NOVA Copilot.entitlements"
+project="$repo_root/Caelvyr.xcodeproj"
+scheme="Caelvyr"
+app="$derived_data/Build/Products/Release/Caelvyr.app"
+entitlements="$repo_root/Caelvyr/Caelvyr.entitlements"
 version="$(sed -n 's/.*MARKETING_VERSION = \([^;]*\);.*/\1/p' "$project/project.pbxproj" | tail -1)"
 if [[ -z "$version" ]]; then
   echo "Could not read MARKETING_VERSION from $project/project.pbxproj" >&2
@@ -72,14 +72,16 @@ if grep -q 'flags=.*runtime' <<<"$main_signature"; then
 fi
 
 stage="$(mktemp -d "$output_dir/.nova-stage.XXXXXX")"
-trap 'rm -rf "$stage"' EXIT
+sparkle_stage="$(mktemp -d "$output_dir/.nova-sparkle-stage.XXXXXX")"
+trap 'rm -rf "$stage" "$sparkle_stage"' EXIT
 ditto "$app" "$stage/Caelvyr.app"
 ln -s /Applications "$stage/Applications"
 zip_path="$output_dir/Caelvyr-${version}.zip"
 dmg_path="$output_dir/Caelvyr-${version}.dmg"
-# Sparkle updates an installed app at its current path. Keep the ZIP's inner app
-# bundle name stable for existing NOVA installs; the fresh-install DMG uses Caelvyr.app.
-ditto -c -k --sequesterRsrc --keepParent "$app" "$zip_path"
+# Existing Sparkle installs use the legacy bundle path. Keep that archive entry
+# for in-place updates; fresh installs from the DMG use Caelvyr.app.
+ditto "$app" "$sparkle_stage/NOVA Copilot.app"
+ditto -c -k --sequesterRsrc --keepParent "$sparkle_stage/NOVA Copilot.app" "$zip_path"
 hdiutil create -volname "Caelvyr ${version}" -srcfolder "$stage" -ov -format UDZO "$dmg_path"
 
 echo "Built ad-hoc signed Caelvyr ${version}."

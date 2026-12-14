@@ -1,18 +1,18 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="112" height="112" alt="Caelvyr app icon" />
+  <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="112" height="112" alt="Caelvyr app icon" />
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 2.5.0 for Mac and 1.9.0 for Windows add model-weighted rolling usage meters and the animated purple owner bar.</strong></p>
+  <p><strong>Caelvyr 2.5.1 gives the Mac app and Xcode project the Caelvyr name, keeps both rolling usage limits and shows them as separate meters.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.0/Caelvyr-2.5.0.dmg"><strong>Download Caelvyr for macOS · 2.5.0 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.1/Caelvyr-2.5.1.dmg"><strong>Download Caelvyr for macOS · 2.5.1 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.9.0/Caelvyr-Windows-1.9.0.exe"><strong>Download Caelvyr for Windows · 1.9.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-2.5.0-263C63?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-2.5.1-263C63?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-1.9.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -26,7 +26,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 2.5.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 2.5.1 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -58,9 +58,9 @@
         <li>Answer actions appear on hover, with Copy, Try again and Word export</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.0/Caelvyr-2.5.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.5.0 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.1/Caelvyr-2.5.1.dmg"><strong>↓ Download Caelvyr for Mac · 2.5.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="NOVA%20Copilot/RELEASE_NOTES_v2.5.0.md">Caelvyr 2.5.0 release notes</a> · <a href="NOVA%20Copilot/README.md">Mac installation guide</a> · <a href="NOVA%20Copilot.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v2.5.1.md">Caelvyr 2.5.1 release notes</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -88,9 +88,9 @@
   </tr>
 </table>
 
-> Current versions: Caelvyr 2.5.0 for macOS and Caelvyr 1.9.0 for Windows.
+> Current versions: Caelvyr 2.5.1 for macOS and Caelvyr 1.9.0 for Windows.
 
-> **Mac install:** The 2.5.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+> **Mac install:** The 2.5.1 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 
@@ -138,7 +138,7 @@ The Mac and Windows editions share the Caelvyr identity and existing chat servic
 | Application technology | Swift / AppKit | Python / Tkinter |
 | Build environment | Xcode on Mac | Python and PyInstaller on Windows |
 | Local chat storage | Mac device | Windows device |
-| Install guide | [Read guide](NOVA%20Copilot/README.md) | [Read guide](NOVA%20Copilot%20Windows/README.md) |
+| Install guide | [Read guide](Caelvyr/README.md) | [Read guide](NOVA%20Copilot%20Windows/README.md) |
 
 ## Privacy and connection
 
@@ -159,56 +159,57 @@ The desktop clients can sign in with Google through Supabase Auth, avoiding conf
 
 ```text
 NOVA/
-├── NOVA Copilot/                  # macOS app assets, entitlements and Swift sources
-├── NOVA Copilot.xcodeproj/        # macOS Xcode project
+├── Caelvyr/                        # macOS app assets, entitlements and Swift sources
+├── Caelvyr.xcodeproj/             # macOS Xcode project
 ├── NOVA Copilot Windows/          # Separate Windows app and build scripts
 └── README.md                      # Platform selector and project overview
 ```
 
 ## Releases
 
+- [Caelvyr for macOS — 2.5.1](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.5.1)
 - [Caelvyr for macOS — 2.5.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.5.0)
 - [Caelvyr for Windows — 1.9.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.9.0)
 - [Caelvyr for macOS — 2.4.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.4.0)
 - [Caelvyr for macOS — 2.3.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.3.0)
 - [Caelvyr for macOS — 2.2.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.2.0)
-- [NOVA Copilot for macOS — 2.0.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.0.0)
-- [NOVA Copilot for macOS — 1.9.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.9.0)
-- [NOVA Copilot for macOS — 1.8.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.8.0)
-- [NOVA Copilot for macOS — 1.7.2](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.7.2)
-- [NOVA Copilot for macOS — 1.7.1](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.7.1)
-- [NOVA Copilot for macOS — 1.7.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.7.0)
-- [NOVA Copilot for macOS — 1.6.9](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.9)
-- [NOVA Copilot for macOS — 1.6.7](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.7)
-- [NOVA Copilot for macOS — 1.6.6](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.6)
-- [NOVA Copilot for macOS — 1.6.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.0)
-- [NOVA Copilot for macOS — 1.5.6](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.5.6)
-- [NOVA Copilot for macOS — 1.5.2](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.5.2)
-- [NOVA Copilot for Windows — 1.5.2](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.5.2)
-- [NOVA Copilot for macOS — 1.5.1](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.5.1)
-- [NOVA Copilot for macOS — 1.5.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.5.0)
-- [NOVA Copilot for Windows — 1.5.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.5.0)
-- [NOVA Copilot for macOS — 1.4.7](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.4.7)
-- [NOVA Copilot for macOS — 1.4.2](CHANGELOG.md#nova-copilot-version-142-2026-11-05)
-- [NOVA Copilot for Windows — 1.4.2](CHANGELOG.md#nova-copilot-for-windows-version-142-2026-11-05)
-- [NOVA Copilot for macOS — 1.4.1](CHANGELOG.md#nova-copilot-version-141-2026-11-05)
-- [NOVA Copilot for macOS — 1.4.0](CHANGELOG.md#nova-copilot-version-140-2026-11-05)
-- [NOVA Copilot for macOS — 1.3.5](CHANGELOG.md#nova-copilot-version-135-2026-11-05)
-- [NOVA Copilot for macOS — 1.3.3](CHANGELOG.md#nova-copilot-version-133)
-- [NOVA Copilot for macOS — 1.3.2](CHANGELOG.md#nova-copilot-version-132)
-- [NOVA Copilot for macOS — 1.3.1](CHANGELOG.md#nova-copilot-version-131)
-- [NOVA Copilot for macOS — 1.3.0](CHANGELOG.md#nova-copilot-version-130)
-- [NOVA Copilot for macOS — 1.2.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.2.0)
-- [NOVA Copilot for Windows — 1.4.2](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.4.2)
-- [NOVA Copilot for Windows — 1.1.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.1.0)
-- [NOVA Copilot for Windows — 1.4.2 release notes](NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.4.2.md)
-- [NOVA Copilot for Windows — 1.1.0 release notes](NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.1.0.md)
-- [NOVA Copilot for Windows — 1.0.0 release notes](NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.0.0.md)
+- [Caelvyr for macOS — 2.0.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.0.0)
+- [Caelvyr for macOS — 1.9.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.9.0)
+- [Caelvyr for macOS — 1.8.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.8.0)
+- [Caelvyr for macOS — 1.7.2](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.7.2)
+- [Caelvyr for macOS — 1.7.1](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.7.1)
+- [Caelvyr for macOS — 1.7.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.7.0)
+- [Caelvyr for macOS — 1.6.9](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.9)
+- [Caelvyr for macOS — 1.6.7](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.7)
+- [Caelvyr for macOS — 1.6.6](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.6)
+- [Caelvyr for macOS — 1.6.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.0)
+- [Caelvyr for macOS — 1.5.6](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.5.6)
+- [Caelvyr for macOS — 1.5.2](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.5.2)
+- [Caelvyr for Windows — 1.5.2](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.5.2)
+- [Caelvyr for macOS — 1.5.1](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.5.1)
+- [Caelvyr for macOS — 1.5.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.5.0)
+- [Caelvyr for Windows — 1.5.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.5.0)
+- [Caelvyr for macOS — 1.4.7](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.4.7)
+- [Caelvyr for macOS — 1.4.2](CHANGELOG.md#caelvyr-version-142-2026-11-05)
+- [Caelvyr for Windows — 1.4.2](CHANGELOG.md#caelvyr-for-windows-version-142-2026-11-05)
+- [Caelvyr for macOS — 1.4.1](CHANGELOG.md#caelvyr-version-141-2026-11-05)
+- [Caelvyr for macOS — 1.4.0](CHANGELOG.md#caelvyr-version-140-2026-11-05)
+- [Caelvyr for macOS — 1.3.5](CHANGELOG.md#caelvyr-version-135-2026-11-05)
+- [Caelvyr for macOS — 1.3.3](CHANGELOG.md#caelvyr-version-133)
+- [Caelvyr for macOS — 1.3.2](CHANGELOG.md#caelvyr-version-132)
+- [Caelvyr for macOS — 1.3.1](CHANGELOG.md#caelvyr-version-131)
+- [Caelvyr for macOS — 1.3.0](CHANGELOG.md#caelvyr-version-130)
+- [Caelvyr for macOS — 1.2.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.2.0)
+- [Caelvyr for Windows — 1.4.2](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.4.2)
+- [Caelvyr for Windows — 1.1.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.1.0)
+- [Caelvyr for Windows — 1.4.2 release notes](NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.4.2.md)
+- [Caelvyr for Windows — 1.1.0 release notes](NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.1.0.md)
+- [Caelvyr for Windows — 1.0.0 release notes](NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.0.0.md)
 
 ---
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="36" height="36" alt="Caelvyr app icon" />
+  <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="36" height="36" alt="Caelvyr app icon" />
   <p><strong>CAELVYR</strong></p>
   <sub>Made to keep Caelvyr within reach.</sub>
 </div>
