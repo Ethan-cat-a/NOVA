@@ -7,25 +7,26 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.2.2</title>
-      <pubDate>Mon, 14 Dec 2026 06:13:54 GMT</pubDate>
-      <sparkle:version>53</sparkle:version>
-      <sparkle:shortVersionString>2.2.2</sparkle:shortVersionString>
+      <title>Version 2.3.0</title>
+      <pubDate>Mon, 14 Dec 2026 06:58:15 GMT</pubDate>
+      <sparkle:version>54</sparkle:version>
+      <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.2.2.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.3.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Sends chat directly to the original NOVA V8 API. Chat no longer depends on Supabase guest sign-in; account login remains optional for account features.
-• Adds a standard resizable Caelvyr window with macOS full-screen support.
-• Adds a one-click header button to switch between the full window and the draggable side drawer, plus matching Window-menu actions.
-• Keeps the existing V8 message payload and mode prompts.
-• Bumps the Mac marketing version to 2.2.2 and build number to 53.
+• Adds a Codex-style full workspace with a searchable chat sidebar, recent conversation previews, and quick new-chat, rename, and delete actions.
+• Adds a collapsible sidebar and wider resizable window with native macOS full-screen support.
+• Adds quick access to the existing reviewed project patch flow, My Documents, Git status, Word document mode, Xcode, and Chrome handoffs.
+• Keeps the one-click switch from the full workspace to the compact draggable side drawer.
+• Sends chat directly to the original NOVA V8 API. Guest sign-in is no longer required; an existing account token is sent when available.
 • Universal build for Apple silicon and Intel Macs running macOS 13 or later.
 • The app is ad-hoc signed and not notarized; macOS may ask you to approve it the first time you open it.
+• Bumps the Mac marketing version to 2.3.0 and build number to 54.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.2/Caelvyr-2.2.2.zip" length="5601299" type="application/octet-stream" sparkle:edSignature="Avb2S0IQjyhy4pEbwPTV4HFw8Khh5xu6MUXwVhBUHagwkQcvUtwtW0w0/p2E5HW50wY043J4X11Z8AzDUjVgBw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.3.0/Caelvyr-2.3.0.zip" length="5737218" type="application/octet-stream" sparkle:edSignature="ATmsZTRSh7owsiUu7F66Eaxku4Wuy5z4AksL1eQwA1nODru1FbIS0RjUGhmg354hKttwR6I0u+gft0KkMmeiCQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: P82GFKJFt4mVNkRB5Yfz0oPPjhN+ojxLxJOqZWwtMKmcU2aNjHdNf8tDRSlKRyqooe7VR8ofgN2qKfQvxxlMAg==
-length: 2076
+edSignature: RjwVXcWiDxHfa8QeEQe41R/P8Zz38xCSajRy+ZvVRGGbglzzLzCDHpQjGFwDa0AZgMBzu2DkwgiDsjON62j0Bw==
+length: 2267
 -->
