@@ -7,29 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.5.0</title>
-      <pubDate>Mon, 14 Dec 2026 11:57:58 GMT</pubDate>
-      <sparkle:version>56</sparkle:version>
-      <sparkle:shortVersionString>2.5.0</sparkle:shortVersionString>
+      <title>Version 2.5.1</title>
+      <pubDate>Mon, 14 Dec 2026 12:37:11 GMT</pubDate>
+      <sparkle:version>57</sparkle:version>
+      <sparkle:shortVersionString>2.5.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.5.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.5.1.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Replaces the daily message allowance with rolling 5-hour and 7-day token-use limits.
-• Shows usage as percentages in the compact header and account panel; exact token counts and remaining balances stay hidden.
-• Weights model usage by mode: Rapid 1×, Precision 1.5× and Agent 2×. Longer prompts and replies use more of each window.
-• Estimates NOVA V8 token usage from text length because the current stream API does not report token counts.
-• Automatically creates a private guest session when someone sends their first message; sign-in remains optional.
-• Checks the quota service before every message. If Supabase is unavailable, it pauses the request instead of sending unmetered usage.
-• Keeps owner profiles unlimited and refunds reservations when a request fails or is stopped.
-• Gives the owner card a soft white-tinted background, a glowing purple infinity meter, and an animated lightning bolt.
-• Stores only model, estimated token counts and timing in the private quota ledger; prompts and replies are not stored there.
-• Adds 120,000 weighted tokens per rolling 5 hours and 600,000 per rolling 7 days, plus request-rate protection.
-• Bumps the Mac marketing version to 2.5.0 and build number to 56.
+• Renames the Mac app bundle, Xcode project and shared scheme to Caelvyr. Finder and Dock identify the app as Caelvyr, including the hover label.
+• Renames the Mac source folder and app icon asset so the project files use the current brand.
+• Keeps existing sign-in, account and backend identifiers so installed users retain their profiles.
+• Keeps the rolling 5-hour and 7-day weighted usage limits, with separate, compact percentage meters.
+• Preserves Sparkle compatibility for existing installations that use the previous bundle path.
+• Bumps the Mac marketing version to 2.5.1 and build number to 57.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.0/Caelvyr-2.5.0.zip" length="5872873" type="application/octet-stream" sparkle:edSignature="XRa8tagIJM1LdccXY75YnTNeFFD+erJRcqHAhoaANsokdDkrihPVKmRYXdYWS/5OryTesCfKvQCoqJ7glCHWDA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.1/Caelvyr-2.5.1.zip" length="5887361" type="application/octet-stream" sparkle:edSignature="zHVaXJ+f3Zdg54TzU+gtP15b6N5p1H2NPxQkZeYGqNzVBz3osWj4reWxacgSb6ru5GWyiXO816TMiAWUmXB3Cw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 5CgLXhSbRTFyM5brJpCavshpWq0LxUI0HwC249wbsnHw42zy8sB2scmUkOFXRK6B2Eu/xlfI7ZiSfvC8bAzGAg==
-length: 2629
+edSignature: MQ4ymyOjI0kyQaviF4MLjmKvHnVAb+Xx6urVoz3gvIqBHSRVIQSLyjJTsjCtP4VMyWPr2UHQgpzNKNDZmiMbDQ==
+length: 2002
 -->
