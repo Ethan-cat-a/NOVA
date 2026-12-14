@@ -8,3 +8,8 @@ tests/**/__pycache__/
 NOVA-Copilot-Windows-*.zip
 *.xcuserstate
 xcuserdata/
+# Mac release packages are hosted on GitHub Releases, not in the source tree.
+/NOVA-Copilot-*.dmg
+/NOVA-Copilot-*.zip
+/Caelvyr-*.dmg
+/Caelvyr-*.zip
