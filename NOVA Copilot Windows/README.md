@@ -4,14 +4,14 @@
   <p><strong>Your AI copilot on Windows 10 and 11.</strong></p>
   <p><img alt="Windows source version" src="https://img.shields.io/badge/source-1.9.0-2857C5?style=flat-square&logo=windows&logoColor=white" /></p>
   <p>Standalone Windows edition · Python / Tkinter · Caelvyr AI service</p>
-  <p>Source version 1.9.0 adds model-weighted rolling 5-hour and 7-day usage percentages to the Caelvyr Windows app. The published download below is still version 1.8.0.</p>
+  <p>Caelvyr for Windows 1.9.0 adds model-weighted rolling usage percentages and a glowing purple owner meter with animated lightning.</p>
 </div>
 
 ---
 
 ## Download
 
-Download the [Caelvyr for Windows 1.8.0 executable](https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.8.0/Caelvyr-Windows-1.8.0.exe). It runs without Python or ZIP extraction.
+Download the [Caelvyr for Windows 1.9.0 executable](https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.9.0/Caelvyr-Windows-1.9.0.exe). It runs without Python or ZIP extraction.
 
 Windows SmartScreen may warn because this free build is unsigned. Choose **More info → Run anyway** only if you downloaded the EXE from the official Caelvyr repository release.
 
@@ -36,7 +36,7 @@ Windows SmartScreen may warn because this free build is unsigned. Choose **More 
 - Summarize or rewrite copied text after previewing it.
 - A visible **Update** button checks the latest Windows release and opens its GitHub page when you approve. Updates are downloaded and installed manually.
 - Recent conversations, local chat history, Keep on Top and optional Launch at Login.
-- Source version 1.9.0 replaces the daily request counter with weighted rolling 5-hour and 7-day token usage. The app shows percentages and gradual expiry times, not exact remaining token counts. Its owner card has a glowing purple infinity meter, animated lightning, and a white-tinted background. The published 1.8.0 executable still uses 25 daily requests. A one-time owner code can activate the private unlimited-use profile.
+- Replaces the daily request counter with weighted rolling 5-hour and 7-day usage. The app shows percentages and gradual expiry times, not exact remaining token counts. Its owner card has a glowing purple infinity meter, animated lightning, and a white-tinted background. A one-time owner code can activate the private unlimited-use profile.
 - Guest usage is attached to a device profile. Clearing Caelvyr’s saved app data can create a new profile and allowance.
 - Temporary network or refresh-service errors no longer discard a saved account session. A known expired guest refresh token is replaced automatically; an expired signed-in account asks you to sign in again.
 

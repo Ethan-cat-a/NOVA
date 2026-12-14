@@ -3,9 +3,9 @@
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
   <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.5.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Source version 2.5.0 adds model-weighted rolling 5-hour and 7-day usage percentages while keeping chat connected directly to NOVA V8. The published download below is still version 2.4.0.</p>
-  <p><a href="RELEASE_NOTES_v2.5.0.md">Read the Caelvyr 2.5.0 source notes</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.dmg"><strong>↓ Download published Caelvyr for Mac · 2.4.0 DMG</strong></a></p>
+  <p>Caelvyr 2.5.0 adds model-weighted rolling usage percentages and a glowing purple owner meter with animated lightning, while keeping chat connected directly to NOVA V8.</p>
+  <p><a href="RELEASE_NOTES_v2.5.0.md">Read the Caelvyr 2.5.0 release notes</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.0/Caelvyr-2.5.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.5.0 DMG</strong></a></p>
 </div>
 
 ---
@@ -39,7 +39,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - CS Agent can search public GitHub repositories and read public files, issues and pull requests. Access is read-only and does not reach private repositories.
 - Google Search remains a free, explicit handoff to Chrome; Caelvyr does not invoke a paid hosted web-search service.
 - CS Agent text now streams as the gateway receives it. Batched display updates, periodic history saves and live system-colored text reduce typing lag, scrolling churn and the brief white-text flash.
-- Source version 2.5.0 shows 5-hour and 7-day usage percentages, with model-weighted estimates and rolling expiry details. It never displays an exact remaining token balance. The owner card has a glowing purple infinity meter and animated lightning on a soft white-tinted surface. The currently published 2.4.0 app still uses daily message credits.
+- Shows 5-hour and 7-day usage percentages, with model-weighted estimates and rolling expiry details. It never displays an exact remaining token balance. The owner card has a glowing purple infinity meter and animated lightning on a soft white-tinted surface.
 - Without the per-message **My Documents** option, no text from the saved folders is sent. Document contents are not added to saved chat history.
 - In project-patch mode, only the checked source files are sent to Caelvyr. Local backups are stored in Application Support before the separately confirmed patch is applied.
 - Screen and window capture uses the macOS 14+ system picker; image and PDF import works on macOS 13+.
@@ -47,12 +47,12 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - New Word exports format headings, lists, bold, italics and code blocks. Existing page layouts, tables and images are not retained. One Word source and up to four reference files can be used per request.
 - Completed-answer actions appear on hover; Copy remains available to assistive technologies.
 - The panel follows macOS light and dark appearance.
-- Source version 2.5.0 checks server authorization before chat and pauses requests if the usage service is unavailable. A one-time owner code activates the unlimited-use owner profile.
+- Checks server authorization before chat and pauses requests if the usage service is unavailable. A one-time owner code activates the unlimited-use owner profile.
 - Guest usage is attached to a device profile. Clearing Caelvyr’s saved app data can create a new profile and allowance.
 
 ## Install
 
-1. [Download Caelvyr for Mac 2.4.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.dmg).
+1. [Download Caelvyr for Mac 2.5.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.0/Caelvyr-2.5.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 

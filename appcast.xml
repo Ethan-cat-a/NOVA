@@ -7,26 +7,29 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.4.0</title>
-      <pubDate>Mon, 14 Dec 2026 08:29:13 GMT</pubDate>
-      <sparkle:version>55</sparkle:version>
-      <sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
+      <title>Version 2.5.0</title>
+      <pubDate>Mon, 14 Dec 2026 11:57:58 GMT</pubDate>
+      <sparkle:version>56</sparkle:version>
+      <sparkle:shortVersionString>2.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.4.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.5.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Adds a compact daily credits meter beside the mode selector and a detailed progress bar in the account panel.
-• Shows the remaining balance and UTC reset time. Each sent request uses one credit; guest and regular profiles receive 25 per UTC day.
-• Shows ∞ for the owner profile, with unlimited daily credits.
-• Checks the server quota before sending while keeping chat on the original NOVA V8 API. If Supabase is unavailable, the meter reports that and chat remains available.
-• Adds a read-only balance check, so opening the account panel does not use a credit.
-• Keeps chat history and account tokens local to the Mac; the credit balance is associated with the server-side guest or signed-in profile.
-• Builds a universal app for Apple silicon and Intel Macs running macOS 13 or later. The app is ad-hoc signed and not notarized.
-• Bumps the Mac marketing version to 2.4.0 and build number to 55.
+• Replaces the daily message allowance with rolling 5-hour and 7-day token-use limits.
+• Shows usage as percentages in the compact header and account panel; exact token counts and remaining balances stay hidden.
+• Weights model usage by mode: Rapid 1×, Precision 1.5× and Agent 2×. Longer prompts and replies use more of each window.
+• Estimates NOVA V8 token usage from text length because the current stream API does not report token counts.
+• Automatically creates a private guest session when someone sends their first message; sign-in remains optional.
+• Checks the quota service before every message. If Supabase is unavailable, it pauses the request instead of sending unmetered usage.
+• Keeps owner profiles unlimited and refunds reservations when a request fails or is stopped.
+• Gives the owner card a soft white-tinted background, a glowing purple infinity meter, and an animated lightning bolt.
+• Stores only model, estimated token counts and timing in the private quota ledger; prompts and replies are not stored there.
+• Adds 120,000 weighted tokens per rolling 5 hours and 600,000 per rolling 7 days, plus request-rate protection.
+• Bumps the Mac marketing version to 2.5.0 and build number to 56.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.zip" length="5810985" type="application/octet-stream" sparkle:edSignature="Xa03SFZPHVuKzQVH5qkwHCdxmLlf5NI0T5GkxEVbTsf+ZuKd8jjIB631aWZK5KOyciaPmPMibwHglN67B+A+Cw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.0/Caelvyr-2.5.0.zip" length="5872873" type="application/octet-stream" sparkle:edSignature="XRa8tagIJM1LdccXY75YnTNeFFD+erJRcqHAhoaANsokdDkrihPVKmRYXdYWS/5OryTesCfKvQCoqJ7glCHWDA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: E8XjQsv0PDiLpNx7EEJ8WafDl67X6MUJE/h5N0ypEJDmmXrAChTc81ANE8qaTeX3VmJPLkrFKtgmnKQomy/IDA==
-length: 2310
+edSignature: 5CgLXhSbRTFyM5brJpCavshpWq0LxUI0HwC249wbsnHw42zy8sB2scmUkOFXRK6B2Eu/xlfI7ZiSfvC8bAzGAg==
+length: 2629
 -->

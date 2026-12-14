@@ -3,11 +3,11 @@
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>The latest published downloads are Caelvyr 2.4.0 for Mac and 1.8.0 for Windows. Current source adds model-weighted 5-hour and 7-day usage percentages in Mac 2.5.0 and Windows 1.9.0; those builds are not published yet.</strong></p>
+  <p><strong>Caelvyr 2.5.0 for Mac and 1.9.0 for Windows add model-weighted rolling usage meters and the animated purple owner bar.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.dmg"><strong>Download Caelvyr for macOS · 2.4.0 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.0/Caelvyr-2.5.0.dmg"><strong>Download Caelvyr for macOS · 2.5.0 DMG</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.8.0/Caelvyr-Windows-1.8.0.exe"><strong>Download Caelvyr for Windows · 1.8.0 EXE</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.9.0/Caelvyr-Windows-1.9.0.exe"><strong>Download Caelvyr for Windows · 1.9.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
@@ -26,13 +26,12 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Published 2.4.0 · Source 2.5.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 2.5.0 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
-        <li>Source 2.5.0 adds model-weighted rolling 5-hour and 7-day usage percentages; published 2.4.0 still uses daily message credits</li>
-        <li>25 daily credits per UTC day, one per sent request; owner profile has unlimited credits</li>
-        <li>Compact credits meter with a balance bar and UTC reset details</li>
+        <li>Model-weighted usage percentages across rolling 5-hour and 7-day windows</li>
+        <li>Glowing purple owner bar with animated lightning; owner profiles remain unlimited</li>
         <li>macOS 13 or later</li>
         <li>Apple silicon and Intel</li>
         <li>Shortcut: <code>⌘ + ⇧ + Space</code></li>
@@ -59,18 +58,18 @@
         <li>Answer actions appear on hover, with Copy, Try again and Word export</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.4.0 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.0/Caelvyr-2.5.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.5.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="NOVA%20Copilot/RELEASE_NOTES_v2.5.0.md">Caelvyr 2.5.0 source notes</a> · <a href="NOVA%20Copilot/RELEASE_NOTES_v2.4.0.md">Published 2.4.0 notes</a> · <a href="NOVA%20Copilot/README.md">Mac installation guide</a> · <a href="NOVA%20Copilot.xcodeproj">Xcode project</a></p>
+      <p><a href="NOVA%20Copilot/RELEASE_NOTES_v2.5.0.md">Caelvyr 2.5.0 release notes</a> · <a href="NOVA%20Copilot/README.md">Mac installation guide</a> · <a href="NOVA%20Copilot.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
-      <p><strong>Published 1.8.0 · Source 1.9.0 · Python / Tkinter</strong></p>
+      <p><strong>Version 1.9.0 · Python / Tkinter</strong></p>
       <p>A standalone Windows edition for Windows 10 and 11 PCs.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
-        <li>Source 1.9.0 adds model-weighted rolling 5-hour and 7-day usage percentages; published 1.8.0 still uses daily message limits</li>
-        <li>25 messages per UTC day in the published build; one-time owner code for the private unlimited profile</li>
+        <li>Model-weighted usage percentages across rolling 5-hour and 7-day windows</li>
+        <li>Glowing purple owner bar with animated lightning; owner profiles remain unlimited</li>
         <li>Windows 10 or Windows 11</li>
         <li>Shortcut: <code>Ctrl + Shift + Space</code></li>
         <li>System tray and floating panel</li>
@@ -83,19 +82,19 @@
         <li>Session recovery that preserves profiles through temporary connection errors</li>
         <li>Copy, Try again and a manual update check</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.8.0/Caelvyr-Windows-1.8.0.exe"><strong>↓ Download Caelvyr for Windows · 1.8.0 EXE</strong></a></p>
-      <p><a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.9.0.md">Caelvyr 1.9.0 source notes</a> · <a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.8.0.md">Published 1.8.0 notes</a> · <a href="NOVA%20Copilot%20Windows/README.md">Windows installation guide</a> · <a href="NOVA%20Copilot%20Windows/">Source</a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.9.0/Caelvyr-Windows-1.9.0.exe"><strong>↓ Download Caelvyr for Windows · 1.9.0 EXE</strong></a></p>
+      <p><a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.9.0.md">Caelvyr 1.9.0 release notes</a> · <a href="NOVA%20Copilot%20Windows/README.md">Windows installation guide</a> · <a href="NOVA%20Copilot%20Windows/">Source</a></p>
     </td>
   </tr>
 </table>
 
-> Current versions: Caelvyr 2.4.0 for macOS and Caelvyr 1.8.0 for Windows.
+> Current versions: Caelvyr 2.5.0 for macOS and Caelvyr 1.9.0 for Windows.
 
-> **Mac install:** The 2.4.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+> **Mac install:** The 2.5.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 
-> **Windows install:** Download and open the Windows 1.8.0 EXE above; no ZIP extraction or Python install is needed. The app is unsigned, so Windows SmartScreen may show a warning. GitHub Actions builds it on a Windows runner.
+> **Windows install:** Download and open the Windows 1.9.0 EXE above; no ZIP extraction or Python install is needed. The app is unsigned, so Windows SmartScreen may show a warning. GitHub Actions builds it on a Windows runner.
 
 ## The essentials
 
@@ -168,10 +167,11 @@ NOVA/
 
 ## Releases
 
+- [Caelvyr for macOS — 2.5.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.5.0)
+- [Caelvyr for Windows — 1.9.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.9.0)
 - [Caelvyr for macOS — 2.4.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.4.0)
 - [Caelvyr for macOS — 2.3.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.3.0)
 - [Caelvyr for macOS — 2.2.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.2.0)
-- [Caelvyr for Windows — 1.8.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.8.0)
 - [NOVA Copilot for macOS — 2.0.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.0.0)
 - [NOVA Copilot for macOS — 1.9.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.9.0)
 - [NOVA Copilot for macOS — 1.8.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.8.0)
