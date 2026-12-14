@@ -750,7 +750,7 @@ struct AssistantView: View {
                 Image(systemName: "sparkles")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(accent)
-                Text("Credits")
+                Text("Usage")
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(muted)
 
@@ -764,9 +764,13 @@ struct AssistantView: View {
                     Text("Offline")
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(.orange)
+                } else if !accountStore.hasVerifiedCreditBalance {
+                    Text("—")
+                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .foregroundStyle(muted)
                 } else {
-                    Text("\(accountStore.creditsRemaining) / \(accountStore.dailyCreditLimit)")
-                        .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    Text("5h \(accountStore.fiveHourUsagePercent)% · 7d \(accountStore.weeklyUsagePercent)%")
+                        .font(.system(size: 8, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(ink)
                 }
@@ -780,15 +784,16 @@ struct AssistantView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accountStore.isOwner
-            ? "Unlimited owner credits"
-            : "\(accountStore.creditsRemaining) of \(accountStore.dailyCreditLimit) daily credits remaining")
+            ? "Unlimited owner usage"
+            : accountStore.hasVerifiedCreditBalance
+                ? "Usage: \(accountStore.fiveHourUsagePercent)% of the 5-hour window and \(accountStore.weeklyUsagePercent)% of the weekly window used"
+                : "Usage status unavailable")
         .help(creditMeterHelp)
     }
 
     private var creditProgress: CGFloat {
-        if accountStore.isOwner { return 1 }
-        guard accountStore.dailyCreditLimit > 0 else { return 0 }
-        return CGFloat(accountStore.creditsRemaining) / CGFloat(accountStore.dailyCreditLimit)
+        guard !accountStore.isOwner else { return 1 }
+        return CGFloat(accountStore.displayedUsagePercent) / 100
     }
 
     private var creditProgressBar: some View {
@@ -796,7 +801,7 @@ struct AssistantView: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.primary.opacity(0.09))
                 Capsule()
-                    .fill(accountStore.creditsRemaining == 0 ? Color.orange : accent)
+                    .fill(accountStore.displayedUsagePercent >= 90 ? Color.orange : accent)
                     .frame(width: geometry.size.width * creditProgress)
             }
         }
@@ -805,9 +810,9 @@ struct AssistantView: View {
     }
 
     private var creditMeterHelp: String {
-        if accountStore.isOwner { return "Owner profile · unlimited daily credits" }
-        if accountStore.creditServiceUnavailable { return "Credit balance could not be refreshed. Chat still connects to NOVA V8." }
-        return "Daily credits reset at 00:00 UTC. Click to view your account."
+        if accountStore.isOwner { return "Owner profile · unlimited usage" }
+        if accountStore.creditServiceUnavailable { return "Usage status is temporarily unavailable. The server checks limits when you send a request." }
+        return "5-hour usage: \(accountStore.fiveHourUsagePercent)% · weekly usage: \(accountStore.weeklyUsagePercent)%. Click to see when usage becomes available again."
     }
 
     private var connectionIndicatorColor: Color {

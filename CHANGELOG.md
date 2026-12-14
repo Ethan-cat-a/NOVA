@@ -1,3 +1,14 @@
+# Caelvyr for macOS Version 2.5.0 (2026-12-14)
+
+- Replaces the daily request allowance with rolling limits of 120,000 weighted tokens per 5 hours and 600,000 per 7 days.
+- Counts input and output token estimates, with Rapid at 1×, Precision at 1.5× and Agent at 2×.
+- Shows percentage used and gradual expiry times; the UI never displays exact remaining token counts.
+- Creates a private guest session on first chat, keeps the owner unlimited, and releases reservations after failures or cancellations.
+- Checks the quota service before every chat; requests pause when Supabase is unavailable rather than bypassing the limits.
+- Stores request usage metadata in a private ledger without saving prompts or replies. NOVA V8 token counts are estimated from text length.
+- Adds a white-tinted owner card with a glowing purple infinity bar and animated lightning bolt.
+- Bumps the Mac marketing version to 2.5.0 and build number to 56.
+
 # Caelvyr for macOS Version 2.4.0 (2026-12-14)
 
 - Adds a compact daily credits meter beside the mode selector and a detailed remaining-credit bar in the account panel.

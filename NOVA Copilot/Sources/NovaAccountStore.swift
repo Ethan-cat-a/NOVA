@@ -12,12 +12,6 @@ struct NovaAuthSession: Codable {
     let isAnonymous: Bool?
 }
 
-enum NovaChatAuthorization {
-    case allowed
-    case denied(String)
-    case unavailable
-}
-
 @MainActor
 final class NovaAccountStore: ObservableObject {
     static let shared = NovaAccountStore()
@@ -27,9 +21,10 @@ final class NovaAccountStore: ObservableObject {
     @Published private(set) var isGoogleSignInInProgress = false
     @Published private(set) var isOwner = false
     @Published private(set) var statusMessage: String?
-    @Published private(set) var creditsRemaining = 25
-    @Published private(set) var dailyCreditLimit = 25
-    @Published private(set) var creditResetAt: Date?
+    @Published private(set) var fiveHourUsagePercent = 0
+    @Published private(set) var weeklyUsagePercent = 0
+    @Published private(set) var fiveHourResetAt: Date?
+    @Published private(set) var weeklyResetAt: Date?
     @Published private(set) var hasVerifiedCreditBalance = false
     @Published private(set) var isRefreshingCreditBalance = false
     @Published private(set) var creditServiceUnavailable = false
@@ -44,6 +39,19 @@ final class NovaAccountStore: ObservableObject {
     var email: String? { session?.email }
     var hasSession: Bool { session != nil }
     var isGuest: Bool { session?.isAnonymous == true }
+    var displayedUsagePercent: Int { max(fiveHourUsagePercent, weeklyUsagePercent) }
+
+    static func estimatedTokens(utf8ByteCount: Int) -> Int {
+        guard utf8ByteCount > 0 else { return 0 }
+        return max(1, (utf8ByteCount + 3) / 4)
+    }
+
+    static func estimatedInputTokens(for messages: [NovaAPIMessage]) -> Int {
+        messages.reduce(0) { total, message in
+            total + estimatedTokens(utf8ByteCount: message.content.utf8.count) + 4
+        }
+    }
+
     private init() {
         session = loadSession()
     }
@@ -87,49 +95,94 @@ final class NovaAccountStore: ObservableObject {
             let token = try await accessTokenForRequest()
             let data = try await rpc(path: "/rest/v1/rpc/nova_copilot_credit_status", body: [:], token: token)
             let status = try JSONDecoder().decode(CreditStatusResponse.self, from: data)
-            applyCreditStatus(status)
+            applyUsageStatus(status)
         } catch {
             creditServiceUnavailable = true
         }
     }
 
-    func authorizeChatRequest() async -> NovaChatAuthorization {
+    func authorizeChatRequest(
+        modelID: String,
+        estimatedInputTokens: Int,
+        reservedOutputTokens: Int
+    ) async throws -> NovaUsageReservation {
+        let accessToken = try await accessTokenForRequest()
+        let requestID = UUID()
+        let estimatedTotal = max(1, estimatedInputTokens + reservedOutputTokens)
+        guard estimatedTotal <= 250_000 else {
+            throw NovaAccountError.message("This chat contains too much text to reserve usage safely. Shorten the prompt or remove some attached content and try again.")
+        }
+        let data: Data
         do {
-            let token = try await accessTokenForRequest()
-            let data = try await rpc(path: "/rest/v1/rpc/nova_copilot_authorize_chat", body: [:], token: token)
-            let authorization = try JSONDecoder().decode(ChatAuthorizationResponse.self, from: data)
-            applyCreditStatus(authorization)
-
-            guard authorization.allowed == true else {
-                switch authorization.reason {
-                case "daily_limit":
-                    return .denied("You’ve used today’s \(dailyCreditLimit) credits. They reset at 00:00 UTC.")
-                case "rate_limit":
-                    let seconds = max(1, authorization.retryAfterSeconds ?? 60)
-                    return .denied("You’re sending requests too quickly. Try again in about \(seconds) seconds.")
-                default:
-                    creditServiceUnavailable = true
-                    return .unavailable
-                }
-            }
-
-            return .allowed
+            data = try await rpc(
+                path: "/rest/v1/rpc/nova_copilot_authorize_chat",
+                body: [
+                    "p_request_id": requestID.uuidString,
+                    "p_model_id": modelID,
+                    "p_estimated_tokens": estimatedTotal
+                ],
+                token: accessToken
+            )
         } catch {
-            // Keep the original NOVA V8 chat path available during account-service outages.
-            creditServiceUnavailable = true
-            return .unavailable
+            throw NovaAccountError.message("Usage limits couldn’t be verified. Please check your connection and try again.")
+        }
+
+        let result = try JSONDecoder().decode(ChatAuthorizationResponse.self, from: data)
+        guard result.allowed == true else {
+            switch result.reason ?? "" {
+            case "five_hour_limit":
+                throw NovaAccountError.message("You’ve reached the 5-hour usage limit. Usage becomes available again gradually as older requests expire.")
+            case "weekly_limit":
+                throw NovaAccountError.message("You’ve reached the weekly usage limit. Usage becomes available again gradually as older requests expire.")
+            case "rate_limit":
+                let seconds = max(1, result.retryAfterSeconds ?? 60)
+                throw NovaAccountError.message("You’re sending messages too quickly. Try again in \(seconds) seconds.")
+            case "duplicate_request":
+                throw NovaAccountError.message("This request could not be authorized. Send it again as a new message.")
+            default:
+                throw NovaAccountError.message("Your usage profile couldn’t be verified. Please try again.")
+            }
+        }
+        return NovaUsageReservation(requestID: requestID, accessToken: accessToken)
+    }
+
+    func settleChatRequest(
+        _ reservation: NovaUsageReservation,
+        succeeded: Bool,
+        inputTokens: Int,
+        outputTokens: Int,
+        usageIsEstimated: Bool = true
+    ) async throws {
+        let token = try await accessTokenForRequest()
+        let data = try await rpc(
+            path: "/rest/v1/rpc/nova_copilot_settle_chat",
+            body: [
+                "p_request_id": reservation.requestID.uuidString,
+                "p_succeeded": succeeded,
+                "p_input_tokens": min(1_000_000, max(0, inputTokens)),
+                "p_output_tokens": min(1_000_000, max(0, outputTokens)),
+                "p_usage_is_estimated": usageIsEstimated
+            ],
+            token: token
+        )
+        let result = try JSONDecoder().decode(ChatSettlementResponse.self, from: data)
+        guard result.settled == true else {
+            throw NovaAccountError.message("Usage could not be updated yet.")
         }
     }
 
-    private func applyCreditStatus(_ status: some CreditBalancePayload) {
+    private func applyUsageStatus(_ status: CreditStatusResponse) {
         if let isOwner = status.isOwner { self.isOwner = isOwner }
         if status.isOwner == true {
-            creditsRemaining = dailyCreditLimit
-            creditResetAt = nil
+            fiveHourUsagePercent = 0
+            weeklyUsagePercent = 0
+            fiveHourResetAt = nil
+            weeklyResetAt = nil
         } else {
-            if let limit = status.dailyLimit { dailyCreditLimit = max(1, limit) }
-            if let remaining = status.remaining { creditsRemaining = min(dailyCreditLimit, max(0, remaining)) }
-            if let resetAt = Self.parseServerDate(status.resetsAt) { creditResetAt = resetAt }
+            if let percent = status.fiveHourPercent { fiveHourUsagePercent = min(100, max(0, percent)) }
+            if let percent = status.weeklyPercent { weeklyUsagePercent = min(100, max(0, percent)) }
+            fiveHourResetAt = Self.parseServerDate(status.fiveHourResetsAt)
+            weeklyResetAt = Self.parseServerDate(status.weeklyResetsAt)
         }
         hasVerifiedCreditBalance = true
         creditServiceUnavailable = false
@@ -267,11 +320,6 @@ final class NovaAccountStore: ObservableObject {
         }
     }
 
-    func optionalAccessTokenForRequest() async -> String? {
-        guard session != nil else { return nil }
-        return try? await accessTokenForRequest()
-    }
-
     private func signInAnonymously() async throws -> String {
         let result = try await request(path: "/auth/v1/signup", body: ["data": [String: String]()])
         let tokenResponse = try JSONDecoder().decode(TokenResponse.self, from: result.data)
@@ -356,8 +404,10 @@ final class NovaAccountStore: ObservableObject {
     private func clearSession() {
         session = nil
         isOwner = false
-        creditsRemaining = dailyCreditLimit
-        creditResetAt = nil
+        fiveHourUsagePercent = 0
+        weeklyUsagePercent = 0
+        fiveHourResetAt = nil
+        weeklyResetAt = nil
         hasVerifiedCreditBalance = false
         creditServiceUnavailable = false
         statusMessage = nil
@@ -443,45 +493,41 @@ private struct OwnerCodeResponse: Decodable {
     }
 }
 
-private protocol CreditBalancePayload {
-    var isOwner: Bool? { get }
-    var remaining: Int? { get }
-    var dailyLimit: Int? { get }
-    var resetsAt: String? { get }
-}
-
-private struct CreditStatusResponse: Decodable, CreditBalancePayload {
+private struct CreditStatusResponse: Decodable {
     let isOwner: Bool?
-    let remaining: Int?
-    let dailyLimit: Int?
-    let resetsAt: String?
+    let fiveHourPercent: Int?
+    let weeklyPercent: Int?
+    let fiveHourResetsAt: String?
+    let weeklyResetsAt: String?
 
     enum CodingKeys: String, CodingKey {
         case isOwner = "is_owner"
-        case remaining
-        case dailyLimit = "daily_limit"
-        case resetsAt = "resets_at"
+        case fiveHourPercent = "five_hour_percent"
+        case weeklyPercent = "weekly_percent"
+        case fiveHourResetsAt = "five_hour_resets_at"
+        case weeklyResetsAt = "weekly_resets_at"
     }
 }
 
-private struct ChatAuthorizationResponse: Decodable, CreditBalancePayload {
+struct NovaUsageReservation: Sendable {
+    let requestID: UUID
+    let accessToken: String
+}
+
+private struct ChatAuthorizationResponse: Decodable {
     let allowed: Bool?
     let reason: String?
-    let isOwner: Bool?
-    let remaining: Int?
-    let dailyLimit: Int?
-    let resetsAt: String?
     let retryAfterSeconds: Int?
 
     enum CodingKeys: String, CodingKey {
         case allowed
         case reason
-        case isOwner = "is_owner"
-        case remaining
-        case dailyLimit = "daily_limit"
-        case resetsAt = "resets_at"
         case retryAfterSeconds = "retry_after_seconds"
     }
+}
+
+private struct ChatSettlementResponse: Decodable {
+    let settled: Bool?
 }
 
 private struct AuthErrorResponse: Decodable {

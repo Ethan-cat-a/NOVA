@@ -8,6 +8,7 @@ import difflib
 import hashlib
 import http.server
 import json
+import math
 import os
 import queue
 import re
@@ -38,7 +39,7 @@ except Exception:  # Tray support is optional when running directly from source.
     Image = ImageDraw = ImageFont = None
 
 APP_NAME = "Caelvyr"
-APP_VERSION = "1.8.0"
+APP_VERSION = "1.9.0"
 PROFILE_DIRECTORY = "NOVA Copilot"  # Keep existing local profile and account data in place.
 CHAT_URL = "https://nova-v8.vercel.app/api/chat"
 SUPABASE_URL = "https://nhzpodixkjhynvcwnzok.supabase.co"
@@ -507,6 +508,9 @@ class NovaCopilotApp:
         self.threads = load_threads()
         self.auth_session = self._load_auth_session()
         self.is_owner = False
+        self.usage_five_hour_percent = 0
+        self.usage_weekly_percent = 0
+        self.usage_verified = False
         self.active_thread_id = self.threads[0]["id"]
         self.is_sending = False
         self.active_request: ActiveRequest | None = None
@@ -537,7 +541,20 @@ class NovaCopilotApp:
         self._account_signin_frame: tk.Frame | None = None
         self._account_signin_toggle_button: tk.Button | None = None
         self._account_identity_label: tk.Label | None = None
+        self._account_title_label: tk.Label | None = None
         self._account_plan_label: tk.Label | None = None
+        self._owner_usage_bar_canvas: tk.Canvas | None = None
+        self._owner_usage_bar_after_id: str | None = None
+        self._owner_usage_bar_phase = 0.0
+        self._usage_heading_label: tk.Label | None = None
+        self._usage_note_label: tk.Label | None = None
+        self._usage_five_hour_label: tk.Label | None = None
+        self._usage_weekly_label: tk.Label | None = None
+        self._usage_five_hour_expiry: tk.Label | None = None
+        self._usage_weekly_expiry: tk.Label | None = None
+        self._usage_five_hour_bar: ttk.Progressbar | None = None
+        self._usage_weekly_bar: ttk.Progressbar | None = None
+        self.usage_button: tk.Button | None = None
         self._owner_section: tk.Frame | None = None
 
         self._configure_styles()
@@ -559,6 +576,8 @@ class NovaCopilotApp:
         self.root.after(250, self._poll_hotkey)
         self.root.after(350, self.check_connection)
         self.root.after(700, self._report_hotkey_status)
+        if self.auth_session:
+            self.root.after(500, lambda: threading.Thread(target=self._owner_status_worker, daemon=True).start())
         if self.explorer_files:
             self.root.after(450, lambda: self._open_explorer_files(self.explorer_files))
 
@@ -591,11 +610,15 @@ class NovaCopilotApp:
     def _clear_auth_session(self) -> None:
         self.auth_session = None
         self.is_owner = False
+        self.usage_five_hour_percent = 0
+        self.usage_weekly_percent = 0
+        self.usage_verified = False
         try:
             _auth_session_path().unlink(missing_ok=True)
         except OSError:
             pass
         self.root.after(0, self._refresh_account_button)
+        self.root.after(0, self._refresh_usage_button)
 
     @staticmethod
     def _supabase_auth_request(path: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -702,12 +725,161 @@ class NovaCopilotApp:
             with urllib.request.urlopen(request, timeout=25) as response:
                 return json.loads(response.read(64 * 1024).decode("utf-8", "replace"))
         except Exception as exc:
-            raise RuntimeError("Caelvyr couldn’t reach the owner profile service. Try again.") from exc
+            raise RuntimeError("Caelvyr couldn’t reach the account and usage service. Try again.") from exc
 
     def _refresh_account_button(self) -> None:
         if not hasattr(self, "account_button"):
             return
         self.account_button.configure(text="Account" if self.auth_session else "Sign in")
+
+    def _refresh_usage_button(self) -> None:
+        if not self.usage_button or not self.usage_button.winfo_exists():
+            return
+        if self.is_owner:
+            label = "Usage ∞"
+        elif self.usage_verified:
+            label = f"5h {self.usage_five_hour_percent}% · 7d {self.usage_weekly_percent}%"
+        else:
+            label = "Usage —"
+        self.usage_button.configure(text=label)
+
+    def _draw_owner_usage_bar(self) -> None:
+        canvas = self._owner_usage_bar_canvas
+        if not canvas or not canvas.winfo_exists():
+            return
+        width = max(280, canvas.winfo_width())
+        height = 62
+        canvas.configure(height=height, background="#FFFDFF")
+        canvas.delete("all")
+        canvas.create_rectangle(1, 1, width - 1, height - 1, fill="#FFFDFF", outline="#E8DDF6", width=1)
+        pulse = (math.sin(self._owner_usage_bar_phase * 2 * math.pi) + 1) / 2
+        bolt_color = "#" + "".join(f"{int(start + (end - start) * pulse):02X}" for start, end in ((112, 165), (54, 111), (192, 246)))
+        bolt_size = 14 + round(pulse * 2)
+        canvas.create_oval(6, 7, 28, 30, fill="#FBF8FF", outline="#F2EAFE", width=1)
+        canvas.create_text(17, 18, text="⚡", fill=bolt_color, font=("Segoe UI Symbol", bolt_size, "bold"), anchor="center")
+        canvas.create_text(34, 18, text="OWNER POWER", fill="#533875", font=("Segoe UI Semibold", 8), anchor="w")
+        canvas.create_text(width - 15, 18, text="∞", fill="#783AC6", font=("Segoe UI", 14, "bold"), anchor="e")
+
+        left, right, y = 14, width - 14, 43
+        canvas.create_line(left, y, right, y, fill="#E8DAF8", width=11, capstyle="round")
+        canvas.create_line(left, y, right, y, fill="#C9A5F4", width=8, capstyle="round")
+        canvas.create_line(left, y, right, y, fill="#8E4FD3", width=5, capstyle="round")
+        glint_x = left + (right - left) * self._owner_usage_bar_phase
+        canvas.create_line(glint_x, y - 2, glint_x, y + 2, fill="#FFFFFF", width=3, capstyle="round")
+
+    def _animate_owner_usage_bar(self) -> None:
+        self._owner_usage_bar_after_id = None
+        canvas = self._owner_usage_bar_canvas
+        if not self.is_owner or not canvas or not canvas.winfo_exists():
+            return
+        self._owner_usage_bar_phase = (self._owner_usage_bar_phase + 0.045) % 1.0
+        self._draw_owner_usage_bar()
+        self._owner_usage_bar_after_id = self.root.after(75, self._animate_owner_usage_bar)
+
+    def _show_owner_usage_bar(self) -> None:
+        canvas = self._owner_usage_bar_canvas
+        if not canvas or not canvas.winfo_exists():
+            return
+        canvas.pack(fill="x", pady=(8, 5), after=self._account_title_label)
+        self._draw_owner_usage_bar()
+        if self._owner_usage_bar_after_id is None:
+            self._owner_usage_bar_after_id = self.root.after(75, self._animate_owner_usage_bar)
+
+    def _hide_owner_usage_bar(self) -> None:
+        if self._owner_usage_bar_after_id is not None:
+            try:
+                self.root.after_cancel(self._owner_usage_bar_after_id)
+            except tk.TclError:
+                pass
+            self._owner_usage_bar_after_id = None
+        if self._owner_usage_bar_canvas and self._owner_usage_bar_canvas.winfo_exists():
+            self._owner_usage_bar_canvas.pack_forget()
+
+    def _hide_usage_rows_for_owner(self) -> None:
+        for widget in (
+            self._usage_heading_label,
+            self._usage_five_hour_label, self._usage_five_hour_bar,
+            self._usage_five_hour_expiry, self._usage_weekly_label,
+            self._usage_weekly_bar, self._usage_weekly_expiry, self._usage_note_label,
+        ):
+            if widget and widget.winfo_exists():
+                widget.pack_forget()
+
+    def _show_usage_rows_for_member(self) -> None:
+        if not self._usage_heading_label or not self._usage_heading_label.winfo_exists():
+            return
+        self._hide_owner_usage_bar()
+        self._usage_heading_label.pack(fill="x", pady=(8, 2), after=self._account_plan_label)
+        previous: tk.Widget = self._usage_heading_label
+        for widget, options in (
+            (self._usage_five_hour_label, {"fill": "x"}),
+            (self._usage_five_hour_bar, {"fill": "x", "pady": (2, 1)}),
+            (self._usage_five_hour_expiry, {"fill": "x", "pady": (0, 5)}),
+            (self._usage_weekly_label, {"fill": "x"}),
+            (self._usage_weekly_bar, {"fill": "x", "pady": (2, 1)}),
+            (self._usage_weekly_expiry, {"fill": "x", "pady": (0, 3)}),
+            (self._usage_note_label, {"fill": "x", "pady": (1, 8)}),
+        ):
+            if widget and widget.winfo_exists() and not widget.winfo_manager():
+                widget.pack(after=previous, **options)
+                previous = widget
+
+    def _apply_usage_status(self, status: Any) -> None:
+        if not isinstance(status, dict):
+            return
+        self.is_owner = status.get("is_owner") is True
+        if self.is_owner:
+            self.usage_five_hour_percent = 0
+            self.usage_weekly_percent = 0
+        else:
+            try:
+                self.usage_five_hour_percent = min(100, max(0, int(status.get("five_hour_percent", 0))))
+                self.usage_weekly_percent = min(100, max(0, int(status.get("weekly_percent", 0))))
+            except (TypeError, ValueError):
+                return
+        self.usage_verified = True
+        self._refresh_usage_button()
+        if self._account_plan_label and self._account_plan_label.winfo_exists():
+            self._account_plan_label.configure(
+                text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage"
+            )
+        if self._account_window and self._account_window.winfo_exists():
+            self._update_account_usage_rows(status)
+            if self.is_owner:
+                self._show_owner_usage_bar()
+                self._hide_usage_rows_for_owner()
+                if self._owner_section and self._owner_section.winfo_exists():
+                    self._owner_section.pack_forget()
+                if self._account_signin_frame and self._account_signin_frame.winfo_exists():
+                    self._account_signin_frame.pack_forget()
+                if self._account_signin_toggle_button and self._account_signin_toggle_button.winfo_exists():
+                    self._account_signin_toggle_button.configure(text="Owner profile active", state="disabled")
+            else:
+                self._show_usage_rows_for_member()
+
+    def _format_usage_expiry(self, value: Any) -> str:
+        if not isinstance(value, str) or not value:
+            return "No recent usage"
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone()
+            return "Next usage expires " + parsed.strftime("%b %d, %I:%M %p").lstrip("0")
+        except ValueError:
+            return "Usage window rolls forward"
+
+    def _update_account_usage_rows(self, status: dict[str, Any] | None = None) -> None:
+        if self._usage_five_hour_label and self._usage_five_hour_label.winfo_exists():
+            self._usage_five_hour_label.configure(text=f"5-hour usage · {self.usage_five_hour_percent}% used")
+        if self._usage_weekly_label and self._usage_weekly_label.winfo_exists():
+            self._usage_weekly_label.configure(text=f"7-day usage · {self.usage_weekly_percent}% used")
+        if self._usage_five_hour_bar and self._usage_five_hour_bar.winfo_exists():
+            self._usage_five_hour_bar["value"] = self.usage_five_hour_percent
+        if self._usage_weekly_bar and self._usage_weekly_bar.winfo_exists():
+            self._usage_weekly_bar["value"] = self.usage_weekly_percent
+        if status:
+            if self._usage_five_hour_expiry and self._usage_five_hour_expiry.winfo_exists():
+                self._usage_five_hour_expiry.configure(text=self._format_usage_expiry(status.get("five_hour_resets_at")))
+            if self._usage_weekly_expiry and self._usage_weekly_expiry.winfo_exists():
+                self._usage_weekly_expiry.configure(text=self._format_usage_expiry(status.get("weekly_resets_at")))
 
     def open_account(self) -> None:
         if self._account_window and self._account_window.winfo_exists():
@@ -723,8 +895,16 @@ class NovaCopilotApp:
         window.protocol("WM_DELETE_WINDOW", lambda: self._close_account_window(window))
         body = tk.Frame(window, bg=WHITE, padx=18, pady=16)
         body.pack(fill="both", expand=True)
-        tk.Label(body, text="Caelvyr Account", bg=WHITE, fg=INK, font=("Segoe UI Semibold", 14), anchor="w").pack(fill="x")
-        tk.Label(body, text="Sign-in is optional · 25 messages per day", bg=WHITE, fg=MUTED, font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(2, 10))
+        self._account_title_label = tk.Label(body, text="Caelvyr Account", bg=WHITE, fg=INK, font=("Segoe UI Semibold", 14), anchor="w")
+        self._account_title_label.pack(fill="x")
+        tk.Label(body, text="Rolling usage windows · owner unlimited", bg=WHITE, fg=MUTED, font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(2, 10))
+        self._owner_usage_bar_canvas = tk.Canvas(body, height=62, bg="#FFFDFF", highlightthickness=1, highlightbackground="#E8DDF6")
+        self._owner_usage_bar_canvas.pack(fill="x", pady=(8, 5))
+        self._owner_usage_bar_canvas.bind("<Configure>", lambda _event: self._draw_owner_usage_bar())
+        if self.is_owner:
+            self._show_owner_usage_bar()
+        else:
+            self._owner_usage_bar_canvas.pack_forget()
 
         session = self.auth_session
         self._account_identity_label = tk.Label(
@@ -734,12 +914,35 @@ class NovaCopilotApp:
         )
         if session:
             self._account_identity_label.pack(fill="x", pady=(0, 5))
-            self._account_plan_label = tk.Label(body, text="25 messages per UTC day", bg=WHITE, fg=ACCENT, font=("Segoe UI", 9, "bold"), anchor="w")
+            self._account_plan_label = tk.Label(body, text="Rolling 5-hour and 7-day usage", bg=WHITE, fg=ACCENT, font=("Segoe UI", 9, "bold"), anchor="w")
             self._account_plan_label.pack(fill="x")
-            tk.Label(body, text="Your daily allowance resets at 00:00 UTC.", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x", pady=(5, 10))
+            self._usage_heading_label = tk.Label(body, text="USAGE", bg=WHITE, fg=MUTED, font=("Segoe UI", 8, "bold"), anchor="w")
+            self._usage_heading_label.pack(fill="x", pady=(8, 2))
+            self._usage_five_hour_label = tk.Label(body, text=f"5-hour usage · {self.usage_five_hour_percent}% used", bg=WHITE, fg=INK, font=("Segoe UI", 8), anchor="w")
+            self._usage_five_hour_label.pack(fill="x")
+            self._usage_five_hour_bar = ttk.Progressbar(body, maximum=100, value=self.usage_five_hour_percent, length=300)
+            self._usage_five_hour_bar.pack(fill="x", pady=(2, 1))
+            self._usage_five_hour_expiry = tk.Label(body, text="No recent usage", bg=WHITE, fg=MUTED, font=("Segoe UI", 7), anchor="w")
+            self._usage_five_hour_expiry.pack(fill="x", pady=(0, 5))
+            self._usage_weekly_label = tk.Label(body, text=f"7-day usage · {self.usage_weekly_percent}% used", bg=WHITE, fg=INK, font=("Segoe UI", 8), anchor="w")
+            self._usage_weekly_label.pack(fill="x")
+            self._usage_weekly_bar = ttk.Progressbar(body, maximum=100, value=self.usage_weekly_percent, length=300)
+            self._usage_weekly_bar.pack(fill="x", pady=(2, 1))
+            self._usage_weekly_expiry = tk.Label(body, text="No recent usage", bg=WHITE, fg=MUTED, font=("Segoe UI", 7), anchor="w")
+            self._usage_weekly_expiry.pack(fill="x", pady=(0, 3))
+            self._usage_note_label = tk.Label(body, text="Estimated from text length · Rapid 1× · Precision 1.5× · Coding and Word Doc 2×. The windows roll forward as older requests expire.", bg=WHITE, fg=MUTED, font=("Segoe UI", 7), wraplength=320, justify="left", anchor="w")
+            self._usage_note_label.pack(fill="x", pady=(1, 8))
         else:
             self._account_plan_label = None
-            tk.Label(body, text="Chat as a guest; Caelvyr creates a device profile automatically. You can also sign in to an existing account.", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), wraplength=320, justify="left", anchor="w").pack(fill="x", pady=(0, 10))
+            self._usage_heading_label = None
+            self._usage_note_label = None
+            self._usage_five_hour_label = None
+            self._usage_weekly_label = None
+            self._usage_five_hour_expiry = None
+            self._usage_weekly_expiry = None
+            self._usage_five_hour_bar = None
+            self._usage_weekly_bar = None
+            tk.Label(body, text="Chat as a guest; Caelvyr creates a private profile when you send your first message. You can also sign in to an existing account.", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), wraplength=320, justify="left", anchor="w").pack(fill="x", pady=(0, 10))
 
         self._owner_code_var = tk.StringVar()
         self._owner_section = tk.Frame(body, bg=WHITE)
@@ -774,6 +977,14 @@ class NovaCopilotApp:
             self._account_signin_frame.pack(fill="x")
             if self._account_email_entry:
                 self._account_email_entry.focus_set()
+        if self.is_owner:
+            if self._account_plan_label and self._account_plan_label.winfo_exists():
+                self._account_plan_label.configure(text="∞ Unlimited owner usage")
+            self._hide_usage_rows_for_owner()
+            if self._owner_section and self._owner_section.winfo_exists():
+                self._owner_section.pack_forget()
+            if self._account_signin_frame and self._account_signin_frame.winfo_exists():
+                self._account_signin_frame.pack_forget()
         window.update_idletasks()
         window.geometry(f"360x{window.winfo_reqheight()}")
         self._apply_text_scale(window)
@@ -833,10 +1044,20 @@ class NovaCopilotApp:
     def _owner_status_worker(self) -> None:
         try:
             token = self._get_access_token()
+        except Exception:
+            self.events.put(("owner-status-unavailable", None))
+            self.events.put(("usage-unavailable", None))
+            return
+        try:
             is_owner = self._supabase_rpc("nova_copilot_owner_status", {}, token) is True
             self.events.put(("owner-status", is_owner))
         except Exception:
-            self.events.put(("owner-status", False))
+            self.events.put(("owner-status-unavailable", None))
+        try:
+            usage = self._supabase_rpc("nova_copilot_credit_status", {}, token)
+            self.events.put(("usage-status", usage))
+        except Exception:
+            self.events.put(("usage-unavailable", None))
 
     def _redeem_owner_code(self) -> None:
         code = self._owner_code_var.get().strip()
@@ -975,6 +1196,7 @@ class NovaCopilotApp:
             self.events.put(("account-auth", (None, "", str(exc))))
 
     def _close_account_window(self, window: tk.Toplevel) -> None:
+        self._hide_owner_usage_bar()
         try:
             window.grab_release()
             window.destroy()
@@ -989,7 +1211,11 @@ class NovaCopilotApp:
             self._account_signin_frame = None
             self._account_signin_toggle_button = None
             self._account_identity_label = None
+            self._account_title_label = None
             self._account_plan_label = None
+            self._owner_usage_bar_canvas = None
+            self._usage_heading_label = None
+            self._usage_note_label = None
             self._owner_code_entry = None
             self._owner_redeem_button = None
             self._owner_section = None
@@ -1056,6 +1282,9 @@ class NovaCopilotApp:
 
         self.update_button = tk.Button(header, text="Update", relief="flat", bd=0, bg=WHITE, fg=ACCENT, activebackground=ACCENT_LIGHT, command=self.check_for_updates, cursor="hand2", font=("Segoe UI", 8, "bold"))
         self.update_button.pack(side="right", padx=(4, 0))
+        self.usage_button = tk.Button(header, text="Usage —", relief="flat", bd=0, bg=WHITE, fg=ACCENT, activebackground=ACCENT_LIGHT, command=self.open_account, cursor="hand2", font=("Segoe UI", 7, "bold"))
+        self.usage_button.pack(side="right", padx=(4, 0))
+        self._refresh_usage_button()
         self.account_button = tk.Button(header, text="Account", relief="flat", bd=0, bg=WHITE, fg=ACCENT, activebackground=ACCENT_LIGHT, command=self.open_account, cursor="hand2", font=("Segoe UI", 8, "bold"))
         self.account_button.pack(side="right", padx=(4, 0))
         self._refresh_account_button()
@@ -2178,7 +2407,19 @@ class NovaCopilotApp:
                     f"{context.get('text', '')}\n--- End attached text ---\n\nUser request:\n{content}"
                 )
             api_messages.append({"role": message["role"], "content": content})
-        threading.Thread(target=self._stream_reply, args=(thread_id, self.response_message_id, api_messages, request_control), daemon=True).start()
+        usage_model_id = "caelvyr/agent" if word_doc_mode or api_mode == "coding" else (
+            "caelvyr/precision" if api_mode == "thinker" else "caelvyr/rapid"
+        )
+        reserved_output_tokens = {
+            "caelvyr/rapid": 512,
+            "caelvyr/precision": 1024,
+            "caelvyr/agent": 2048,
+        }[usage_model_id]
+        threading.Thread(
+            target=self._stream_reply,
+            args=(thread_id, self.response_message_id, api_messages, request_control, usage_model_id, reserved_output_tokens),
+            daemon=True,
+        ).start()
 
     def retry_response(self, message_id: str) -> None:
         if self.is_sending:
@@ -2312,11 +2553,72 @@ class NovaCopilotApp:
         self._apply_text_scale(editor)
         editor.grab_set()
 
-    def _stream_reply(self, thread_id: str, message_id: str, messages: list[dict[str, str]], request_control: ActiveRequest) -> None:
-        request = None
+    @staticmethod
+    def _estimated_tokens(messages: list[dict[str, str]]) -> int:
+        return sum(max(1, (len(message.get("content", "").encode("utf-8")) + 3) // 4) + 4 for message in messages)
+
+    def _settle_usage(self, token: str, request_id: str, *, succeeded: bool, input_tokens: int, output_tokens: int) -> None:
+        try:
+            self._supabase_rpc("nova_copilot_settle_chat", {
+                "p_request_id": request_id,
+                "p_succeeded": succeeded,
+                "p_input_tokens": input_tokens if succeeded else 0,
+                "p_output_tokens": output_tokens if succeeded else 0,
+                "p_usage_is_estimated": True,
+            }, token)
+        except Exception:
+            # A lost settlement call leaves a short-lived reservation; the server reclaims it.
+            pass
+        try:
+            status = self._supabase_rpc("nova_copilot_credit_status", {}, token)
+            self.events.put(("usage-status", status))
+        except Exception:
+            self.events.put(("usage-unavailable", None))
+
+    def _stream_reply(
+        self,
+        thread_id: str,
+        message_id: str,
+        messages: list[dict[str, str]],
+        request_control: ActiveRequest,
+        usage_model_id: str,
+        reserved_output_tokens: int,
+    ) -> None:
         response = None
+        access_token = None
+        reservation_id = str(uuid.uuid4())
+        input_tokens = self._estimated_tokens(messages)
+        reserved = False
+        output_bytes = 0
         try:
             access_token = self._get_access_token()
+            try:
+                reservation = self._supabase_rpc("nova_copilot_authorize_chat", {
+                    "p_request_id": reservation_id,
+                    "p_model_id": usage_model_id,
+                    "p_estimated_tokens": input_tokens + reserved_output_tokens,
+                }, access_token)
+            except Exception:
+                self.events.put(("usage-unavailable", None))
+                raise
+            if not isinstance(reservation, dict) or reservation.get("allowed") is not True:
+                try:
+                    self.events.put(("usage-status", self._supabase_rpc("nova_copilot_credit_status", {}, access_token)))
+                except Exception:
+                    self.events.put(("usage-unavailable", None))
+                reason = reservation.get("reason", "") if isinstance(reservation, dict) else ""
+                retry = max(1, int(reservation.get("retry_after_seconds", 0) or 0)) if isinstance(reservation, dict) else 0
+                if reason == "five_hour_limit":
+                    detail = "The 5-hour usage limit has been reached. Usage returns gradually as older requests expire."
+                elif reason == "weekly_limit":
+                    detail = "The 7-day usage limit has been reached. Usage returns gradually as older requests expire."
+                elif reason == "rate_limit":
+                    detail = f"You’re sending messages too quickly. Try again in about {retry} seconds."
+                else:
+                    detail = "Your usage profile couldn’t be verified. Try again in a moment."
+                self.events.put(("finished", (thread_id, message_id, detail, False)))
+                return
+            reserved = True
             request = urllib.request.Request(
                 CHAT_URL,
                 data=json.dumps({"messages": messages}, ensure_ascii=False).encode("utf-8"),
@@ -2330,6 +2632,8 @@ class NovaCopilotApp:
             )
             response = urllib.request.urlopen(request, timeout=180)
             if not request_control.attach_response(response):
+                self._settle_usage(access_token, reservation_id, succeeded=False, input_tokens=input_tokens, output_tokens=0)
+                reserved = False
                 self.events.put(("finished", (thread_id, message_id, None, True)))
                 return
             decoder = __import__("codecs").getincrementaldecoder("utf-8")("replace")
@@ -2339,12 +2643,26 @@ class NovaCopilotApp:
                     break
                 text = decoder.decode(chunk)
                 if text:
+                    output_bytes += len(text.encode("utf-8"))
                     self.events.put(("delta", (thread_id, message_id, text)))
             tail = decoder.decode(b"", final=True)
             if tail:
+                output_bytes += len(tail.encode("utf-8"))
                 self.events.put(("delta", (thread_id, message_id, tail)))
-            self.events.put(("finished", (thread_id, message_id, None, request_control.cancelled.is_set())))
+            was_cancelled = request_control.cancelled.is_set()
+            self._settle_usage(
+                access_token,
+                reservation_id,
+                succeeded=not was_cancelled,
+                input_tokens=input_tokens,
+                output_tokens=max(1, (output_bytes + 3) // 4) if not was_cancelled else 0,
+            )
+            reserved = False
+            self.events.put(("finished", (thread_id, message_id, None, was_cancelled)))
         except urllib.error.HTTPError as exc:
+            if reserved and access_token:
+                self._settle_usage(access_token, reservation_id, succeeded=False, input_tokens=input_tokens, output_tokens=0)
+                reserved = False
             if request_control.cancelled.is_set():
                 self.events.put(("finished", (thread_id, message_id, None, True)))
             else:
@@ -2362,6 +2680,9 @@ class NovaCopilotApp:
             except Exception:
                 pass
         except Exception as exc:
+            if reserved and access_token:
+                self._settle_usage(access_token, reservation_id, succeeded=False, input_tokens=input_tokens, output_tokens=0)
+                reserved = False
             if request_control.cancelled.is_set():
                 self.events.put(("finished", (thread_id, message_id, None, True)))
             else:
@@ -2412,6 +2733,7 @@ class NovaCopilotApp:
                             self._save_auth_session(session)
                             self.auth_session = session
                             self._refresh_account_button()
+                            threading.Thread(target=self._owner_status_worker, daemon=True).start()
                             if self._account_window:
                                 self._close_account_window(self._account_window)
                             self.status_label.configure(text="Signed in to Caelvyr")
@@ -2431,21 +2753,37 @@ class NovaCopilotApp:
                         if not self._account_identity_label.winfo_manager() and self._owner_section and self._owner_section.winfo_exists():
                             self._account_identity_label.pack(fill="x", pady=(0, 5), before=self._owner_section)
                         if self._account_plan_label and self._account_plan_label.winfo_exists():
-                            self._account_plan_label.configure(text="Unlimited owner messages" if self.is_owner else "25 messages per UTC day")
+                            self._account_plan_label.configure(text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage")
                 elif kind == "owner-status":
                     self.is_owner = bool(payload)
                     self._owner_status_pending = False
                     if self._account_plan_label and self._account_plan_label.winfo_exists():
-                        self._account_plan_label.configure(text="Unlimited owner messages" if self.is_owner else "25 messages per UTC day")
+                        self._account_plan_label.configure(text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage")
+                    self._refresh_usage_button()
                     if self.is_owner:
+                        self._show_owner_usage_bar()
+                        self._hide_usage_rows_for_owner()
+                        if self._account_plan_label and self._account_plan_label.winfo_exists():
+                            self._account_plan_label.configure(text="∞ Unlimited owner usage")
                         if self._owner_section and self._owner_section.winfo_exists():
                             self._owner_section.pack_forget()
                         if self._account_signin_frame and self._account_signin_frame.winfo_exists():
                             self._account_signin_frame.pack_forget()
                         if self._account_signin_toggle_button and self._account_signin_toggle_button.winfo_exists():
                             self._account_signin_toggle_button.configure(text="Owner profile active", state="disabled")
-                    elif self._account_signin_toggle_button and self._account_signin_toggle_button.winfo_exists():
+                    else:
+                        self._hide_owner_usage_bar()
+                        if self._account_signin_toggle_button and self._account_signin_toggle_button.winfo_exists():
+                            self._account_signin_toggle_button.configure(state="normal")
+                elif kind == "owner-status-unavailable":
+                    self._owner_status_pending = False
+                    if self._account_signin_toggle_button and self._account_signin_toggle_button.winfo_exists() and not self.is_owner:
                         self._account_signin_toggle_button.configure(state="normal")
+                elif kind == "usage-status":
+                    self._apply_usage_status(payload)
+                elif kind == "usage-unavailable":
+                    self.usage_verified = False
+                    self._refresh_usage_button()
                 elif kind == "owner-redeem":
                     is_owner, error = payload
                     self._owner_redeem_pending = False
@@ -2453,17 +2791,20 @@ class NovaCopilotApp:
                         self._owner_redeem_button.configure(text="Activate", state="normal")
                     if is_owner:
                         self.is_owner = True
+                        self._refresh_usage_button()
                         self._owner_code_var.set("")
                         if self._account_status_label and self._account_status_label.winfo_exists():
                             self._account_status_label.configure(text="Owner profile activated. Your messages are unlimited.", fg=GREEN)
                         if self._account_plan_label and self._account_plan_label.winfo_exists():
-                            self._account_plan_label.configure(text="Unlimited owner messages")
+                            self._account_plan_label.configure(text="∞ Unlimited owner usage")
                         if self._owner_section and self._owner_section.winfo_exists():
                             self._owner_section.pack_forget()
                         if self._account_signin_frame and self._account_signin_frame.winfo_exists():
                             self._account_signin_frame.pack_forget()
                         if self._account_signin_toggle_button and self._account_signin_toggle_button.winfo_exists():
                             self._account_signin_toggle_button.configure(text="Owner profile active", state="disabled")
+                        self._show_owner_usage_bar()
+                        self._hide_usage_rows_for_owner()
                     elif self._account_status_label and self._account_status_label.winfo_exists():
                         self._account_status_label.configure(text=error or "That owner code is invalid or already claimed.", fg=ORANGE)
                 elif kind == "auth-expired":

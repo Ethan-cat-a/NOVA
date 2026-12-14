@@ -535,31 +535,50 @@ final class NovaChatModel: ObservableObject {
             })
         }
 
+        let estimatedInputTokens = NovaAccountStore.estimatedInputTokens(for: apiMessages)
         requestTask = Task { [weak self] in
             guard let self else { return }
-            let authorization = await NovaAccountStore.shared.authorizeChatRequest()
+            var reservation: NovaUsageReservation?
+            var outputByteCount = 0
             do {
-                if case .denied(let message) = authorization {
-                    self.updateMessage(responseID, threadID: threadID) { $0.content = message }
-                    self.retryableRequests.removeValue(forKey: responseID)
-                    self.finishResponse(responseID, threadID: threadID, error: nil)
-                    self.connectionStatus = message.contains("daily credits") ? "Daily credits used" : "Please wait before trying again"
-                } else {
-                    try await NovaAPIClient.shared.stream(messages: apiMessages) { [weak self] delta in
-                        guard let self else { return }
-                        self.appendText(delta, to: responseID, threadID: threadID)
+                let authorizedReservation = try await NovaAccountStore.shared.authorizeChatRequest(
+                    modelID: requestMode.usageModelID,
+                    estimatedInputTokens: estimatedInputTokens,
+                    reservedOutputTokens: requestMode.reservedOutputTokens
+                )
+                reservation = authorizedReservation
+                try Task.checkCancellation()
+                try await NovaAPIClient.shared.stream(
+                    messages: apiMessages,
+                    accessToken: authorizedReservation.accessToken
+                ) { [weak self] delta in
+                    guard let self else { return }
+                    outputByteCount += delta.utf8.count
+                    self.appendText(delta, to: responseID, threadID: threadID)
+                }
+                if let reservation {
+                    do {
+                        try await NovaAccountStore.shared.settleChatRequest(
+                            reservation,
+                            succeeded: true,
+                            inputTokens: estimatedInputTokens,
+                            outputTokens: NovaAccountStore.estimatedTokens(utf8ByteCount: outputByteCount)
+                        )
+                    } catch {
+                        NSLog("Caelvyr usage settlement will be retried by reservation expiry: %@", error.localizedDescription)
                     }
-                    self.flushStreamIntoMessage(responseID, threadID: threadID)
-                    if makeWordDocument {
-                        self.updateMessage(responseID, threadID: threadID) { message in
-                            if !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                message.isWordDocumentDraft = true
-                            }
+                }
+                self.flushStreamIntoMessage(responseID, threadID: threadID)
+                if makeWordDocument {
+                    self.updateMessage(responseID, threadID: threadID) { message in
+                        if !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            message.isWordDocumentDraft = true
                         }
                     }
-                    self.finishResponse(responseID, threadID: threadID, error: nil)
                 }
+                self.finishResponse(responseID, threadID: threadID, error: nil)
             } catch is CancellationError {
+                if let reservation { await self.refundUsageReservation(reservation) }
                 self.flushStreamIntoMessage(responseID, threadID: threadID)
                 self.updateMessage(responseID, threadID: threadID) { message in
                     if message.content.isEmpty { message.content = "Response stopped." }
@@ -567,6 +586,14 @@ final class NovaChatModel: ObservableObject {
                 self.finishResponse(responseID, threadID: threadID, error: nil)
                 self.connectionStatus = "Response stopped"
             } catch {
+                if let reservation {
+                    try? await NovaAccountStore.shared.settleChatRequest(
+                        reservation,
+                        succeeded: false,
+                        inputTokens: 0,
+                        outputTokens: 0
+                    )
+                }
                 self.flushStreamIntoMessage(responseID, threadID: threadID)
                 self.finishResponse(responseID, threadID: threadID, error: error.localizedDescription)
                 self.failedRequest = retryableRequest
@@ -577,14 +604,23 @@ final class NovaChatModel: ObservableObject {
             self.streamCheckpointTask = nil
             self.responseStreams.removeValue(forKey: responseID)
             self.requestTask = nil
+            Task { await NovaAccountStore.shared.refreshCreditBalance() }
             if self.isConnected && self.lastError == nil {
-                if case .denied = authorization {
-                    // Keep the quota or rate-limit status visible until the next request.
-                } else {
-                    self.connectionStatus = "Caelvyr connected"
-                }
+                self.connectionStatus = "Caelvyr connected"
             }
         }
+    }
+
+    private func refundUsageReservation(_ reservation: NovaUsageReservation) async {
+        let refund = Task { @MainActor in
+            try? await NovaAccountStore.shared.settleChatRequest(
+                reservation,
+                succeeded: false,
+                inputTokens: 0,
+                outputTokens: 0
+            )
+        }
+        await refund.value
     }
 
     private func requireAccount() -> Bool {

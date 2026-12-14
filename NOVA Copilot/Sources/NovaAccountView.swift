@@ -19,6 +19,7 @@ struct NovaAccountView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var form: NovaAccountForm
     @State private var showsExistingAccountOptions = true
+    @State private var ownerBarShimmers = false
 
     init(store: NovaAccountStore) {
         self.store = store
@@ -33,7 +34,7 @@ struct NovaAccountView: View {
                     .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Caelvyr Account").font(.system(size: 17, weight: .bold, design: .rounded))
-                    Text("Sign-in is optional · guests get 25 daily credits")
+                    Text("Rolling token limits · owner unlimited")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -46,35 +47,37 @@ struct NovaAccountView: View {
                     Text(store.isGuest ? "This device’s guest profile" : (store.email ?? "Caelvyr account"))
                         .font(.system(size: 13, weight: .medium))
                     Label(
-                        store.isOwner ? "Owner profile · unlimited credits" : "Daily credits",
+                        store.isOwner ? "Owner profile · unlimited usage" : "Usage windows",
                         systemImage: store.isOwner ? "star.circle.fill" : "checkmark.seal.fill"
                     )
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
                     if !store.isOwner {
-                        HStack {
-                            Text(store.creditServiceUnavailable
-                                ? "Balance unavailable"
-                                : "\(store.creditsRemaining) of \(store.dailyCreditLimit) remaining")
-                                .font(.system(size: 11, weight: .medium, design: .rounded))
-                                .monospacedDigit()
-                            Spacer()
+                        if store.creditServiceUnavailable {
+                            Text("Usage status unavailable. Sign-in and the server connection may need a moment to recover.")
+                                .font(.system(size: 10)).foregroundStyle(.orange)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            usageWindowRow(
+                                title: "5-hour usage",
+                                percentage: store.fiveHourUsagePercent,
+                                resetAt: store.fiveHourResetAt
+                            )
+                            usageWindowRow(
+                                title: "Weekly usage",
+                                percentage: store.weeklyUsagePercent,
+                                resetAt: store.weeklyResetAt
+                            )
                             if store.isRefreshingCreditBalance {
                                 ProgressView().controlSize(.small).scaleEffect(0.7)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
                             }
+                            Text("Usage is estimated from text length because NOVA V8 doesn’t report token counts. Rapid is 1×, Precision is 1.5× and Agent is 2×. Each window rolls forward as older requests expire.")
+                                .font(.system(size: 9)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        ProgressView(
-                            value: Double(store.creditsRemaining),
-                            total: Double(max(1, store.dailyCreditLimit))
-                        )
-                        .tint(store.creditsRemaining == 0 ? .orange : Color(red: 0.15, green: 0.34, blue: 0.77))
-                        Text(creditResetLabel)
-                            .font(.system(size: 10)).foregroundStyle(.secondary)
-                        Text("One credit is used for each sent request.")
-                            .font(.system(size: 10)).foregroundStyle(.secondary)
                     } else {
-                        Text("Your owner profile has unlimited daily credits.")
-                            .font(.system(size: 10)).foregroundStyle(.secondary)
+                        ownerUsageMeter
                     }
                 }
                 .padding(13)
@@ -180,12 +183,95 @@ struct NovaAccountView: View {
         }
     }
 
-    private var creditResetLabel: String {
-        guard let resetAt = store.creditResetAt else { return "Resets at 00:00 UTC" }
-        let formatter = DateFormatter()
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "HH:mm 'UTC'"
-        return "Resets at \(formatter.string(from: resetAt))"
+    private func usageWindowRow(title: String, percentage: Int, resetAt: Date?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title).font(.system(size: 10, weight: .medium))
+                Spacer()
+                Text("\(percentage)% used")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+            }
+            ProgressView(value: Double(percentage), total: 100)
+                .tint(percentage >= 90 ? .orange : Color(red: 0.15, green: 0.34, blue: 0.77))
+            Text(resetAt.map { "Next usage expires \(relativeResetText($0))" } ?? "No recent usage")
+                .font(.system(size: 9)).foregroundStyle(.secondary)
+        }
+    }
+
+    private var ownerUsageMeter: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 7) {
+                Image(systemName: "bolt.fill")
+                    .font(.system(size: 12, weight: .black))
+                    .foregroundStyle(.white)
+                    .shadow(color: .white.opacity(0.95), radius: ownerBarShimmers ? 8 : 3)
+                    .scaleEffect(ownerBarShimmers ? 1.18 : 0.92)
+                    .rotationEffect(.degrees(ownerBarShimmers ? -5 : 5))
+                    .animation(.easeInOut(duration: 0.38).repeatForever(autoreverses: true), value: ownerBarShimmers)
+                Text("OWNER POWER")
+                    .font(.system(size: 9, weight: .heavy, design: .rounded))
+                    .tracking(1.0)
+                    .foregroundStyle(Color(red: 0.38, green: 0.22, blue: 0.65))
+                Spacer()
+                Text("∞")
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color(red: 0.47, green: 0.23, blue: 0.82))
+            }
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color(red: 0.91, green: 0.85, blue: 0.99))
+                    Capsule()
+                        .fill(LinearGradient(
+                            colors: [
+                                Color(red: 0.48, green: 0.25, blue: 0.84),
+                                Color(red: 0.66, green: 0.40, blue: 0.96),
+                                Color(red: 0.46, green: 0.23, blue: 0.82)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ))
+                        .shadow(color: Color.purple.opacity(ownerBarShimmers ? 0.48 : 0.24), radius: ownerBarShimmers ? 10 : 5)
+                    LinearGradient(
+                        colors: [.clear, .white.opacity(0.95), .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: 42)
+                    .offset(x: ownerBarShimmers ? geometry.size.width : -42)
+                    .blendMode(.screen)
+                    .animation(.linear(duration: 2.2).repeatForever(autoreverses: false), value: ownerBarShimmers)
+                }
+                .clipShape(Capsule())
+            }
+            .frame(height: 9)
+
+            Text("Unlimited usage · requests still have a brief anti-spam limit")
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(Color(red: 0.43, green: 0.39, blue: 0.49))
+        }
+        .padding(11)
+        .background {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(LinearGradient(
+                    colors: [.white, Color(red: 0.98, green: 0.96, blue: 1.0)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .stroke(Color(red: 0.72, green: 0.60, blue: 0.88).opacity(0.26), lineWidth: 1)
+                }
+                .shadow(color: .white.opacity(0.78), radius: ownerBarShimmers ? 10 : 5, y: 1)
+                .shadow(color: .purple.opacity(0.12), radius: 11, y: 3)
+        }
+        .onAppear { ownerBarShimmers = true }
+        .onDisappear { ownerBarShimmers = false }
+    }
+
+    private func relativeResetText(_ date: Date) -> String {
+        RelativeDateTimeFormatter().localizedString(for: date, relativeTo: Date())
     }
 
     private var ownerCodeSection: some View {

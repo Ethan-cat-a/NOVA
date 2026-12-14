@@ -64,24 +64,25 @@ final class NovaAPIClient {
         }
     }
 
-    /// Streams directly from NOVA V8. Guest/account sign-in is separate from chat access.
-    func stream(messages: [NovaAPIMessage], onText: @escaping @MainActor (String) -> Void) async throws {
-        let accessToken = await NovaAccountStore.shared.optionalAccessTokenForRequest()
+    /// Streams directly from NOVA V8 after the app has reserved usage for this request.
+    func stream(
+        messages: [NovaAPIMessage],
+        accessToken: String,
+        onText: @escaping @MainActor (String) -> Void
+    ) async throws {
         try await streamV8(messages: messages, accessToken: accessToken, onText: onText)
     }
 
     private func streamV8(
         messages: [NovaAPIMessage],
-        accessToken: String?,
+        accessToken: String,
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
         var request = URLRequest(url: apiURL)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/plain, */*", forHTTPHeaderField: "Accept")
-        if let accessToken {
-            request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-        }
+        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 180
         request.httpBody = try JSONEncoder().encode(NovaChatRequest(messages: messages))
 

@@ -3,7 +3,7 @@
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 2.4.0 for Mac adds a compact daily credits meter: 25 credits per day for regular profiles and unlimited daily credits for the owner. It keeps direct NOVA V8 chat, with a balance bar that opens the account details. Caelvyr 1.8.0 is available for Windows.</strong></p>
+  <p><strong>The latest published downloads are Caelvyr 2.4.0 for Mac and 1.8.0 for Windows. Current source adds model-weighted 5-hour and 7-day usage percentages in Mac 2.5.0 and Windows 1.9.0; those builds are not published yet.</strong></p>
   <p>
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.dmg"><strong>Download Caelvyr for macOS · 2.4.0 DMG</strong></a>
     &nbsp; · &nbsp;
@@ -12,8 +12,8 @@
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-2.4.0-263C63?style=flat-square&logo=apple&logoColor=white" />
-    <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-1.8.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-2.5.0-263C63?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-1.9.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
 </div>
@@ -26,10 +26,11 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 2.4.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Published 2.4.0 · Source 2.5.0 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
+        <li>Source 2.5.0 adds model-weighted rolling 5-hour and 7-day usage percentages; published 2.4.0 still uses daily message credits</li>
         <li>25 daily credits per UTC day, one per sent request; owner profile has unlimited credits</li>
         <li>Compact credits meter with a balance bar and UTC reset details</li>
         <li>macOS 13 or later</li>
@@ -60,15 +61,16 @@
       </ul>
       <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.4.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="NOVA%20Copilot/RELEASE_NOTES_v2.4.0.md">Caelvyr 2.4.0 notes</a> · <a href="NOVA%20Copilot/README.md">Mac installation guide</a> · <a href="NOVA%20Copilot.xcodeproj">Xcode project</a></p>
+      <p><a href="NOVA%20Copilot/RELEASE_NOTES_v2.5.0.md">Caelvyr 2.5.0 source notes</a> · <a href="NOVA%20Copilot/RELEASE_NOTES_v2.4.0.md">Published 2.4.0 notes</a> · <a href="NOVA%20Copilot/README.md">Mac installation guide</a> · <a href="NOVA%20Copilot.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
-      <p><strong>Source version 1.8.0 · Python / Tkinter</strong></p>
+      <p><strong>Published 1.8.0 · Source 1.9.0 · Python / Tkinter</strong></p>
       <p>A standalone Windows edition for Windows 10 and 11 PCs.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
-        <li>25 messages per UTC day; one-time owner code for the private unlimited profile</li>
+        <li>Source 1.9.0 adds model-weighted rolling 5-hour and 7-day usage percentages; published 1.8.0 still uses daily message limits</li>
+        <li>25 messages per UTC day in the published build; one-time owner code for the private unlimited profile</li>
         <li>Windows 10 or Windows 11</li>
         <li>Shortcut: <code>Ctrl + Shift + Space</code></li>
         <li>System tray and floating panel</li>
@@ -82,7 +84,7 @@
         <li>Copy, Try again and a manual update check</li>
       </ul>
       <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.8.0/Caelvyr-Windows-1.8.0.exe"><strong>↓ Download Caelvyr for Windows · 1.8.0 EXE</strong></a></p>
-      <p><a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.8.0.md">Caelvyr 1.8.0 notes</a> · <a href="NOVA%20Copilot%20Windows/README.md">Windows installation guide</a> · <a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.7.0.md">Previous 1.7.0 notes</a> · <a href="NOVA%20Copilot%20Windows/">Source</a></p>
+      <p><a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.9.0.md">Caelvyr 1.9.0 source notes</a> · <a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.8.0.md">Published 1.8.0 notes</a> · <a href="NOVA%20Copilot%20Windows/README.md">Windows installation guide</a> · <a href="NOVA%20Copilot%20Windows/">Source</a></p>
     </td>
   </tr>
 </table>

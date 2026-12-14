@@ -2,9 +2,9 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for Windows</h1>
   <p><strong>Your AI copilot on Windows 10 and 11.</strong></p>
-  <p><img alt="Windows source version" src="https://img.shields.io/badge/source-1.8.0-2857C5?style=flat-square&logo=windows&logoColor=white" /></p>
+  <p><img alt="Windows source version" src="https://img.shields.io/badge/source-1.9.0-2857C5?style=flat-square&logo=windows&logoColor=white" /></p>
   <p>Standalone Windows edition · Python / Tkinter · Caelvyr AI service</p>
-  <p>Source version 1.8.0 rebrands NOVA Copilot as Caelvyr, with a command palette, per-app mode defaults, monitor-aware placement and reviewed code patches. Caelvyr starts a guest profile automatically; signing in to an existing Google or email/password account is optional.</p>
+  <p>Source version 1.9.0 adds model-weighted rolling 5-hour and 7-day usage percentages to the Caelvyr Windows app. The published download below is still version 1.8.0.</p>
 </div>
 
 ---
@@ -36,7 +36,7 @@ Windows SmartScreen may warn because this free build is unsigned. Choose **More 
 - Summarize or rewrite copied text after previewing it.
 - A visible **Update** button checks the latest Windows release and opens its GitHub page when you approve. Updates are downloaded and installed manually.
 - Recent conversations, local chat history, Keep on Top and optional Launch at Login.
-- Guest and regular profiles receive 25 chat requests per UTC day, enforced by the server. A one-time owner code can activate the private unlimited-use profile.
+- Source version 1.9.0 replaces the daily request counter with weighted rolling 5-hour and 7-day token usage. The app shows percentages and gradual expiry times, not exact remaining token counts. Its owner card has a glowing purple infinity meter, animated lightning, and a white-tinted background. The published 1.8.0 executable still uses 25 daily requests. A one-time owner code can activate the private unlimited-use profile.
 - Guest usage is attached to a device profile. Clearing Caelvyr’s saved app data can create a new profile and allowance.
 - Temporary network or refresh-service errors no longer discard a saved account session. A known expired guest refresh token is replaced automatically; an expired signed-in account asks you to sign in again.
 
@@ -59,7 +59,7 @@ To build your own executable, run `build_windows.bat`. The script installs the p
 
 Google sign-in uses Supabase Auth in your system browser. The first project setup requires Google OAuth credentials and the loopback callback URL in Supabase; see the [setup guide](../GOOGLE_SIGN_IN_SETUP.md). The Google client secret stays in Supabase and is never included in the app.
 
-See the [Caelvyr 1.8.0 source notes](RELEASE_NOTES_v1.8.0.md), [1.7.0 source notes](RELEASE_NOTES_v1.7.0.md), [1.6.0 source notes](RELEASE_NOTES_v1.6.0.md), [1.5.3 release notes](RELEASE_NOTES_v1.5.3.md), [1.5.2 release notes](RELEASE_NOTES_v1.5.2.md), [1.5.1 source notes](RELEASE_NOTES_v1.5.1.md), [1.5.0 release notes](RELEASE_NOTES_v1.5.0.md) and [1.4.2 release notes](RELEASE_NOTES_v1.4.2.md).
+See the [Caelvyr 1.9.0 source notes](RELEASE_NOTES_v1.9.0.md), [1.8.0 source notes](RELEASE_NOTES_v1.8.0.md), [1.7.0 source notes](RELEASE_NOTES_v1.7.0.md), [1.6.0 source notes](RELEASE_NOTES_v1.6.0.md), [1.5.3 release notes](RELEASE_NOTES_v1.5.3.md), [1.5.2 release notes](RELEASE_NOTES_v1.5.2.md), [1.5.1 source notes](RELEASE_NOTES_v1.5.1.md), [1.5.0 release notes](RELEASE_NOTES_v1.5.0.md) and [1.4.2 release notes](RELEASE_NOTES_v1.4.2.md).
 
 ---
 

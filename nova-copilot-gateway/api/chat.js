@@ -1,4 +1,5 @@
 const https = require("node:https");
+const { randomUUID } = require("node:crypto");
 const { performance } = require("node:perf_hooks");
 const { StringDecoder } = require("node:string_decoder");
 const { listAgentTools, executeAgentTool } = require("../agent/plugins");
@@ -10,18 +11,21 @@ const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_KEY_URL = "https://openrouter.ai/api/v1/key";
 
 const MODEL_ROUTES = Object.freeze({
-  fast: { model: "nvidia/nemotron-3.5-lightning:free" },
+  fast: { model: "nvidia/nemotron-3.5-lightning:free", usageModel: "caelvyr/rapid" },
   thinker: {
     model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    usageModel: "caelvyr/precision",
     reasoning: { effort: "high", exclude: true },
   },
   agent: {
     model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    usageModel: "caelvyr/agent",
     reasoning: { effort: "high", exclude: true },
   },
-  coding: { model: "cohere/north-mini-code:free" },
+  coding: { model: "cohere/north-mini-code:free", usageModel: "cohere/north-mini-code:free" },
   worddocument: {
     model: "google/gemma-4-26b-a4b-it:free",
+    usageModel: "google/gemma-4-26b-a4b-it:free",
     reasoning: { enabled: true, exclude: true },
   },
 });
@@ -174,6 +178,65 @@ function openRouterMessages(messages) {
   }));
 }
 
+function estimateTextTokens(value) {
+  const text = typeof value === "string" ? value : "";
+  return Math.max(0, Math.ceil(text.length / 4));
+}
+
+function estimateMessagesTokens(messages) {
+  return Math.max(1, messages.reduce((total, message) => total + estimateTextTokens(message.content) + 4, 0));
+}
+
+function estimateReservationTokens(messages, mode) {
+  const inputTokens = estimateMessagesTokens(messages);
+  if (mode !== "agent") return inputTokens + 4_096;
+
+  // CS Agent can make up to three model calls and add bounded tool results between them.
+  const completionRounds = MAX_AGENT_TOOL_ROUNDS + 1;
+  const maximumToolContextTokens = 6_000;
+  const maximumCompletionTokens = completionRounds * 4_096;
+  return inputTokens * completionRounds + maximumToolContextTokens + maximumCompletionTokens;
+}
+
+function normalizeTokenUsage(usage, messages, completionText) {
+  const reportedInput = Number.isSafeInteger(usage?.prompt_tokens) && usage.prompt_tokens >= 0
+    ? usage.prompt_tokens
+    : null;
+  const reportedOutput = Number.isSafeInteger(usage?.completion_tokens) && usage.completion_tokens >= 0
+    ? usage.completion_tokens
+    : null;
+  return {
+    inputTokens: reportedInput ?? estimateMessagesTokens(messages),
+    outputTokens: reportedOutput ?? estimateTextTokens(completionText),
+    exact: reportedInput !== null && reportedOutput !== null,
+  };
+}
+
+async function settleUsageReservation(accessToken, requestId, succeeded, usage = { inputTokens: 0, outputTokens: 0 }) {
+  const response = await requestHTTPS(`${SUPABASE_URL}/rest/v1/rpc/nova_copilot_settle_chat`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      p_request_id: requestId,
+      p_succeeded: succeeded,
+      p_input_tokens: usage.inputTokens,
+      p_output_tokens: usage.outputTokens,
+      p_usage_is_estimated: usage.exact !== true,
+    }),
+  });
+  const body = await readResponseText(response);
+  if (response.statusCode < 200 || response.statusCode >= 300) {
+    throw new Error(`Usage settlement failed with HTTP ${response.statusCode}.`);
+  }
+  const result = JSON.parse(body);
+  if (result?.settled !== true) throw new Error("Usage settlement did not confirm the reservation.");
+  return result;
+}
+
 function textContent(content) {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
@@ -183,10 +246,12 @@ function textContent(content) {
   }).join("");
 }
 
-async function streamOpenRouterText(upstream, res, startResponse) {
+async function streamOpenRouterText(upstream, res, startResponse, messages) {
   const decoder = new StringDecoder("utf8");
   let pending = "";
   let emittedText = false;
+  let completionText = "";
+  let reportedUsage = null;
 
   const writeDelta = async (line) => {
     const trimmed = line.trim();
@@ -200,6 +265,7 @@ async function streamOpenRouterText(upstream, res, startResponse) {
     } catch {
       return;
     }
+    if (event.usage && typeof event.usage === "object") reportedUsage = event.usage;
     if (event.error) {
       const statusCode = Number(event.error.code) || 502;
       throw Object.assign(new Error(openRouterErrorMessage(event.error, statusCode)), { status: statusCode });
@@ -207,6 +273,7 @@ async function streamOpenRouterText(upstream, res, startResponse) {
     const text = textContent(event.choices?.[0]?.delta?.content);
     if (text) {
       emittedText = true;
+      completionText += text;
       startResponse();
       if (!res.write(text)) await new Promise((resolve) => res.once("drain", resolve));
     }
@@ -223,6 +290,7 @@ async function streamOpenRouterText(upstream, res, startResponse) {
   if (!emittedText) {
     throw Object.assign(new Error("The selected model returned no reply text. Please try again shortly."), { status: 502 });
   }
+  return normalizeTokenUsage(reportedUsage, messages, completionText);
 }
 
 function openRouterErrorMessage(error, statusCode) {
@@ -249,6 +317,7 @@ async function readOpenRouterCompletion(upstream, onText) {
   let pending = "";
   let content = "";
   let finishReason = null;
+  let reportedUsage = null;
   const toolCalls = new Map();
 
   const readLine = async (line) => {
@@ -262,6 +331,7 @@ async function readOpenRouterCompletion(upstream, onText) {
     } catch {
       return;
     }
+    if (event.usage && typeof event.usage === "object") reportedUsage = event.usage;
     if (event.error) {
       const statusCode = Number(event.error.code) || 502;
       throw Object.assign(new Error(openRouterErrorMessage(event.error, statusCode)), { status: statusCode });
@@ -298,6 +368,7 @@ async function readOpenRouterCompletion(upstream, onText) {
   return {
     content,
     finishReason,
+    reportedUsage,
     toolCalls: [...toolCalls.entries()]
       .sort(([left], [right]) => left - right)
       .slice(0, MAX_AGENT_TOOL_CALLS_PER_TURN)
@@ -330,7 +401,17 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText) 
     const error = parsed.error || parsed;
     throw Object.assign(new Error(openRouterErrorMessage(error, upstream.statusCode)), { status: upstream.statusCode || 502 });
   }
-  return { upstream, ...(await readOpenRouterCompletion(upstream, onText)) };
+  const completion = await readOpenRouterCompletion(upstream, onText);
+  const toolCallText = JSON.stringify(completion.toolCalls || []);
+  return {
+    upstream,
+    ...completion,
+    usage: normalizeTokenUsage(
+      completion.reportedUsage,
+      payload.messages,
+      `${completion.content}${toolCallText}`,
+    ),
+  };
 }
 
 async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onText) {
@@ -338,6 +419,7 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
   const tools = listAgentTools();
   let toolsExecuted = 0;
   let lastUpstream = null;
+  const usage = { inputTokens: 0, outputTokens: 0, exact: true };
 
   for (let round = 0; round < MAX_AGENT_TOOL_ROUNDS; round += 1) {
     const completion = await requestOpenRouterCompletion({
@@ -347,7 +429,10 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
       tool_choice: "auto",
     }, signal, onResponse, onText);
     lastUpstream = completion.upstream;
-    if (!completion.toolCalls.length) return { content: completion.content, upstream: lastUpstream };
+    usage.inputTokens += completion.usage.inputTokens;
+    usage.outputTokens += completion.usage.outputTokens;
+    usage.exact = usage.exact && completion.usage.exact;
+    if (!completion.toolCalls.length) return { content: completion.content, upstream: lastUpstream, usage };
 
     messages.push({
       role: "assistant",
@@ -387,7 +472,10 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
 
   const finalPayload = { ...basePayload, messages };
   const final = await requestOpenRouterCompletion(finalPayload, signal, onResponse, onText);
-  return { content: final.content, upstream: final.upstream || lastUpstream };
+  usage.inputTokens += final.usage.inputTokens;
+  usage.outputTokens += final.usage.outputTokens;
+  usage.exact = usage.exact && final.usage.exact;
+  return { content: final.content, upstream: final.upstream || lastUpstream, usage };
 }
 
 module.exports = async function handler(req, res) {
@@ -435,6 +523,10 @@ module.exports = async function handler(req, res) {
   const match = /^Bearer\s+([A-Za-z0-9._~-]+)$/i.exec(authorization);
   if (!match) return sendJSON(res, 401, { error: "Continue as a guest or sign in to chat." });
 
+  let requestId = null;
+  let reservationCreated = false;
+  let reservationSettled = false;
+  let responseSucceeded = false;
   try {
     const timings = {};
     let stageStartedAt = performance.now();
@@ -447,6 +539,13 @@ module.exports = async function handler(req, res) {
     const validationError = validateMessages(payload);
     if (validationError) return sendJSON(res, 400, { error: validationError });
 
+    const route = routeForPayload(payload);
+    requestId = randomUUID();
+    const estimatedTokens = estimateReservationTokens(payload.messages, route.mode);
+    if (estimatedTokens > 250_000) {
+      return sendJSON(res, 413, { error: "This request is too large to reserve its maximum usage safely. Shorten the conversation or selected files." });
+    }
+
     stageStartedAt = performance.now();
     const quotaResponse = await requestHTTPS(`${SUPABASE_URL}/rest/v1/rpc/nova_copilot_authorize_chat`, {
       method: "POST",
@@ -455,7 +554,11 @@ module.exports = async function handler(req, res) {
         Authorization: `Bearer ${match[1]}`,
         "Content-Type": "application/json",
       },
-      body: "{}",
+      body: JSON.stringify({
+        p_request_id: requestId,
+        p_model_id: route.usageModel,
+        p_estimated_tokens: estimatedTokens,
+      }),
     });
     const quotaBody = await readResponseText(quotaResponse);
     timings.quota = {
@@ -467,23 +570,31 @@ module.exports = async function handler(req, res) {
       return sendJSON(res, 503, { error: "Usage limits could not be checked. Please try again shortly." });
     }
     const quota = JSON.parse(quotaBody);
+    if (quota?.allowed === true) reservationCreated = true;
     if (!quota || quota.allowed !== true) {
-      if (quota && quota.reason === "daily_limit") {
-        return sendJSON(res, 429, { error: "You’ve reached today’s 25-message limit. Try again after the daily reset." });
-      }
       if (quota && quota.reason === "rate_limit") {
         const retryAfter = Math.max(1, Number(quota.retry_after_seconds) || 60);
         res.setHeader("Retry-After", String(retryAfter));
         return sendJSON(res, 429, { error: `You’re sending messages too quickly. Try again in ${retryAfter} seconds.` });
       }
+      if (quota && (quota.reason === "five_hour_limit" || quota.reason === "weekly_limit")) {
+        const retryAfter = Math.max(1, Number(quota.retry_after_seconds) || 60);
+        res.setHeader("Retry-After", String(retryAfter));
+        const window = quota.reason === "five_hour_limit" ? "5-hour" : "weekly";
+        return sendJSON(res, 429, { error: `You’ve reached the ${window} usage limit. Check your usage panel for the next reset.` });
+      }
+      if (quota && quota.reason === "duplicate_request") {
+        return sendJSON(res, 409, { error: "This request was already processed. Send it again as a new message." });
+      }
       return sendJSON(res, 401, { error: "This profile cannot start a chat. Continue as a guest or sign in again." });
     }
 
-    const route = routeForPayload(payload);
     const openRouterPayload = {
       model: route.model,
       messages: openRouterMessages(payload.messages),
       stream: true,
+      max_tokens: 4_096,
+      stream_options: { include_usage: true },
       ...(route.reasoning ? { reasoning: route.reasoning } : {}),
     };
 
@@ -514,8 +625,7 @@ module.exports = async function handler(req, res) {
             res.statusCode = 200;
             res.setHeader("Content-Type", "text/plain; charset=utf-8");
             res.setHeader("X-NOVA-Model", route.model);
-            res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "daily-limit");
-            if (Number.isFinite(Number(quota.remaining))) res.setHeader("X-NOVA-Remaining", String(quota.remaining));
+            res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
             res.flushHeaders();
           }
           if (!res.write(text)) await new Promise((resolve) => res.once("drain", resolve));
@@ -533,11 +643,18 @@ module.exports = async function handler(req, res) {
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
           res.setHeader("X-NOVA-Model", route.model);
-          res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "daily-limit");
-          if (Number.isFinite(Number(quota.remaining))) res.setHeader("X-NOVA-Remaining", String(quota.remaining));
+          res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
           res.flushHeaders();
         }
         if (!streamedText) res.write(agentResult.content || "I couldn’t complete the agent steps. Please try again.");
+        responseSucceeded = true;
+        try {
+          await settleUsageReservation(match[1], requestId, true, agentResult.usage);
+          reservationSettled = true;
+        } catch (error) {
+          // The reserved estimate remains counted if completion usage cannot be settled.
+          console.error("Caelvyr usage settlement failed after a completed agent response", error.message);
+        }
         return res.end();
       }
 
@@ -575,15 +692,30 @@ module.exports = async function handler(req, res) {
         res.statusCode = 200;
         res.setHeader("Content-Type", "text/plain; charset=utf-8");
         res.setHeader("X-NOVA-Model", route.model);
-        res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "daily-limit");
-        if (Number.isFinite(Number(quota.remaining))) res.setHeader("X-NOVA-Remaining", String(quota.remaining));
+        res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
         res.flushHeaders();
       };
-      await streamOpenRouterText(upstream, res, startTextResponse);
+      const usage = await streamOpenRouterText(upstream, res, startTextResponse, openRouterPayload.messages);
+      responseSucceeded = true;
+      try {
+        await settleUsageReservation(match[1], requestId, true, usage);
+        reservationSettled = true;
+      } catch (error) {
+        // The reserved estimate remains counted if completion usage cannot be settled.
+        console.error("Caelvyr usage settlement failed after a completed response", error.message);
+      }
       return res.end();
     } finally {
       clearTimeout(timeout);
       res.off("close", onClientDisconnect);
+      if (reservationCreated && !reservationSettled && !responseSucceeded) {
+        try {
+          await settleUsageReservation(match[1], requestId, false);
+          reservationSettled = true;
+        } catch (error) {
+          console.error("Caelvyr usage reservation could not be refunded", error.message);
+        }
+      }
       for (const response of upstreamResponses) {
         if (!response.complete) response.destroy();
       }

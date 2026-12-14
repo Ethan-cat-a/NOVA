@@ -1,6 +1,6 @@
 # Caelvyr Gateway
 
-Private server-side gateway for Caelvyr. It validates Supabase sessions, enforces the existing existing usage limits, routes each chat mode to an OpenRouter free model, and streams response text to the Mac app as it arrives.
+Private server-side gateway for Caelvyr. It validates Supabase sessions, reserves weighted usage against rolling 5-hour and 7-day limits, routes each chat mode to an OpenRouter free model, and streams response text to compatible app clients as it arrives.
 
 ## Model routing
 
@@ -13,6 +13,8 @@ The gateway reads the active mode from the first conversation instruction sent b
 | CS Agent | `nvidia/nemotron-3-ultra-550b-a55b:free` | High reasoning with allowlisted server tools; local app context is opt-in |
 
 The first app instruction is converted to a `system` message for OpenRouter. Older app builds that omit a recognizable mode use Fast mode.
+
+Rapid is weighted at 1×, Precision at 1.5×, and CS Agent at 2×. The gateway requests OpenRouter token usage for streamed completions and uses a bounded estimate only when a provider omits usage. Agent metering aggregates every model call and tool round in the turn.
 
 ## Agent plugins
 
@@ -36,11 +38,11 @@ Set these server-side environment variables in Vercel:
 
 Keep the OpenRouter key only in Vercel. Never put it in the Mac app or commit it to this repository. The gateway checks the key at `/api/v1/key` for the app’s connection status. `UPSTREAM_CHAT_URL` and `VERCEL_AUTOMATION_BYPASS_SECRET` are not used by this gateway version.
 
-The gateway streams OpenRouter Chat Completions events as plain UTF-8 text for the current app client. CS Agent now combines coding, Word drafting and tool-enabled support. It uses available error metadata to distinguish upstream provider rate limits from OpenRouter free-tier limits.
+The gateway streams OpenRouter Chat Completions events as plain UTF-8 text for compatible app clients. CS Agent now combines coding, Word drafting and tool-enabled support. It uses available error metadata to distinguish upstream provider rate limits from OpenRouter free-tier limits.
 
 ## Free-tier limits and data handling
 
-OpenRouter's free model limit is 50 requests per day and 20 per minute for the key/account. Caelvyr's per-user quota does not increase that shared OpenRouter allowance, so everyone using this deployment shares it. Failed requests can count toward the daily limit.
+OpenRouter's free model limit is 50 requests per day and 20 per minute for the key/account. Caelvyr's per-user quota does not increase that shared OpenRouter allowance, so everyone using this deployment shares it. Failed upstream requests and client cancellations release their Caelvyr reservation; OpenRouter may still count requests that reached its service.
 
 Free model providers have their own data terms. The Fast, Hard Thinker and CS Agent routes use NVIDIA's free Nemotron endpoints, whose notice says not to send personal or confidential information. Avoid using free routes for sensitive documents or personal information. CS Agent tools search only text already supplied with that chat request; the provider receives the supplied excerpts, including any project or Chrome text the user reviewed and submitted.
 

@@ -15,6 +15,22 @@ enum NovaMode: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    var usageModelID: String {
+        switch self {
+        case .fast: return "caelvyr/rapid"
+        case .thinker: return "caelvyr/precision"
+        case .csAgent, .coding, .wordDocument, .agent: return "caelvyr/agent"
+        }
+    }
+
+    var reservedOutputTokens: Int {
+        switch self {
+        case .fast: return 512
+        case .thinker: return 1_024
+        case .csAgent, .coding, .wordDocument, .agent: return 2_048
+        }
+    }
+
     var title: String {
         switch self {
         case .fast: return "Caelvyr Rapid"
