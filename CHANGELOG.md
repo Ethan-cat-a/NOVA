@@ -1,3 +1,11 @@
+# Caelvyr for macOS Version 2.3.0 (2026-12-14)
+
+- Adds a Codex-style full workspace with a searchable chat sidebar, new chat action, recent conversation previews, rename and delete controls.
+- Adds quick access to project patching, My Documents, Git status, Word document mode, Xcode, Chrome and Google handoffs.
+- Adds a collapsible chat sidebar while preserving the one-click switch between the resizable window and compact side drawer.
+- Enlarges the window workspace and keeps it resizable with native macOS full-screen support.
+- Bumps the Mac marketing version to 2.3.0 and build number to 54.
+
 # Caelvyr for macOS Version 2.2.2 (2026-12-14)
 
 - Connects chat directly to the NOVA V8 API without requiring a Supabase guest session; account sign-in remains optional and separate.

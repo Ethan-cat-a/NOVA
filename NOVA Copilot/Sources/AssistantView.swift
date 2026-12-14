@@ -53,6 +53,8 @@ struct AssistantView: View {
     @FocusState private var inputFocused: Bool
     @State private var isConversationAtBottom = true
     @State private var isUserScrollingConversation = false
+    @State private var isWorkspaceSidebarVisible = true
+    @State private var workspaceSearchText = ""
     @State private var conversationViewportBottomY: CGFloat = .infinity
     @State private var conversationContentBottomY: CGFloat = .infinity
     @StateObject private var streamingAutoScroll = StreamingAutoScrollScheduler()
@@ -74,53 +76,63 @@ struct AssistantView: View {
     private let muted = Color.secondary
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            if updateStatus.isChecking || updateStatus.message != nil {
-                let message = updateStatus.message ?? "Checking for updates…"
-                HStack(spacing: 7) {
-                    Image(systemName: updateStatus.isChecking
-                          ? "arrow.triangle.2.circlepath"
-                          : updateStatus.isError
-                              ? "exclamationmark.circle.fill"
-                              : updateStatus.hasAvailableUpdate ? "arrow.down.circle.fill" : "checkmark.circle.fill")
-                    Text(message).lineLimit(2)
-                    Spacer(minLength: 0)
-                    if updateStatus.hasReleaseNotes {
-                        Button("What’s New") { showsUpdateNotes = true }
-                            .buttonStyle(.plain)
-                            .font(.system(size: 10, weight: .semibold))
-                            .accessibilityLabel("Read release notes for version \(updateStatus.availableVersion ?? "")")
-                            .popover(isPresented: $showsUpdateNotes, arrowEdge: .top) {
-                                UpdateReleaseNotesPopover(
-                                    version: updateStatus.availableVersion ?? "",
-                                    releaseNotes: updateStatus.releaseNotes
-                                )
-                            }
-                    }
-                    if !updateStatus.isChecking {
-                        Button { updateStatus.dismiss() } label: {
-                            Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
-                        }
-                        .buttonStyle(.plain)
-                        .help("Dismiss update status")
-                    }
-                }
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(updateStatus.isError ? Color.orange : accent)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background((updateStatus.isError ? Color.orange : accent).opacity(0.07))
+        HStack(spacing: 0) {
+            if isWindowPresentation && isWorkspaceSidebarVisible {
+                workspaceSidebar
+                Divider()
             }
-            Divider()
-            modeBar
-            Divider()
-            conversation
-            composer
+
+            VStack(spacing: 0) {
+                header
+                if updateStatus.isChecking || updateStatus.message != nil {
+                    let message = updateStatus.message ?? "Checking for updates…"
+                    HStack(spacing: 7) {
+                        Image(systemName: updateStatus.isChecking
+                              ? "arrow.triangle.2.circlepath"
+                              : updateStatus.isError
+                                  ? "exclamationmark.circle.fill"
+                                  : updateStatus.hasAvailableUpdate ? "arrow.down.circle.fill" : "checkmark.circle.fill")
+                        Text(message).lineLimit(2)
+                        Spacer(minLength: 0)
+                        if updateStatus.hasReleaseNotes {
+                            Button("What’s New") { showsUpdateNotes = true }
+                                .buttonStyle(.plain)
+                                .font(.system(size: 10, weight: .semibold))
+                                .accessibilityLabel("Read release notes for version \(updateStatus.availableVersion ?? "")")
+                                .popover(isPresented: $showsUpdateNotes, arrowEdge: .top) {
+                                    UpdateReleaseNotesPopover(
+                                        version: updateStatus.availableVersion ?? "",
+                                        releaseNotes: updateStatus.releaseNotes
+                                    )
+                                }
+                        }
+                        if !updateStatus.isChecking {
+                            Button { updateStatus.dismiss() } label: {
+                                Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
+                            }
+                            .buttonStyle(.plain)
+                            .help("Dismiss update status")
+                        }
+                    }
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(updateStatus.isError ? Color.orange : accent)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background((updateStatus.isError ? Color.orange : accent).opacity(0.07))
+                }
+                Divider()
+                modeBar
+                Divider()
+                conversation
+                composer
+            }
+            .frame(minWidth: 370, minHeight: 500)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(nsColor: .windowBackgroundColor))
         }
         .frame(
-            minWidth: isWindowPresentation ? 680 : 370,
-            minHeight: isWindowPresentation ? 560 : 500
+            minWidth: isWindowPresentation ? 930 : 370,
+            minHeight: isWindowPresentation ? 600 : 500
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -220,8 +232,257 @@ struct AssistantView: View {
         viewState.showAlert = true
     }
 
+    private var matchingWorkspaceThreads: [ChatThread] {
+        let query = workspaceSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return model.threads }
+        return model.threads.filter { thread in
+            thread.title.localizedCaseInsensitiveContains(query)
+                || thread.messages.contains { message in
+                    (message.displayContent ?? message.content).localizedCaseInsensitiveContains(query)
+                }
+        }
+    }
+
+    private var workspaceSidebar: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                NovaAvatarView(size: 28, isActive: model.isSending)
+                Text("Caelvyr")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                Spacer(minLength: 4)
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) { isWorkspaceSidebarVisible = false }
+                } label: {
+                    Image(systemName: "sidebar.left")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(muted)
+                        .frame(width: 27, height: 27)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Hide chat sidebar")
+                .help("Hide chat sidebar")
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 4)
+
+            Button { model.newChat() } label: {
+                Label("New chat", systemImage: "square.and.pencil")
+                    .font(.system(size: 12, weight: .semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 9)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(accent)
+            .accessibilityLabel("Start a new chat")
+
+            HStack(spacing: 7) {
+                Image(systemName: "magnifyingglass").foregroundStyle(muted)
+                TextField("Search chats", text: $workspaceSearchText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 11))
+                    .accessibilityLabel("Search saved chats and messages")
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 8)
+            .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+
+            HStack {
+                Text("RECENT CHATS")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(muted)
+                Spacer()
+                Text("\(matchingWorkspaceThreads.count)")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(muted)
+            }
+            .padding(.horizontal, 4)
+
+            if matchingWorkspaceThreads.isEmpty {
+                VStack(spacing: 7) {
+                    Image(systemName: "bubble.left.and.bubble.right")
+                        .font(.system(size: 18))
+                        .foregroundStyle(muted)
+                    Text(workspaceSearchText.isEmpty ? "No chats yet" : "No matching chats")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(muted)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 4) {
+                        ForEach(matchingWorkspaceThreads) { thread in
+                            workspaceThreadRow(thread)
+                        }
+                    }
+                }
+                .scrollIndicators(.visible)
+            }
+
+            Divider()
+
+            Text("WORKSPACE TOOLS")
+                .font(.system(size: 9, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(muted)
+                .padding(.horizontal, 4)
+
+            Button { showsDocumentLibrary = true } label: {
+                Label("My Documents", systemImage: "folder")
+                    .font(.system(size: 11, weight: .medium))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 7)
+            }
+            .buttonStyle(.plain)
+            .help("Choose folders Caelvyr can search only when you enable My Documents for a message")
+
+            Button {
+                model.setMode(.csAgent)
+                chooseProjectFolderForPatch()
+            } label: {
+                Label("Open coding project…", systemImage: "folder.badge.gearshape")
+                    .font(.system(size: 11, weight: .medium))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 7)
+            }
+            .buttonStyle(.plain)
+            .disabled(model.isSending || viewState.isPreparingProjectPatch)
+            .help("Choose a project folder and select files for a reviewed code patch")
+
+            Menu {
+                Button {
+                    if documentLibrary.folders.isEmpty { showsDocumentLibrary = true }
+                    else { viewState.useDocumentLibrary.toggle() }
+                } label: {
+                    Label(
+                        viewState.useDocumentLibrary ? "Turn off My Documents for next message" : "Use My Documents for next message",
+                        systemImage: viewState.useDocumentLibrary ? "checkmark.circle.fill" : "books.vertical"
+                    )
+                }
+                Button {
+                    if documentLibrary.folders.isEmpty { showsDocumentLibrary = true }
+                    else { viewState.useGitContext.toggle() }
+                } label: {
+                    Label(
+                        viewState.useGitContext ? "Remove Git status for next message" : "Include Git status for next message",
+                        systemImage: viewState.useGitContext ? "checkmark.circle.fill" : "arrow.triangle.branch"
+                    )
+                }
+                Divider()
+                Button {
+                    viewState.makeWordDocument.toggle()
+                    model.setMode(.csAgent)
+                } label: {
+                    Label(
+                        viewState.makeWordDocument ? "Turn off Word document mode" : "Create or fill a Word document",
+                        systemImage: viewState.makeWordDocument ? "checkmark.circle.fill" : "doc.text"
+                    )
+                }
+                Divider()
+                Button(action: shareCurrentChromePage) { Label("Share a Chrome page…", systemImage: "safari") }
+                Button(action: searchQuestionInChrome) { Label("Search with Google Chrome…", systemImage: "magnifyingglass") }
+                Button(action: openWorkspaceInXcode) { Label("Open selected project in Xcode", systemImage: "hammer") }
+                Button(action: openWord) { Label("Open Microsoft Word", systemImage: "doc.richtext") }
+            } label: {
+                Label("Tools and apps", systemImage: "wrench.and.screwdriver")
+                    .font(.system(size: 11, weight: .medium))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 7)
+            }
+            .menuStyle(.borderlessButton)
+            .help("Documents, Git status, Word and connected app actions")
+
+            HStack(spacing: 6) {
+                Circle().fill(connectionIndicatorColor).frame(width: 6, height: 6)
+                Text(model.isConnected ? "NOVA V8 connected" : connectionIndicatorTitle)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 2)
+        }
+        .padding(11)
+        .frame(width: 250)
+        .background(Color(nsColor: .controlBackgroundColor).opacity(0.66))
+    }
+
+    private func workspaceThreadRow(_ thread: ChatThread) -> some View {
+        Button { model.switchThread(thread.id) } label: {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: thread.id == model.activeThreadID ? "checkmark.circle.fill" : "bubble.left")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(thread.id == model.activeThreadID ? accent : muted)
+                    .frame(width: 15)
+                    .padding(.top, 2)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(thread.title)
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(ink)
+                        .lineLimit(1)
+                    Text(workspacePreview(for: thread))
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(muted)
+                        .lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 7)
+            .contentShape(RoundedRectangle(cornerRadius: 8))
+            .background(
+                thread.id == model.activeThreadID ? accent.opacity(0.09) : Color.clear,
+                in: RoundedRectangle(cornerRadius: 8)
+            )
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Rename…") {
+                renameTitle = thread.title
+                renameRequest = thread
+            }
+            Button(role: .destructive) { deleteRequest = thread } label: {
+                Label("Delete chat…", systemImage: "trash")
+            }
+            .disabled(model.isSending)
+        }
+        .accessibilityLabel("Open chat: \(thread.title)")
+    }
+
+    private func workspacePreview(for thread: ChatThread) -> String {
+        guard let message = thread.messages.reversed().first(where: {
+            !(($0.displayContent ?? $0.content).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }) else { return "No messages yet" }
+        let content = (message.displayContent ?? message.content)
+            .replacingOccurrences(of: "\n", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(content.prefix(80))
+    }
+
     private var header: some View {
         HStack(spacing: 8) {
+            if isWindowPresentation && !isWorkspaceSidebarVisible {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) { isWorkspaceSidebarVisible = true }
+                } label: {
+                    Image(systemName: "sidebar.left")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(muted)
+                        .frame(width: 28, height: 29)
+                        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Show chat sidebar")
+                .help("Show chat sidebar")
+            }
             NovaAvatarView(size: 40, isActive: model.isSending)
 
             VStack(alignment: .leading, spacing: 3) {

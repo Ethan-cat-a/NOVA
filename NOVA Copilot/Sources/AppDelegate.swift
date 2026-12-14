@@ -782,7 +782,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     private func createStandardWindow() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1_040, height: 760),
+            contentRect: NSRect(x: 0, y: 0, width: 1_140, height: 800),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
@@ -791,7 +791,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         window.titleVisibility = .visible
         window.isReleasedWhenClosed = false
         window.backgroundColor = .windowBackgroundColor
-        window.contentMinSize = NSSize(width: 700, height: 600)
+        window.contentMinSize = NSSize(width: 930, height: 600)
         window.collectionBehavior = [.fullScreenPrimary]
         window.setFrameAutosaveName("CaelvyrMainWindow")
         window.contentView = NSHostingView(rootView: makeAssistantView(isWindowPresentation: true))
