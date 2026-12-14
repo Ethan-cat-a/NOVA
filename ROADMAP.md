@@ -6,7 +6,7 @@ Collected December 14, 2026. This is a brainstorm backlog, not a committed relea
 
 Make Caelvyr useful from the material a person is already reading: select text, ask a question, and keep learning without switching apps.
 
-**Current work:** The first slice is in source: macOS Services can pass a selected-text excerpt into Caelvyr’s review flow. A full app build and menu-registration check are still pending because this Mac currently has Command Line Tools but not the full Xcode app selected.
+**Current work:** The first slice shipped in Caelvyr 2.6.0. GitHub Actions built the universal DMG and Sparkle ZIP. The Services menu action has not been exercised locally because this Mac does not have the full Xcode app selected.
 
 ### 1. Ask Caelvyr about selected text
 

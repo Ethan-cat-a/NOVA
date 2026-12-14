@@ -7,24 +7,23 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.5.1</title>
-      <pubDate>Mon, 14 Dec 2026 12:37:11 GMT</pubDate>
-      <sparkle:version>57</sparkle:version>
-      <sparkle:shortVersionString>2.5.1</sparkle:shortVersionString>
+      <title>Version 2.6.0</title>
+      <pubDate>Mon, 14 Dec 2026 23:51:19 GMT</pubDate>
+      <sparkle:version>58</sparkle:version>
+      <sparkle:shortVersionString>2.6.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.5.1.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.6.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Renames the Mac app bundle, Xcode project and shared scheme to Caelvyr. Finder and Dock identify the app as Caelvyr, including the hover label.
-• Renames the Mac source folder and app icon asset so the project files use the current brand.
-• Keeps existing sign-in, account and backend identifiers so installed users retain their profiles.
-• Keeps the rolling 5-hour and 7-day weighted usage limits, with separate, compact percentage meters.
-• Preserves Sparkle compatibility for existing installations that use the previous bundle path.
-• Bumps the Mac marketing version to 2.5.1 and build number to 57.
+• Adds Ask Caelvyr About Selection to macOS Services for selected text in compatible apps.
+• Opens Caelvyr with a study prompt and a text preview. Nothing is sent until you add the selection to your message and submit it.
+• Caps selected text at 15,000 characters and requires no Accessibility or screen-recording permission.
+
+Select text in a compatible Mac app, then choose Services → Ask Caelvyr About Selection. Review the excerpt, add it to your message, and send your question.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.1/Caelvyr-2.5.1.zip" length="5887361" type="application/octet-stream" sparkle:edSignature="zHVaXJ+f3Zdg54TzU+gtP15b6N5p1H2NPxQkZeYGqNzVBz3osWj4reWxacgSb6ru5GWyiXO816TMiAWUmXB3Cw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.6.0/Caelvyr-2.6.0.zip" length="5900629" type="application/octet-stream" sparkle:edSignature="UnWu9pbNJm9NMC+F1NPlPeRw3Xqra5SDxOnBCCiFot9n1V7MHio3a9KzyrgUpC9IQLLL7Y0P4lIf5IY5LVOACQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: MQ4ymyOjI0kyQaviF4MLjmKvHnVAb+Xx6urVoz3gvIqBHSRVIQSLyjJTsjCtP4VMyWPr2UHQgpzNKNDZmiMbDQ==
-length: 2002
+edSignature: 3FuTr+HJihRp8jOEExEk3c64A/Hj4mylKvwZiLiR5WJcMyCHeQM6+vAhB242gxAK3Ro2p6YLBkQrKg0ArqXhAA==
+length: 1876
 -->
