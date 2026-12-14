@@ -148,6 +148,12 @@ struct AssistantView: View {
         .onAppear {
             inputFocused = true
             if let error = model.lastError { showNotice("Caelvyr", message: error) }
+            if accountStore.hasSession {
+                Task {
+                    await accountStore.refreshOwnerStatus()
+                    await accountStore.refreshCreditBalance()
+                }
+            }
         }
         .onChange(of: model.lastError) { value in
             if let value, !model.isSending { showNotice("Caelvyr", message: value) }
@@ -723,15 +729,85 @@ struct AssistantView: View {
             .accessibilityLabel("Choose Caelvyr mode")
             .help("Choose a response style")
 
-            Text(model.currentMode.subtitle)
-                .font(.system(size: 10, weight: .regular))
-                .foregroundStyle(muted)
-                .lineLimit(1)
-                .padding(.leading, 2)
+            HStack(spacing: 8) {
+                Text(model.currentMode.subtitle)
+                    .font(.system(size: 10, weight: .regular))
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
+                    .padding(.leading, 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                creditMeter
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private var creditMeter: some View {
+        Button { showsAccountSheet = true } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(accent)
+                Text("Credits")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(muted)
+
+                if accountStore.isOwner {
+                    Text("∞")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundStyle(accent)
+                } else if accountStore.isRefreshingCreditBalance && !accountStore.hasVerifiedCreditBalance {
+                    ProgressView().controlSize(.small).scaleEffect(0.65)
+                } else if accountStore.creditServiceUnavailable {
+                    Text("Offline")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(.orange)
+                } else {
+                    Text("\(accountStore.creditsRemaining) / \(accountStore.dailyCreditLimit)")
+                        .font(.system(size: 9, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(ink)
+                }
+                if !accountStore.creditServiceUnavailable {
+                    creditProgressBar
+                }
+            }
+            .padding(.leading, 7)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accountStore.isOwner
+            ? "Unlimited owner credits"
+            : "\(accountStore.creditsRemaining) of \(accountStore.dailyCreditLimit) daily credits remaining")
+        .help(creditMeterHelp)
+    }
+
+    private var creditProgress: CGFloat {
+        if accountStore.isOwner { return 1 }
+        guard accountStore.dailyCreditLimit > 0 else { return 0 }
+        return CGFloat(accountStore.creditsRemaining) / CGFloat(accountStore.dailyCreditLimit)
+    }
+
+    private var creditProgressBar: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.09))
+                Capsule()
+                    .fill(accountStore.creditsRemaining == 0 ? Color.orange : accent)
+                    .frame(width: geometry.size.width * creditProgress)
+            }
+        }
+        .frame(width: 42, height: 4)
+        .accessibilityHidden(true)
+    }
+
+    private var creditMeterHelp: String {
+        if accountStore.isOwner { return "Owner profile · unlimited daily credits" }
+        if accountStore.creditServiceUnavailable { return "Credit balance could not be refreshed. Chat still connects to NOVA V8." }
+        return "Daily credits reset at 00:00 UTC. Click to view your account."
     }
 
     private var connectionIndicatorColor: Color {

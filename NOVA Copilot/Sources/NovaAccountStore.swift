@@ -12,6 +12,12 @@ struct NovaAuthSession: Codable {
     let isAnonymous: Bool?
 }
 
+enum NovaChatAuthorization {
+    case allowed
+    case denied(String)
+    case unavailable
+}
+
 @MainActor
 final class NovaAccountStore: ObservableObject {
     static let shared = NovaAccountStore()
@@ -21,6 +27,12 @@ final class NovaAccountStore: ObservableObject {
     @Published private(set) var isGoogleSignInInProgress = false
     @Published private(set) var isOwner = false
     @Published private(set) var statusMessage: String?
+    @Published private(set) var creditsRemaining = 25
+    @Published private(set) var dailyCreditLimit = 25
+    @Published private(set) var creditResetAt: Date?
+    @Published private(set) var hasVerifiedCreditBalance = false
+    @Published private(set) var isRefreshingCreditBalance = false
+    @Published private(set) var creditServiceUnavailable = false
 
     private let supabaseURL = URL(string: "https://nhzpodixkjhynvcwnzok.supabase.co")!
     private let publishableKey = "sb_publishable_LqyBAJMOMir72jmLcziX_A_wArHa_L0"
@@ -51,6 +63,7 @@ final class NovaAccountStore: ObservableObject {
         isOwner = false
         accept(tokenResponse, accessToken: accessToken, refreshToken: refreshToken, fallbackEmail: normalizedEmail)
         await refreshOwnerStatus()
+        await refreshCreditBalance()
         statusMessage = nil
     }
 
@@ -61,8 +74,72 @@ final class NovaAccountStore: ObservableObject {
             let data = try await rpc(path: "/rest/v1/rpc/nova_copilot_owner_status", body: [:], token: token)
             isOwner = (try? JSONDecoder().decode(Bool.self, from: data)) ?? false
         } catch {
-            isOwner = false
+            // Preserve the last server-confirmed owner state during a transient outage.
         }
+    }
+
+    func refreshCreditBalance() async {
+        guard session != nil else { return }
+        isRefreshingCreditBalance = true
+        defer { isRefreshingCreditBalance = false }
+
+        do {
+            let token = try await accessTokenForRequest()
+            let data = try await rpc(path: "/rest/v1/rpc/nova_copilot_credit_status", body: [:], token: token)
+            let status = try JSONDecoder().decode(CreditStatusResponse.self, from: data)
+            applyCreditStatus(status)
+        } catch {
+            creditServiceUnavailable = true
+        }
+    }
+
+    func authorizeChatRequest() async -> NovaChatAuthorization {
+        do {
+            let token = try await accessTokenForRequest()
+            let data = try await rpc(path: "/rest/v1/rpc/nova_copilot_authorize_chat", body: [:], token: token)
+            let authorization = try JSONDecoder().decode(ChatAuthorizationResponse.self, from: data)
+            applyCreditStatus(authorization)
+
+            guard authorization.allowed == true else {
+                switch authorization.reason {
+                case "daily_limit":
+                    return .denied("You’ve used today’s \(dailyCreditLimit) credits. They reset at 00:00 UTC.")
+                case "rate_limit":
+                    let seconds = max(1, authorization.retryAfterSeconds ?? 60)
+                    return .denied("You’re sending requests too quickly. Try again in about \(seconds) seconds.")
+                default:
+                    creditServiceUnavailable = true
+                    return .unavailable
+                }
+            }
+
+            return .allowed
+        } catch {
+            // Keep the original NOVA V8 chat path available during account-service outages.
+            creditServiceUnavailable = true
+            return .unavailable
+        }
+    }
+
+    private func applyCreditStatus(_ status: some CreditBalancePayload) {
+        if let isOwner = status.isOwner { self.isOwner = isOwner }
+        if status.isOwner == true {
+            creditsRemaining = dailyCreditLimit
+            creditResetAt = nil
+        } else {
+            if let limit = status.dailyLimit { dailyCreditLimit = max(1, limit) }
+            if let remaining = status.remaining { creditsRemaining = min(dailyCreditLimit, max(0, remaining)) }
+            if let resetAt = Self.parseServerDate(status.resetsAt) { creditResetAt = resetAt }
+        }
+        hasVerifiedCreditBalance = true
+        creditServiceUnavailable = false
+    }
+
+    private static func parseServerDate(_ value: String?) -> Date? {
+        guard let value else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.date(from: value) ?? ISO8601DateFormatter().date(from: value)
     }
 
     func redeemOwnerCode(_ code: String) async throws {
@@ -161,6 +238,7 @@ final class NovaAccountStore: ObservableObject {
             isOwner = false
             accept(tokenResponse, accessToken: accessToken, refreshToken: refreshToken, fallbackEmail: email)
             await refreshOwnerStatus()
+            await refreshCreditBalance()
             statusMessage = nil
         } catch {
             statusMessage = error.localizedDescription
@@ -278,6 +356,10 @@ final class NovaAccountStore: ObservableObject {
     private func clearSession() {
         session = nil
         isOwner = false
+        creditsRemaining = dailyCreditLimit
+        creditResetAt = nil
+        hasVerifiedCreditBalance = false
+        creditServiceUnavailable = false
         statusMessage = nil
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -358,6 +440,47 @@ private struct OwnerCodeResponse: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case isOwner = "is_owner"
+    }
+}
+
+private protocol CreditBalancePayload {
+    var isOwner: Bool? { get }
+    var remaining: Int? { get }
+    var dailyLimit: Int? { get }
+    var resetsAt: String? { get }
+}
+
+private struct CreditStatusResponse: Decodable, CreditBalancePayload {
+    let isOwner: Bool?
+    let remaining: Int?
+    let dailyLimit: Int?
+    let resetsAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case isOwner = "is_owner"
+        case remaining
+        case dailyLimit = "daily_limit"
+        case resetsAt = "resets_at"
+    }
+}
+
+private struct ChatAuthorizationResponse: Decodable, CreditBalancePayload {
+    let allowed: Bool?
+    let reason: String?
+    let isOwner: Bool?
+    let remaining: Int?
+    let dailyLimit: Int?
+    let resetsAt: String?
+    let retryAfterSeconds: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case allowed
+        case reason
+        case isOwner = "is_owner"
+        case remaining
+        case dailyLimit = "daily_limit"
+        case resetsAt = "resets_at"
+        case retryAfterSeconds = "retry_after_seconds"
     }
 }
 

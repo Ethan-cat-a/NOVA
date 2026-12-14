@@ -33,7 +33,7 @@ struct NovaAccountView: View {
                     .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Caelvyr Account").font(.system(size: 17, weight: .bold, design: .rounded))
-                    Text("Sign-in is optional · guests get 25 messages a day")
+                    Text("Sign-in is optional · guests get 25 daily credits")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -46,13 +46,36 @@ struct NovaAccountView: View {
                     Text(store.isGuest ? "This device’s guest profile" : (store.email ?? "Caelvyr account"))
                         .font(.system(size: 13, weight: .medium))
                     Label(
-                        store.isOwner ? "Owner profile · unlimited messages" : "25 messages per UTC day",
+                        store.isOwner ? "Owner profile · unlimited credits" : "Daily credits",
                         systemImage: store.isOwner ? "star.circle.fill" : "checkmark.seal.fill"
                     )
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
-                    Text("Your daily allowance resets at 00:00 UTC.")
-                        .font(.system(size: 10)).foregroundStyle(.secondary)
+                    if !store.isOwner {
+                        HStack {
+                            Text(store.creditServiceUnavailable
+                                ? "Balance unavailable"
+                                : "\(store.creditsRemaining) of \(store.dailyCreditLimit) remaining")
+                                .font(.system(size: 11, weight: .medium, design: .rounded))
+                                .monospacedDigit()
+                            Spacer()
+                            if store.isRefreshingCreditBalance {
+                                ProgressView().controlSize(.small).scaleEffect(0.7)
+                            }
+                        }
+                        ProgressView(
+                            value: Double(store.creditsRemaining),
+                            total: Double(max(1, store.dailyCreditLimit))
+                        )
+                        .tint(store.creditsRemaining == 0 ? .orange : Color(red: 0.15, green: 0.34, blue: 0.77))
+                        Text(creditResetLabel)
+                            .font(.system(size: 10)).foregroundStyle(.secondary)
+                        Text("One credit is used for each sent request.")
+                            .font(.system(size: 10)).foregroundStyle(.secondary)
+                    } else {
+                        Text("Your owner profile has unlimited daily credits.")
+                            .font(.system(size: 10)).foregroundStyle(.secondary)
+                    }
                 }
                 .padding(13)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -112,7 +135,10 @@ struct NovaAccountView: View {
         }
         .padding(20)
         .frame(width: 340)
-        .task { await store.refreshOwnerStatus() }
+        .task {
+            await store.refreshOwnerStatus()
+            await store.refreshCreditBalance()
+        }
         .onChange(of: store.hasSession) { signedIn in
             if signedIn && !store.isGuest { dismiss() }
         }
@@ -152,6 +178,14 @@ struct NovaAccountView: View {
                     .disabled(store.isWorking || store.isGoogleSignInInProgress || form.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || form.password.isEmpty)
             }
         }
+    }
+
+    private var creditResetLabel: String {
+        guard let resetAt = store.creditResetAt else { return "Resets at 00:00 UTC" }
+        let formatter = DateFormatter()
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "HH:mm 'UTC'"
+        return "Resets at \(formatter.string(from: resetAt))"
     }
 
     private var ownerCodeSection: some View {
@@ -208,6 +242,7 @@ struct NovaAccountView: View {
             try await store.redeemOwnerCode(form.ownerCode)
             form.ownerCode = ""
             await store.refreshOwnerStatus()
+            await store.refreshCreditBalance()
         } catch {
             form.errorMessage = error.localizedDescription
         }

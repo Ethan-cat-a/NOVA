@@ -1,3 +1,12 @@
+# Caelvyr for macOS Version 2.4.0 (2026-12-14)
+
+- Adds a compact daily credits meter beside the mode selector and a detailed remaining-credit bar in the account panel.
+- Displays the remaining balance and UTC reset time; each sent request uses one credit, with 25 credits per day for guest and regular profiles.
+- Shows the owner profile as unlimited and checks quota authorization before sending each request.
+- Keeps chat on NOVA V8 when Supabase is unavailable and labels the balance as offline.
+- Adds a read-only `nova_copilot_credit_status()` RPC so balance refreshes do not consume credits.
+- Bumps the Mac marketing version to 2.4.0 and build number to 55.
+
 # Caelvyr for macOS Version 2.3.0 (2026-12-14)
 
 - Adds a Codex-style full workspace with a searchable chat sidebar, new chat action, recent conversation previews, rename and delete controls.

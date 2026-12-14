@@ -537,20 +537,28 @@ final class NovaChatModel: ObservableObject {
 
         requestTask = Task { [weak self] in
             guard let self else { return }
+            let authorization = await NovaAccountStore.shared.authorizeChatRequest()
             do {
-                try await NovaAPIClient.shared.stream(messages: apiMessages) { [weak self] delta in
-                    guard let self else { return }
-                    self.appendText(delta, to: responseID, threadID: threadID)
-                }
-                self.flushStreamIntoMessage(responseID, threadID: threadID)
-                if makeWordDocument {
-                    self.updateMessage(responseID, threadID: threadID) { message in
-                        if !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            message.isWordDocumentDraft = true
+                if case .denied(let message) = authorization {
+                    self.updateMessage(responseID, threadID: threadID) { $0.content = message }
+                    self.retryableRequests.removeValue(forKey: responseID)
+                    self.finishResponse(responseID, threadID: threadID, error: nil)
+                    self.connectionStatus = message.contains("daily credits") ? "Daily credits used" : "Please wait before trying again"
+                } else {
+                    try await NovaAPIClient.shared.stream(messages: apiMessages) { [weak self] delta in
+                        guard let self else { return }
+                        self.appendText(delta, to: responseID, threadID: threadID)
+                    }
+                    self.flushStreamIntoMessage(responseID, threadID: threadID)
+                    if makeWordDocument {
+                        self.updateMessage(responseID, threadID: threadID) { message in
+                            if !message.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                message.isWordDocumentDraft = true
+                            }
                         }
                     }
+                    self.finishResponse(responseID, threadID: threadID, error: nil)
                 }
-                self.finishResponse(responseID, threadID: threadID, error: nil)
             } catch is CancellationError {
                 self.flushStreamIntoMessage(responseID, threadID: threadID)
                 self.updateMessage(responseID, threadID: threadID) { message in
@@ -569,7 +577,13 @@ final class NovaChatModel: ObservableObject {
             self.streamCheckpointTask = nil
             self.responseStreams.removeValue(forKey: responseID)
             self.requestTask = nil
-            if self.isConnected && self.lastError == nil { self.connectionStatus = "Caelvyr connected" }
+            if self.isConnected && self.lastError == nil {
+                if case .denied = authorization {
+                    // Keep the quota or rate-limit status visible until the next request.
+                } else {
+                    self.connectionStatus = "Caelvyr connected"
+                }
+            }
         }
     }
 

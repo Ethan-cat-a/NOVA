@@ -2,10 +2,10 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.3.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.3.0 adds a Codex-style full workspace with searchable chats, project tools and a collapsible sidebar. Chat connects directly to NOVA V8, and one click switches back to the draggable side drawer.</p>
-  <p><a href="RELEASE_NOTES_v2.3.0.md">Read the Caelvyr 2.3.0 notes</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.3.0/Caelvyr-2.3.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.3.0 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.4.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 2.4.0 adds a compact daily credits meter, a balance progress bar and an unlimited owner indicator. Chat still connects directly to NOVA V8.</p>
+  <p><a href="RELEASE_NOTES_v2.4.0.md">Read the Caelvyr 2.4.0 notes</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.4.0 DMG</strong></a></p>
 </div>
 
 ---
@@ -39,6 +39,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - CS Agent can search public GitHub repositories and read public files, issues and pull requests. Access is read-only and does not reach private repositories.
 - Google Search remains a free, explicit handoff to Chrome; Caelvyr does not invoke a paid hosted web-search service.
 - CS Agent text now streams as the gateway receives it. Batched display updates, periodic history saves and live system-colored text reduce typing lag, scrolling churn and the brief white-text flash.
+- A compact daily credits meter sits beside the response-mode selector. The account panel shows the remaining balance and UTC reset; the owner profile displays unlimited credits.
 - Without the per-message **My Documents** option, no text from the saved folders is sent. Document contents are not added to saved chat history.
 - In project-patch mode, only the checked source files are sent to Caelvyr. Local backups are stored in Application Support before the separately confirmed patch is applied.
 - Screen and window capture uses the macOS 14+ system picker; image and PDF import works on macOS 13+.
@@ -46,12 +47,12 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - New Word exports format headings, lists, bold, italics and code blocks. Existing page layouts, tables and images are not retained. One Word source and up to four reference files can be used per request.
 - Completed-answer actions appear on hover; Copy remains available to assistive technologies.
 - The panel follows macOS light and dark appearance.
-- Guest and regular profiles receive 25 chat requests per UTC day, enforced by the server. A one-time owner code can activate the private unlimited-use profile.
+- Guest and regular profiles receive 25 daily chat credits, with one credit used per sent request. The app checks the server authorization before sending and displays the remaining balance; a one-time owner code activates the unlimited-credit owner profile. If Supabase is unavailable, the meter reports that the balance could not be checked and chat still uses NOVA V8.
 - Guest usage is attached to a device profile. Clearing Caelvyr’s saved app data can create a new profile and allowance.
 
 ## Install
 
-1. [Download Caelvyr for Mac 2.3.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.3.0/Caelvyr-2.3.0.dmg).
+1. [Download Caelvyr for Mac 2.4.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 
@@ -63,8 +64,8 @@ Requires **macOS 13 or later**. The universal build supports Apple silicon and I
 
 ## Privacy
 
-- No Caelvyr/OpenRouter model key is embedded; requests use the original API first, with the Caelvyr gateway as a fallback. The server verifies the account and routes the selected mode to its configured model.
-- The Supabase publishable key is used only for account authentication; the access and refresh tokens are stored in macOS Keychain.
+- No model provider key is embedded; chat streams directly to the original NOVA V8 API. Supabase Auth and quota RPCs manage the optional profile and daily credits separately.
+- The Supabase publishable key is used for account authentication and credit checks; access and refresh tokens are stored in macOS Keychain. Daily balance checks do not consume a credit; sending a chat request does.
 - Chat history stays on your Mac.
 - The document library stores folder access bookmarks on your Mac. Searching and text extraction run locally; only opted-in excerpts are included in that message to Caelvyr.
 - Git summaries are read-only and included only when selected for a single message. Chrome page text is extracted only after you choose to share the active tab and review its preview.
