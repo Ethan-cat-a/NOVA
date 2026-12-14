@@ -1,3 +1,11 @@
+# Caelvyr for macOS Version 2.2.1 (2026-12-14)
+
+- Restores the original NOVA V8 API as the primary chat route, with the Caelvyr gateway as a fallback for connectivity, missing-route and server failures before any reply appears.
+- Shows request failures with a red status and lets you click the status to read the actual error.
+- Replaces the cramped title with a single-line Caelvyr brand header.
+- Adds a compact model-style selector for Caelvyr Rapid, Caelvyr Precision and Caelvyr Agent while retaining the existing API mode tokens.
+- Bumps the Mac marketing version to 2.2.1 and build number to 52.
+
 # Caelvyr for macOS Version 2.2.0 (2026-12-14)
 
 - Rebrands the Mac app, menu bar, drawer, account screens and assistant identity as Caelvyr.

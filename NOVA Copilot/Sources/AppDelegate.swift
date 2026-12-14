@@ -104,7 +104,7 @@ struct NovaAvatarView: View {
         .onAppear { updateBreathing(isActive) }
         .onChange(of: isActive) { updateBreathing($0) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Caelvyr AI avatar")
+        .accessibilityLabel("Caelvyr avatar")
     }
 
     private var avatarEye: some View {

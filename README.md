@@ -2,17 +2,17 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="112" height="112" alt="Caelvyr app icon" />
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
-  <p>A focused desktop companion for Caelvyr AI — one shortcut away on Mac or Windows.</p>
-  <p><strong>The Caelvyr rebrand is prepared in source: macOS 2.2.0 and Windows 1.8.0. Published downloads remain the previous NOVA Copilot builds until the new releases are cut.</strong></p>
+  <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
+  <p><strong>Caelvyr 2.2.1 for Mac restores the original API route and refreshes the panel design. Caelvyr 1.8.0 is available for Windows.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.3/NOVA-Copilot-2.0.3.dmg"><strong>Current macOS download · NOVA Copilot 2.0.3</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.1/Caelvyr-2.2.1.dmg"><strong>Download Caelvyr for macOS · 2.2.1 DMG</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.7.0/NOVA-Copilot-Windows-1.7.0.exe"><strong>Current Windows download · NOVA Copilot 1.7.0</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.8.0/Caelvyr-Windows-1.8.0.exe"><strong>Download Caelvyr for Windows · 1.8.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-2.2.0-263C63?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-2.2.1-263C63?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-1.8.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -26,7 +26,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Source version 2.2.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 2.2.1 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, floating assistant panel and persistent draggable edge launcher.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -55,9 +55,9 @@
         <li>Answer actions appear on hover, with Copy, Try again and Word export</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.3/NOVA-Copilot-2.0.3.dmg"><strong>↓ Previous NOVA Copilot release · 2.0.3 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.1/Caelvyr-2.2.1.dmg"><strong>↓ Download Caelvyr for Mac · 2.2.1 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="NOVA%20Copilot/RELEASE_NOTES_v2.2.0.md">Caelvyr 2.2.0 notes</a> · <a href="NOVA%20Copilot/README.md">Mac installation guide</a> · <a href="NOVA%20Copilot.xcodeproj">Xcode project</a></p>
+      <p><a href="NOVA%20Copilot/RELEASE_NOTES_v2.2.1.md">Caelvyr 2.2.1 notes</a> · <a href="NOVA%20Copilot/README.md">Mac installation guide</a> · <a href="NOVA%20Copilot.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -78,19 +78,19 @@
         <li>Session recovery that preserves profiles through temporary connection errors</li>
         <li>Copy, Try again and a manual update check</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.7.0/NOVA-Copilot-Windows-1.7.0.exe"><strong>↓ Current Windows download · NOVA Copilot 1.7.0 EXE</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.8.0/Caelvyr-Windows-1.8.0.exe"><strong>↓ Download Caelvyr for Windows · 1.8.0 EXE</strong></a></p>
       <p><a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.8.0.md">Caelvyr 1.8.0 notes</a> · <a href="NOVA%20Copilot%20Windows/README.md">Windows installation guide</a> · <a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v1.7.0.md">Previous 1.7.0 notes</a> · <a href="NOVA%20Copilot%20Windows/">Source</a></p>
     </td>
   </tr>
 </table>
 
-> The source rebrand is versioned macOS 2.2.0 and Windows 1.8.0. The currently published installers are still NOVA Copilot 2.0.3 for Mac and 1.7.0 for Windows.
+> Current versions: Caelvyr 2.2.1 for macOS and Caelvyr 1.8.0 for Windows.
 
-> **Mac install:** The published 2.0.3 DMG contains **NOVA Copilot.app**; the prepared Caelvyr 2.2.0 DMG will contain **Caelvyr.app**. Drag the app from the matching DMG onto the **Applications** shortcut. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+> **Mac install:** The 2.2.1 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 
-> **Windows install:** Download and open the Windows 1.7.0 EXE above; no ZIP extraction or Python install is needed. The app is unsigned, so Windows SmartScreen may show a warning. GitHub Actions builds it on a Windows runner.
+> **Windows install:** Download and open the Windows 1.8.0 EXE above; no ZIP extraction or Python install is needed. The app is unsigned, so Windows SmartScreen may show a warning. GitHub Actions builds it on a Windows runner.
 
 ## The essentials
 
@@ -102,7 +102,7 @@
     </td>
     <td width="33%" valign="top">
       <h3>✦ Three work modes</h3>
-      <p>Choose Fast, Hard Thinker or CS Agent for coding, Word documents and approved local tools.</p>
+      <p>Choose Caelvyr Rapid, Caelvyr Precision or Caelvyr Agent for coding, Word documents and approved local tools.</p>
     </td>
     <td width="33%" valign="top">
       <h3>↗ Live responses</h3>
@@ -139,7 +139,7 @@ The Mac and Windows editions share the Caelvyr identity and existing chat servic
 ## Privacy and connection
 
 - No AI API key is embedded in either desktop client.
-- Chat requests go through the authenticated `https://nova-copilot-gateway.vercel.app/api/chat` service.
+- Chat requests use the original `https://nova-v8.vercel.app/api/chat` service first, with `https://nova-copilot-gateway.vercel.app/api/chat` as a fallback.
 - Conversation history is stored locally by each edition.
 - Clipboard text is only read when you explicitly choose the clipboard action.
 - The Mac edition can review extracted text from images, PDFs, Word, code files and a shared Chrome page before sending it. In project-patch mode, only checked source files are sent; each diff is validated and individually approved before changes, with local backups. Windows can review `.docx`, PDFs, selected Explorer files and a bounded set of files from a folder you choose; code patches are previewed, approved by file, and backed up before applying. Scanned-document OCR and image import are currently Mac-only.
@@ -163,6 +163,9 @@ NOVA/
 
 ## Releases
 
+- [Caelvyr for macOS — 2.2.1](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.2.1)
+- [Caelvyr for macOS — 2.2.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.2.0)
+- [Caelvyr for Windows — 1.8.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.8.0)
 - [NOVA Copilot for macOS — 2.0.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.0.0)
 - [NOVA Copilot for macOS — 1.9.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.9.0)
 - [NOVA Copilot for macOS — 1.8.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.8.0)
@@ -171,7 +174,6 @@ NOVA/
 - [NOVA Copilot for macOS — 1.7.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.7.0)
 - [NOVA Copilot for macOS — 1.6.9](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.9)
 - [NOVA Copilot for macOS — 1.6.7](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.7)
-- [NOVA Copilot for Windows — 1.7.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v1.7.0)
 - [NOVA Copilot for macOS — 1.6.6](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.6)
 - [NOVA Copilot for macOS — 1.6.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.6.0)
 - [NOVA Copilot for macOS — 1.5.6](https://github.com/Ethan-cat-a/NOVA/releases/tag/v1.5.6)

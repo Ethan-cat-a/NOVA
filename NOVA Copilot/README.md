@@ -2,10 +2,10 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.2.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.2.0 rebrands the Mac app while preserving saved chats, account sign-in and Sparkle updates. The release is being prepared; the public download below is still the previous build.</p>
-  <p><a href="RELEASE_NOTES_v2.2.0.md">Read the Caelvyr 2.2.0 notes</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.3/NOVA-Copilot-2.0.3.dmg"><strong>↓ Previous NOVA Copilot build · 2.0.3 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.2.1-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 2.2.1 restores the original API route and gives the Mac panel a cleaner, single-name header and model-style selector.</p>
+  <p><a href="RELEASE_NOTES_v2.2.1.md">Read the Caelvyr 2.2.1 notes</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.1/Caelvyr-2.2.1.dmg"><strong>↓ Download Caelvyr for Mac · 2.2.1 DMG</strong></a></p>
 </div>
 
 ---
@@ -18,7 +18,7 @@ A native Swift / AppKit assistant that brings Caelvyr AI into a lightweight floa
 
 | **Stay in your flow** | **Choose how to think** | **Keep control** |
 | --- | --- | --- |
-| Avatar eyes in the menu bar and a single drawer window with a built-in grip that stays visible at the right edge. | Fast, Hard Thinker and one CS Agent mode for coding, Word documents and plugins. | Review text extracted from screenshots, images, PDFs, code projects or a selected Chrome page before sending it to Caelvyr. |
+| Avatar eyes in the menu bar and a single drawer window with a built-in grip that stays visible at the right edge. | Caelvyr Rapid, Caelvyr Precision and Caelvyr Agent for coding, Word documents and tools. | Review text extracted from screenshots, images, PDFs, code projects or a selected Chrome page before sending it to Caelvyr. |
 
 - Streaming responses stay in view while you’re at the bottom; use **Latest** to return after scrolling up.
 - Auto-scroll updates are coalesced during streaming, and the tucked drawer remembers its vertical placement for each display.
@@ -51,9 +51,9 @@ A native Swift / AppKit assistant that brings Caelvyr AI into a lightweight floa
 
 ## Install
 
-1. [Download the currently published NOVA Copilot Mac DMG (2.0.3)](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.3/NOVA-Copilot-2.0.3.dmg). The Caelvyr 2.2.0 DMG will be linked here when released.
-2. Open the downloaded disk image and drag its app onto the **Applications** shortcut. The current 2.0.3 image contains **NOVA Copilot.app**; the Caelvyr 2.2.0 image will contain **Caelvyr.app**.
-3. Eject the disk image, then launch Caelvyr from Applications after installing 2.2.0 (or NOVA Copilot when using the older download).
+1. [Download Caelvyr for Mac 2.2.1](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.1/Caelvyr-2.2.1.dmg).
+2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
+3. Eject the disk image and launch Caelvyr from Applications.
 
 Requires **macOS 13 or later**. The universal build supports Apple silicon and Intel Macs.
 
@@ -63,7 +63,7 @@ Requires **macOS 13 or later**. The universal build supports Apple silicon and I
 
 ## Privacy
 
-- No Caelvyr/OpenRouter model key is embedded; chat requests go to the existing gateway, which verifies the account and routes the selected mode to its configured model.
+- No Caelvyr/OpenRouter model key is embedded; requests use the original API first, with the Caelvyr gateway as a fallback. The server verifies the account and routes the selected mode to its configured model.
 - The Supabase publishable key is used only for account authentication; the access and refresh tokens are stored in macOS Keychain.
 - Chat history stays on your Mac.
 - The document library stores folder access bookmarks on your Mac. Searching and text extraction run locally; only opted-in excerpts are included in that message to Caelvyr.
@@ -80,7 +80,7 @@ Google sign-in uses Supabase Auth and a system browser. The first project setup 
 
 To create the ad-hoc signed release package, run `scripts/package-macos-release.sh <output-directory>`. It deliberately leaves the app outside Hardened Runtime library validation because this distribution has no Developer ID Team ID; Sparkle's nested helpers keep their own signatures.
 
-Backend: `https://nova-copilot-gateway.vercel.app/api/chat`
+Primary API: `https://nova-v8.vercel.app/api/chat` · fallback: `https://nova-copilot-gateway.vercel.app/api/chat`
 
 ---
 

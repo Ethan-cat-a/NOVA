@@ -17,17 +17,26 @@ enum NovaMode: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .fast: return "Fast"
-        case .thinker: return "Hard Thinker"
-        case .csAgent, .coding, .wordDocument, .agent: return "CS Agent"
+        case .fast: return "Caelvyr Rapid"
+        case .thinker: return "Caelvyr Precision"
+        case .csAgent, .coding, .wordDocument, .agent: return "Caelvyr Agent"
         }
     }
 
-    var compactTitle: String {
+    var subtitle: String {
         switch self {
-        case .fast: return "Fast"
-        case .thinker: return "Think"
-        case .csAgent, .coding, .wordDocument, .agent: return "CS"
+        case .fast: return "Fast, direct answers for everyday questions."
+        case .thinker: return "More careful reasoning for complex questions."
+        case .csAgent, .coding, .wordDocument, .agent:
+            return "Coding, documents and tools when you need them."
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .fast: return "bolt.fill"
+        case .thinker: return "sparkles"
+        case .csAgent, .coding, .wordDocument, .agent: return "terminal"
         }
     }
 

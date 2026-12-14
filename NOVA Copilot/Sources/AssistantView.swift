@@ -215,43 +215,39 @@ struct AssistantView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 4) {
-            NovaAvatarView(size: 36, isActive: model.isSending)
+        HStack(spacing: 10) {
+            NovaAvatarView(size: 40, isActive: model.isSending)
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 5) {
-                    Text("Caelvyr")
-                        .font(.system(size: 13, weight: .bold, design: .rounded))
-                        .tracking(0.3)
-                        .foregroundStyle(ink)
-                    Text("AI CORE")
-                        .font(.system(size: 7.5, weight: .bold))
-                        .tracking(0.6)
-                        .foregroundStyle(accent)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 2)
-                        .background(accent.opacity(0.08), in: Capsule())
-                }
-                Text("AI")
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .tracking(0.3)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Caelvyr")
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .tracking(-0.15)
                     .foregroundStyle(ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: true, vertical: false)
                 Button {
-                    guard !model.isConnected, !model.isSending, !model.isCheckingConnection else { return }
-                    Task { await model.checkConnection() }
+                    if let error = model.lastError {
+                        let title = model.connectionStatus == "Connection unavailable" ? "Connection unavailable" : "Request failed"
+                        showNotice(title, message: error)
+                    } else if !model.isConnected, !model.isSending, !model.isCheckingConnection {
+                        Task { await model.checkConnection() }
+                    }
                 } label: {
                     HStack(spacing: 5) {
-                        Circle().fill(model.isConnected ? Color(red: 0.13, green: 0.65, blue: 0.39) : Color.orange).frame(width: 6, height: 6)
-                        Text(model.connectionStatus).font(.system(size: 10, weight: .medium)).foregroundStyle(muted).lineLimit(1)
+                        Circle().fill(connectionIndicatorColor).frame(width: 6, height: 6)
+                        Text(connectionIndicatorTitle)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(muted)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                     }
                 }
                 .buttonStyle(.plain)
-                .disabled(model.isConnected || model.isSending || model.isCheckingConnection)
-                .help(model.isConnected ? "Caelvyr connection is ready" : "Click to retry the Caelvyr connection")
+                .disabled(model.isSending || model.isCheckingConnection || (model.isConnected && model.lastError == nil))
+                .help(model.lastError ?? (model.isConnected ? "Caelvyr is connected" : "Click to retry the Caelvyr connection"))
             }
-            Spacer(minLength: 2)
+            .layoutPriority(1)
+            Spacer(minLength: 4)
             Button(action: onCheckForUpdates) {
                 HStack(spacing: 5) {
                     Image(systemName: updateStatus.isChecking ? "arrow.triangle.2.circlepath" : "arrow.down.circle")
@@ -384,8 +380,8 @@ struct AssistantView: View {
             .buttonStyle(.plain)
             .help("Hide (⌘⇧Space to reopen)")
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .background(Color(nsColor: .windowBackgroundColor).opacity(0.97))
         .sheet(isPresented: $showsAccountSheet) {
             NovaAccountView(store: accountStore)
@@ -393,32 +389,83 @@ struct AssistantView: View {
     }
 
     private var modeBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text("MODE").font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(muted)
-                Picker("Mode", selection: Binding(get: { model.currentMode }, set: { model.setMode($0) })) {
-                    ForEach(NovaMode.allCases) { mode in
-                        Text(mode.compactTitle).tag(mode).accessibilityLabel(mode.title)
+        VStack(alignment: .leading, spacing: 5) {
+            Menu {
+                ForEach(NovaMode.allCases) { mode in
+                    Button {
+                        model.setMode(mode)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: mode.symbol)
+                                .frame(width: 16)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(mode.title)
+                                Text(mode.subtitle)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 12)
+                            if model.currentMode == mode {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 10, weight: .semibold))
+                            }
+                        }
+                        .frame(minWidth: 250, alignment: .leading)
                     }
+                    .help(mode.subtitle)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.small)
-            }
-            if model.currentMode == .csAgent {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "terminal")
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: model.currentMode.symbol)
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(accent)
-                    Text("CS Agent combines coding, Word documents and plugins. Choose a project folder, share a Chrome page, or include Git status when useful. Caelvyr reviews shared text before sending it.")
-                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(width: 23, height: 23)
+                        .background(accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
+                    Text(model.currentMode.title)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(ink)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(muted)
                 }
-                .font(.system(size: 10))
-                .foregroundStyle(muted)
+                .padding(.horizontal, 9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: 35)
+                .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
             }
+            .menuStyle(.borderlessButton)
+            .accessibilityLabel("Choose Caelvyr mode")
+            .help("Choose a response style")
+
+            Text(model.currentMode.subtitle)
+                .font(.system(size: 10, weight: .regular))
+                .foregroundStyle(muted)
+                .lineLimit(1)
+                .padding(.leading, 2)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
         .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private var connectionIndicatorColor: Color {
+        if model.lastError != nil { return .red }
+        if model.isConnected { return Color(red: 0.13, green: 0.65, blue: 0.39) }
+        if model.isCheckingConnection { return accent }
+        return .orange
+    }
+
+    private var connectionIndicatorTitle: String {
+        if model.lastError != nil {
+            return model.connectionStatus == "Connection unavailable" ? "Connection unavailable" : "Request failed"
+        }
+        if model.isCheckingConnection { return "Connecting…" }
+        if model.isConnected { return "Connected" }
+        if model.connectionStatus == "Backend ready · API key unavailable" { return "API key unavailable" }
+        if model.connectionStatus == "Caelvyr needs attention" { return "Needs attention" }
+        return model.connectionStatus
     }
 
     private var conversation: some View {

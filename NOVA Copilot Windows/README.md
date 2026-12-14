@@ -11,7 +11,7 @@
 
 ## Download
 
-The Caelvyr 1.8.0 source rebrand is prepared. The latest published Windows download is still the [NOVA Copilot 1.7.0 build](https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.7.0/NOVA-Copilot-Windows-1.7.0.exe). It runs without Python or ZIP extraction.
+Download the [Caelvyr for Windows 1.8.0 executable](https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.8.0/Caelvyr-Windows-1.8.0.exe). It runs without Python or ZIP extraction.
 
 Windows SmartScreen may warn because this free build is unsigned. Choose **More info → Run anyway** only if you downloaded the EXE from the official Caelvyr repository release.
 

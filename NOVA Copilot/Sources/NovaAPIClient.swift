@@ -39,9 +39,11 @@ private final class NovaNetworkMetricsDelegate: NSObject, URLSessionTaskDelegate
 final class NovaAPIClient {
     static let shared = NovaAPIClient()
 
+    // Prefer the original NOVA V8 API address. Keep the Caelvyr gateway as a
+    // fallback so existing chats continue to work if the original host is down.
     private let gatewayURLs = [
-        URL(string: "https://nova-copilot-gateway.vercel.app/api/chat")!,
-        URL(string: "https://nova-v8.vercel.app/api/chat")!
+        URL(string: "https://nova-v8.vercel.app/api/chat")!,
+        URL(string: "https://nova-copilot-gateway.vercel.app/api/chat")!
     ]
 
     private init() {}
@@ -63,14 +65,17 @@ final class NovaAPIClient {
                 return try JSONDecoder().decode(NovaHealthResponse.self, from: data)
             } catch {
                 if Task.isCancelled { throw CancellationError() }
-                guard Self.isHostResolutionFailure(error) else { throw error }
-                if index == gatewayURLs.count - 1 { throw NovaAPIError.connectionUnavailable }
+                guard Self.shouldTryNextGateway(after: error) else { throw error }
+                if index == gatewayURLs.count - 1 {
+                    if Self.isConnectivityFailure(error) { throw NovaAPIError.connectionUnavailable }
+                    throw error
+                }
             }
         }
         throw NovaAPIError.connectionUnavailable
     }
 
-    /// Streams the raw text response through the authenticated Caelvyr gateway.
+    /// Streams through the authenticated original NOVA V8 API, with the Caelvyr gateway as backup.
     /// The model credential remains on the server.
     func stream(messages: [NovaAPIMessage], onText: @escaping @MainActor (String) -> Void) async throws {
         let accessToken = try await NovaAccountStore.shared.accessTokenForRequest()
@@ -84,8 +89,11 @@ final class NovaAPIClient {
                 return
             } catch {
                 if Task.isCancelled { throw CancellationError() }
-                guard !emittedText, Self.isHostResolutionFailure(error) else { throw error }
-                if index == gatewayURLs.count - 1 { throw NovaAPIError.connectionUnavailable }
+                guard !emittedText, Self.shouldTryNextGateway(after: error) else { throw error }
+                if index == gatewayURLs.count - 1 {
+                    if Self.isConnectivityFailure(error) { throw NovaAPIError.connectionUnavailable }
+                    throw error
+                }
             }
         }
         throw NovaAPIError.connectionUnavailable
@@ -140,10 +148,27 @@ final class NovaAPIClient {
         }
     }
 
-    private static func isHostResolutionFailure(_ error: Error) -> Bool {
+    private static func shouldTryNextGateway(after error: Error) -> Bool {
+        if let apiError = error as? NovaAPIError {
+            if case let .httpStatus(status, _) = apiError {
+                return status == 404 || (500...599).contains(status)
+            }
+        }
+        return isConnectivityFailure(error)
+    }
+
+    private static func isConnectivityFailure(_ error: Error) -> Bool {
         let urlError = error as NSError
         return urlError.domain == NSURLErrorDomain
-            && [NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed].contains(urlError.code)
+            && [
+                NSURLErrorCannotFindHost,
+                NSURLErrorDNSLookupFailed,
+                NSURLErrorCannotConnectToHost,
+                NSURLErrorNetworkConnectionLost,
+                NSURLErrorTimedOut,
+                NSURLErrorNotConnectedToInternet,
+                NSURLErrorSecureConnectionFailed,
+            ].contains(urlError.code)
     }
 
     private static func completeUTF8PrefixLength(in data: Data) -> Int {
