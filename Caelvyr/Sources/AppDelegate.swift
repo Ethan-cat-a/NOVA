@@ -320,6 +320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
         positionDrawer(on: primaryScreen() ?? screenUnderPointer(), open: false)
         if !isEdgeLauncherHidden { panel.orderFrontRegardless() }
+        NSApp.servicesProvider = self
     }
 
     @objc private func restoreDrawer(_ notification: Notification?) {
@@ -336,6 +337,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
             Task { await NovaAccountStore.shared.handleGoogleOAuthCallback(url) }
+        }
+    }
+
+    @objc func askAboutSelection(
+        _ pasteboard: NSPasteboard,
+        userData: String?,
+        error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
+        guard let selectedText = pasteboard.string(forType: .string)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+              !selectedText.isEmpty else {
+            error.pointee = "Caelvyr couldn’t read the selected text." as NSString
+            return
+        }
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.panelState.receiveSelectedText(selectedText)
+            self.showPanel()
         }
     }
 

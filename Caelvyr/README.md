@@ -2,10 +2,10 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.5.1-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.5.1 renames the macOS app, Xcode project, scheme and source folder to Caelvyr. It keeps the 5-hour and weekly usage limits, shown as separate percentage meters, plus the animated purple owner meter.</p>
-  <p><a href="RELEASE_NOTES_v2.5.1.md">Read the Caelvyr 2.5.1 source notes</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.1/Caelvyr-2.5.1.dmg"><strong>↓ Download Caelvyr for Mac · 2.5.1 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.6.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 2.6.0 adds a reviewed study flow for highlighted text from compatible Mac apps.</p>
+  <p><a href="RELEASE_NOTES_v2.6.0.md">Read the Caelvyr 2.6.0 release notes</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.6.0/Caelvyr-2.6.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.6.0 DMG</strong></a></p>
 </div>
 
 ---
@@ -18,12 +18,13 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 | **Stay in your flow** | **Choose how to think** | **Keep control** |
 | --- | --- | --- |
-| Avatar eyes in the menu bar and a single drawer window with a built-in grip that stays visible at the right edge. | Caelvyr Rapid, Caelvyr Precision and Caelvyr Agent for coding, Word documents and tools. | Review text extracted from screenshots, images, PDFs, code projects or a selected Chrome page before sending it to Caelvyr. |
+| Avatar eyes in the menu bar and a single drawer window with a built-in grip that stays visible at the right edge. | Caelvyr Rapid, Caelvyr Precision and Caelvyr Agent for coding, Word documents and tools. | Review text extracted from screenshots, images, PDFs, code projects, selected text or a Chrome page before sending it to Caelvyr. |
 
 - Streaming responses stay in view while you’re at the bottom; use **Latest** to return after scrolling up.
 - Auto-scroll updates are coalesced during streaming, and the tucked drawer remembers its vertical placement for each display.
 - Retry a failed reply without losing the next message draft you’re writing.
 - Copy confirmations are brief, so they don’t crowd the panel.
+- Highlight text in a compatible app and choose **Services → Ask Caelvyr About Selection** to prepare a study prompt. Review the excerpt before adding it to your message; the system never sends it automatically.
 - Recent conversations to pick up where you left off.
 - Search local conversation titles and messages, rename useful chats, and delete old ones.
 - Completed answers format headings, lists, quotes and code blocks; hover over a code block to copy it.
@@ -52,7 +53,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 ## Install
 
-1. [Download Caelvyr for Mac 2.5.1](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.5.1/Caelvyr-2.5.1.dmg).
+1. [Download Caelvyr for Mac 2.6.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.6.0/Caelvyr-2.6.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 

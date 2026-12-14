@@ -10,6 +10,7 @@ struct ContextAttachment: Identifiable {
         case image
         case pdf
         case screenshot
+        case selection
         case word
         case textDocument
 
@@ -18,6 +19,7 @@ struct ContextAttachment: Identifiable {
             case .image: return "Image"
             case .pdf: return "PDF"
             case .screenshot: return "Screenshot"
+            case .selection: return "Selected text"
             case .word: return "Word document"
             case .textDocument: return "Text document"
             }
@@ -28,6 +30,7 @@ struct ContextAttachment: Identifiable {
             case .image: return "photo"
             case .pdf: return "doc.richtext"
             case .screenshot: return "viewfinder"
+            case .selection: return "text.quote"
             case .word: return "doc.text"
             case .textDocument: return "doc.plaintext"
             }

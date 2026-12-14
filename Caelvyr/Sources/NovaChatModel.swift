@@ -370,6 +370,8 @@ final class NovaChatModel: ObservableObject {
             detail = "Word document · text extracted on this Mac"
         case .textDocument:
             detail = "Text document · text extracted on this Mac"
+        case .selection:
+            detail = "Selected text · added by the user"
         case .image:
             detail = "Image · text recognized on this Mac"
         case .screenshot:

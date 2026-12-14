@@ -1,3 +1,10 @@
+# Caelvyr for macOS Version 2.6.0 (2026-12-15)
+
+- Adds **Ask Caelvyr About Selection** to macOS Services for highlighted text in compatible apps.
+- Opens Caelvyr with a study prompt and a text preview; the selection is sent only after you add it to the message and submit.
+- Limits selected text to 15,000 characters and needs no Accessibility or screen-recording permission.
+- Bumps the Mac marketing version to 2.6.0 and build number to 58.
+
 # Caelvyr for macOS Version 2.5.1 (2026-12-14)
 
 - Renames the macOS Xcode project, shared scheme, app bundle, source folder and app icon asset to Caelvyr.

@@ -2,10 +2,16 @@ import Combine
 import Foundation
 import ServiceManagement
 
+struct SelectedTextRequest: Identifiable {
+    let id = UUID()
+    let text: String
+}
+
 @MainActor
 final class PanelState: ObservableObject {
     @Published private(set) var launchAtLogin: Bool
     @Published private(set) var launchLoginError: String?
+    @Published private(set) var pendingSelectedText: SelectedTextRequest?
 
     init() {
         if #available(macOS 13.0, *) {
@@ -16,6 +22,16 @@ final class PanelState: ObservableObject {
     }
 
     func clearLaunchLoginError() { launchLoginError = nil }
+
+    func receiveSelectedText(_ text: String) {
+        pendingSelectedText = SelectedTextRequest(text: text)
+    }
+
+    func takeSelectedTextRequest(id: UUID) -> SelectedTextRequest? {
+        guard let request = pendingSelectedText, request.id == id else { return nil }
+        pendingSelectedText = nil
+        return request
+    }
 
     func setLaunchAtLogin(_ enabled: Bool) {
         guard #available(macOS 13.0, *) else {

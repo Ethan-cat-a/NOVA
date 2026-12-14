@@ -148,6 +148,7 @@ struct AssistantView: View {
         .onAppear {
             inputFocused = true
             if let error = model.lastError { showNotice("Caelvyr", message: error) }
+            consumePendingSelectedTextRequest()
             if accountStore.hasSession {
                 Task {
                     await accountStore.refreshOwnerStatus()
@@ -163,6 +164,10 @@ struct AssistantView: View {
                 showsAccountSheet = true
                 model.showsAccountSheet = false
             }
+        }
+        .onChange(of: panelState.pendingSelectedText?.id) { id in
+            guard id != nil else { return }
+            consumePendingSelectedTextRequest()
         }
         .onChange(of: model.currentThread.messages.count) { count in
             if count > 0 { viewState.dismissFirstRunTip() }
@@ -1118,6 +1123,32 @@ struct AssistantView: View {
         }
     }
 
+    private func handleSelectedTextRequest(_ request: SelectedTextRequest) {
+        let cleanedText = request.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanedText.isEmpty else { return }
+
+        let excerpt = String(cleanedText.prefix(ContextTextExtractor.maximumCharacters))
+        let attachment = ContextAttachment(
+            name: "Selected text",
+            kind: .selection,
+            extractedText: excerpt,
+            previewData: nil,
+            originalCharacterCount: cleanedText.count
+        )
+
+        if model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            model.input = "Explain this selected text in plain language, define key terms, and give one short example."
+        }
+        viewState.contextReview = attachment
+        inputFocused = true
+    }
+
+    private func consumePendingSelectedTextRequest() {
+        guard let id = panelState.pendingSelectedText?.id,
+              let request = panelState.takeSelectedTextRequest(id: id) else { return }
+        handleSelectedTextRequest(request)
+    }
+
     private func handleContextDrop(_ providers: [NSItemProvider]) -> Bool {
         let fileProviders = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }
         guard !fileProviders.isEmpty else {
@@ -2058,7 +2089,7 @@ private struct ContextReviewPopover: View {
                 }
             }
 
-            Text("Caelvyr reads text on this Mac. The original file or capture stays here; only the text below is sent when you submit your question.")
+            Text("Review the text below. Caelvyr won’t send it until you add it to your message and submit your question.")
                 .font(.system(size: 10.5))
                 .foregroundStyle(muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -2087,7 +2118,7 @@ private struct ContextReviewPopover: View {
                 Button("Cancel", action: onCancel)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Use extracted text", action: onUse)
+                Button("Add to message", action: onUse)
                     .buttonStyle(.borderedProminent)
                     .tint(accent)
                     .keyboardShortcut(.defaultAction)
