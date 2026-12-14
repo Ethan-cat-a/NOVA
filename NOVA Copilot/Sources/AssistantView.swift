@@ -43,6 +43,8 @@ struct AssistantView: View {
     @ObservedObject var model: NovaChatModel
     @ObservedObject var panelState: PanelState
     let onHide: () -> Void
+    let onTogglePresentation: () -> Void
+    let isWindowPresentation: Bool
     let onQuit: () -> Void
     let onCheckForUpdates: () -> Void
     let onShowPreferences: () -> Void
@@ -116,7 +118,11 @@ struct AssistantView: View {
             conversation
             composer
         }
-        .frame(minWidth: 370, minHeight: 500)
+        .frame(
+            minWidth: isWindowPresentation ? 680 : 370,
+            minHeight: isWindowPresentation ? 560 : 500
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
         .onExitCommand(perform: onHide)
         .onDisappear { streamingAutoScroll.cancel() }
@@ -215,7 +221,7 @@ struct AssistantView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             NovaAvatarView(size: 40, isActive: model.isSending)
 
             VStack(alignment: .leading, spacing: 3) {
@@ -332,6 +338,17 @@ struct AssistantView: View {
             .accessibilityLabel(accountStore.hasSession ? "Caelvyr account" : "Sign in to Caelvyr")
             .help(accountStore.email ?? "Sign in or create a Caelvyr account")
 
+            Button(action: onTogglePresentation) {
+                Image(systemName: isWindowPresentation ? "sidebar.left" : "macwindow")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(muted)
+                    .frame(width: 29, height: 29)
+                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isWindowPresentation ? "Switch to side drawer" : "Open resizable window")
+            .help(isWindowPresentation ? "Switch to the side drawer" : "Open Caelvyr in a resizable, full-screen window")
+
             Menu {
                 Button { model.newChat() } label: { Label("New chat", systemImage: "plus.message") }
                 Divider()
@@ -348,6 +365,12 @@ struct AssistantView: View {
                 Divider()
                 Toggle("Launch at Login", isOn: Binding(get: { panelState.launchAtLogin }, set: { panelState.setLaunchAtLogin($0) }))
                 Button { onShowPreferences() } label: { Label("Preferences…", systemImage: "slider.horizontal.3") }
+                Button(action: onTogglePresentation) {
+                    Label(
+                        isWindowPresentation ? "Switch to Side Drawer" : "Open Full Window",
+                        systemImage: isWindowPresentation ? "sidebar.left" : "macwindow"
+                    )
+                }
                 Button(action: onCheckForUpdates) {
                     Label(updateStatus.isChecking ? "Checking for Updates…" : "Check for Updates Now", systemImage: "arrow.down.circle")
                 }

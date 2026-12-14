@@ -189,6 +189,11 @@ final class NovaAccountStore: ObservableObject {
         }
     }
 
+    func optionalAccessTokenForRequest() async -> String? {
+        guard session != nil else { return nil }
+        return try? await accessTokenForRequest()
+    }
+
     private func signInAnonymously() async throws -> String {
         let result = try await request(path: "/auth/v1/signup", body: ["data": [String: String]()])
         let tokenResponse = try JSONDecoder().decode(TokenResponse.self, from: result.data)

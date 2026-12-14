@@ -1,3 +1,10 @@
+# Caelvyr for macOS Version 2.2.2 (2026-12-14)
+
+- Connects chat directly to the NOVA V8 API without requiring a Supabase guest session; account sign-in remains optional and separate.
+- Adds a resizable, full-screen-capable Caelvyr window with a one-click switch back to the side drawer.
+- Adds window and drawer choices to the app's Window menu.
+- Bumps the Mac marketing version to 2.2.2 and build number to 53.
+
 # Caelvyr for macOS Version 2.2.1 (2026-12-14)
 
 - Restores the original NOVA V8 API as the primary chat route, with the Caelvyr gateway as a fallback for connectivity, missing-route and server failures before any reply appears.

@@ -278,6 +278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var eventHandlerReference: EventHandlerRef?
     private var isPanelAnimating = false
     private var preferencesWindow: NSWindow?
+    private var standardWindow: NSWindow?
     private let edgeHandleViewState = EdgeHandleViewState()
     private var edgeHandleScreen: NSScreen?
     private var drawerDragStartOrigin = NSPoint.zero
@@ -322,7 +323,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     @objc private func restoreDrawer(_ notification: Notification?) {
-        guard !isEdgeLauncherHidden,
+        guard standardWindow?.isVisible != true,
+              !isEdgeLauncherHidden,
               !edgeHandleViewState.isDragging,
               let screen = screenContainingPanel() ?? primaryScreen() else { return }
         positionDrawer(on: screen, open: edgeHandleViewState.isDrawerOpen)
@@ -344,6 +346,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     func togglePanel() {
         guard !isPanelAnimating else { return }
+        if standardWindow?.isVisible == true {
+            showPanel()
+            return
+        }
         if isEdgeLauncherHidden {
             showPanel()
             return
@@ -353,7 +359,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     private func showPanel() {
         setEdgeLauncherHidden(false)
-        setDrawerOpen(true, animated: true)
+        hideWindowPresentation { [weak self] in
+            self?.setDrawerOpen(true, animated: true)
+        }
     }
 
     private func hidePanel() {
@@ -424,6 +432,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         mainMenu.addItem(editMenuItem)
 
         let windowMenu = NSMenu(title: "Window")
+        let showWindowItem = NSMenuItem(
+            title: "Open Caelvyr Window",
+            action: #selector(showWindowFromMenu),
+            keyEquivalent: ""
+        )
+        showWindowItem.target = self
+        windowMenu.addItem(showWindowItem)
         let showItem = NSMenuItem(title: "Open Caelvyr Drawer", action: #selector(showPanelFromMenu), keyEquivalent: "")
         showItem.target = self
         windowMenu.addItem(showItem)
@@ -450,6 +465,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     @objc private func showPanelFromMenu() { showPanel() }
+    @objc private func showWindowFromMenu() { showWindowPresentation() }
+
+    private func showWindowPresentation() {
+        guard !isPanelAnimating else { return }
+        if standardWindow == nil {
+            createStandardWindow()
+        }
+        edgeHandleViewState.isDrawerOpen = false
+        panel.orderOut(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        standardWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    private func hideWindowPresentation(completion: (() -> Void)? = nil) {
+        guard let window = standardWindow else {
+            completion?()
+            return
+        }
+        if window.styleMask.contains(.fullScreen) {
+            window.toggleFullScreen(nil)
+            Task { @MainActor [weak self, weak window] in
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                guard let self, let window else { return }
+                window.orderOut(nil)
+                completion?()
+            }
+        } else {
+            window.orderOut(nil)
+            completion?()
+        }
+    }
 
     @objc private func showEdgeLauncherFromMenu() {
         guard let screen = primaryScreen() ?? screenUnderPointer() else { return }
@@ -723,15 +769,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
         panel.standardWindowButton(.zoomButton)?.isHidden = true
         panel.onEscape = { [weak self] in self?.hidePanel() }
-        let assistant = AssistantView(
-            model: chatModel,
-            panelState: panelState,
-            onHide: { [weak self] in self?.hidePanel() },
-            onQuit: { NSApp.terminate(nil) },
-            onCheckForUpdates: { [weak self] in self?.checkForUpdates() },
-            onShowPreferences: { [weak self] in self?.showPreferencesWindow() },
-            updateStatus: updateStatus
-        )
+        let assistant = makeAssistantView(isWindowPresentation: false)
         panel.contentView = NSHostingView(rootView: DrawerPanelContent(
             state: edgeHandleViewState,
             assistant: assistant,
@@ -740,6 +778,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             onDragEnded: { [weak self] in self?.finishDrawerDrag() }
         ))
         panel.setFrameOrigin(NSPoint(x: 0, y: 0))
+    }
+
+    private func createStandardWindow() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1_040, height: 760),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Caelvyr"
+        window.titleVisibility = .visible
+        window.isReleasedWhenClosed = false
+        window.backgroundColor = .windowBackgroundColor
+        window.contentMinSize = NSSize(width: 700, height: 600)
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.setFrameAutosaveName("CaelvyrMainWindow")
+        window.contentView = NSHostingView(rootView: makeAssistantView(isWindowPresentation: true))
+        window.center()
+        standardWindow = window
+    }
+
+    private func makeAssistantView(isWindowPresentation: Bool) -> AssistantView {
+        AssistantView(
+            model: chatModel,
+            panelState: panelState,
+            onHide: { [weak self] in
+                guard let self else { return }
+                if isWindowPresentation {
+                    self.hideWindowPresentation()
+                } else {
+                    self.hidePanel()
+                }
+            },
+            onTogglePresentation: { [weak self] in
+                guard let self else { return }
+                if isWindowPresentation {
+                    self.showPanel()
+                } else {
+                    self.showWindowPresentation()
+                }
+            },
+            isWindowPresentation: isWindowPresentation,
+            onQuit: { NSApp.terminate(nil) },
+            onCheckForUpdates: { [weak self] in self?.checkForUpdates() },
+            onShowPreferences: { [weak self] in self?.showPreferencesWindow() },
+            updateStatus: updateStatus
+        )
     }
 
     private func positionDrawer(on screen: NSScreen?, open: Bool) {

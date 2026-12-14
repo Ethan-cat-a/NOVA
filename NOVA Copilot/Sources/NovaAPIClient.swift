@@ -39,77 +39,49 @@ private final class NovaNetworkMetricsDelegate: NSObject, URLSessionTaskDelegate
 final class NovaAPIClient {
     static let shared = NovaAPIClient()
 
-    // Prefer the original NOVA V8 API address. Keep the Caelvyr gateway as a
-    // fallback so existing chats continue to work if the original host is down.
-    private let gatewayURLs = [
-        URL(string: "https://nova-v8.vercel.app/api/chat")!,
-        URL(string: "https://nova-copilot-gateway.vercel.app/api/chat")!
-    ]
+    private let apiURL = URL(string: "https://nova-v8.vercel.app/api/chat")!
 
     private init() {}
 
     func healthCheck() async throws -> NovaHealthResponse {
-        for (index, url) in gatewayURLs.enumerated() {
-            var request = URLRequest(url: url)
-            request.httpMethod = "GET"
-            request.cachePolicy = .reloadIgnoringLocalCacheData
-            request.timeoutInterval = 12
-            do {
-                let (data, response) = try await NovaNetworkSession.shared.data(for: request)
-                guard let http = response as? HTTPURLResponse else {
-                    throw NovaAPIError.invalidResponse
-                }
-                guard (200..<300).contains(http.statusCode) else {
-                    throw NovaAPIError.httpStatus(http.statusCode, String(data: data, encoding: .utf8) ?? "")
-                }
-                return try JSONDecoder().decode(NovaHealthResponse.self, from: data)
-            } catch {
-                if Task.isCancelled { throw CancellationError() }
-                guard Self.shouldTryNextGateway(after: error) else { throw error }
-                if index == gatewayURLs.count - 1 {
-                    if Self.isConnectivityFailure(error) { throw NovaAPIError.connectionUnavailable }
-                    throw error
-                }
+        var request = URLRequest(url: apiURL)
+        request.httpMethod = "GET"
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = 12
+        do {
+            let (data, response) = try await NovaNetworkSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse else {
+                throw NovaAPIError.invalidResponse
             }
+            guard (200..<300).contains(http.statusCode) else {
+                throw NovaAPIError.httpStatus(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+            }
+            return try JSONDecoder().decode(NovaHealthResponse.self, from: data)
+        } catch {
+            if Task.isCancelled { throw CancellationError() }
+            if Self.isConnectivityFailure(error) { throw NovaAPIError.connectionUnavailable }
+            throw error
         }
-        throw NovaAPIError.connectionUnavailable
     }
 
-    /// Streams through the authenticated original NOVA V8 API, with the Caelvyr gateway as backup.
-    /// The model credential remains on the server.
+    /// Streams directly from NOVA V8. Guest/account sign-in is separate from chat access.
     func stream(messages: [NovaAPIMessage], onText: @escaping @MainActor (String) -> Void) async throws {
-        let accessToken = try await NovaAccountStore.shared.accessTokenForRequest()
-        for (index, url) in gatewayURLs.enumerated() {
-            var emittedText = false
-            do {
-                try await streamGatewayAttempt(messages: messages, accessToken: accessToken, url: url) { piece in
-                    emittedText = true
-                    onText(piece)
-                }
-                return
-            } catch {
-                if Task.isCancelled { throw CancellationError() }
-                guard !emittedText, Self.shouldTryNextGateway(after: error) else { throw error }
-                if index == gatewayURLs.count - 1 {
-                    if Self.isConnectivityFailure(error) { throw NovaAPIError.connectionUnavailable }
-                    throw error
-                }
-            }
-        }
-        throw NovaAPIError.connectionUnavailable
+        let accessToken = await NovaAccountStore.shared.optionalAccessTokenForRequest()
+        try await streamV8(messages: messages, accessToken: accessToken, onText: onText)
     }
 
-    private func streamGatewayAttempt(
+    private func streamV8(
         messages: [NovaAPIMessage],
-        accessToken: String,
-        url: URL,
+        accessToken: String?,
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: apiURL)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/plain, */*", forHTTPHeaderField: "Accept")
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        if let accessToken {
+            request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+        }
         request.timeoutInterval = 180
         request.httpBody = try JSONEncoder().encode(NovaChatRequest(messages: messages))
 
@@ -123,7 +95,7 @@ final class NovaAPIClient {
                 errorData.append(byte)
                 if errorData.count >= 8192 { break }
             }
-            let rawDetail = String(data: errorData, encoding: .utf8) ?? "The Caelvyr backend returned an error."
+            let rawDetail = String(data: errorData, encoding: .utf8) ?? "The NOVA V8 API returned an error."
             let detail = (try? JSONDecoder().decode(GatewayErrorResponse.self, from: errorData).error) ?? rawDetail
             throw NovaAPIError.httpStatus(http.statusCode, detail)
         }
@@ -146,15 +118,6 @@ final class NovaAPIClient {
         if !buffer.isEmpty {
             onText(String(decoding: buffer, as: UTF8.self))
         }
-    }
-
-    private static func shouldTryNextGateway(after error: Error) -> Bool {
-        if let apiError = error as? NovaAPIError {
-            if case let .httpStatus(status, _) = apiError {
-                return status == 404 || (500...599).contains(status)
-            }
-        }
-        return isConnectivityFailure(error)
     }
 
     private static func isConnectivityFailure(_ error: Error) -> Bool {

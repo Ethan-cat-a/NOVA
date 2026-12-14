@@ -2,17 +2,17 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.2.1-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.2.1 restores the original API route and gives the Mac panel a cleaner, single-name header and model-style selector.</p>
-  <p><a href="RELEASE_NOTES_v2.2.1.md">Read the Caelvyr 2.2.1 notes</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.1/Caelvyr-2.2.1.dmg"><strong>↓ Download Caelvyr for Mac · 2.2.1 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.2.2-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 2.2.2 connects directly to NOVA V8 without guest sign-in and adds a resizable, full-screen window that switches back to the side drawer in one click.</p>
+  <p><a href="RELEASE_NOTES_v2.2.2.md">Read the Caelvyr 2.2.2 notes</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.2/Caelvyr-2.2.2.dmg"><strong>↓ Download Caelvyr for Mac · 2.2.2 DMG</strong></a></p>
 </div>
 
 ---
 
 ## Built for your Mac
 
-A native Swift / AppKit assistant that brings Caelvyr AI into a lightweight floating panel. Open it from the menu bar or with **⌘ + ⇧ + Space** without losing your place.
+A native Swift / AppKit assistant with a draggable side drawer and a resizable window that supports macOS full screen. Switch layouts from the header or Window menu. Open Caelvyr from the menu bar or with **⌘ + ⇧ + Space**.
 
 ## Features
 
@@ -51,7 +51,7 @@ A native Swift / AppKit assistant that brings Caelvyr AI into a lightweight floa
 
 ## Install
 
-1. [Download Caelvyr for Mac 2.2.1](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.1/Caelvyr-2.2.1.dmg).
+1. [Download Caelvyr for Mac 2.2.2](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.2/Caelvyr-2.2.2.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 
@@ -80,7 +80,7 @@ Google sign-in uses Supabase Auth and a system browser. The first project setup 
 
 To create the ad-hoc signed release package, run `scripts/package-macos-release.sh <output-directory>`. It deliberately leaves the app outside Hardened Runtime library validation because this distribution has no Developer ID Team ID; Sparkle's nested helpers keep their own signatures.
 
-Primary API: `https://nova-v8.vercel.app/api/chat` · fallback: `https://nova-copilot-gateway.vercel.app/api/chat`
+Primary API: `https://nova-v8.vercel.app/api/chat` · chat does not require a Supabase guest session.
 
 ---
 
