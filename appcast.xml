@@ -7,25 +7,30 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.2.0</title>
-      <pubDate>Mon, 14 Dec 2026 04:40:40 GMT</pubDate>
-      <sparkle:version>51</sparkle:version>
-      <sparkle:shortVersionString>2.2.0</sparkle:shortVersionString>
+      <title>Version 2.2.1</title>
+      <pubDate>Mon, 14 Dec 2026 05:45:32 GMT</pubDate>
+      <sparkle:version>52</sparkle:version>
+      <sparkle:shortVersionString>2.2.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.2.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.2.1.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-NOVA Copilot is now Caelvyr. The app name, menu bar, drawer, account screens and assistant identity use the new brand. The existing blue star mark remains as the app symbol.
+• Uses the original NOVA V8 API endpoint first, with the Caelvyr gateway retained as a backup.
+• Tries the backup before showing a reply when the first route cannot connect, returns a missing-route response, or returns a server error. It does not retry account, request or rate-limit errors, and never repeats a reply after text has appeared.
+• Makes a failed request visibly red in the header. Click the status to read the API's detailed error.
 
-• Keeps the existing bundle ID, signed Sparkle feed key, account callback, saved conversations and preferences so installed NOVA users can update in place.
-• Uses a new `Caelvyr.app` in the fresh-install DMG and keeps Sparkle's update archive compatible with the existing app path.
-• Keeps the existing chat gateway and account service addresses; only the product identity changes.
-• Sets the Caelvyr app display name for fresh DMG installs.
-• Bumps the Mac marketing version to 2.2.0 and build number to 51.
+• Removes the extra AI and Core labels so the app title is simply Caelvyr on one line.
+• Replaces the segmented mode strip with a compact dropdown: Caelvyr Rapid, Caelvyr Precision and Caelvyr Agent.
+• Keeps the existing mode identifiers sent to the API, so saved chats and gateway model routing remain compatible.
+
+• macOS marketing version: 2.2.1
+• Build number: 52
+• Universal app for Apple silicon and Intel Macs running macOS 13 or later.
+• The app is ad-hoc signed and not notarized; macOS may ask you to approve it the first time you open it.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.0/Caelvyr-2.2.0.zip" length="5584677" type="application/octet-stream" sparkle:edSignature="Lwt0g2PEfsMcB8Dc+sCrYD0xd/jHydg5BbYe/RZamrRXMxFtzTcLy4MV1zpVJW44HhwLJ25oPF5/i8gzzGprCw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.1/Caelvyr-2.2.1.zip" length="5593095" type="application/octet-stream" sparkle:edSignature="/KzZOv57LDbJrIrUKupE3ltZMVeJMcZo023x+IaiZxB43deNVr2NeH2xuSk58DtSQLeIdBAK0ecRSZuP/5bWAw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: MDmPxVQGIlr+zGboRNecAfPoDYNL8acyrCwTf3crWKCl/kqtwQ4Z/3pP/LsMrIbgipwsGWvIr4sx1Ri502iDAA==
-length: 2085
+edSignature: r8wxfuuZQLwWz1xlMJLNb+PXCkerb/WeVmd0v/oMrntTGMomuJwGuNmPqQL9bHHBsX+8UTD+wvaDEGMqyaFPBw==
+length: 2408
 -->
