@@ -121,6 +121,9 @@ class WindowsAppTests(unittest.TestCase):
             events=queue.Queue(),
             auth_session={"access_token": "test-access-token", "expires_at": time.time() + 3600},
             _get_access_token=lambda: "test-access-token",
+            _estimated_tokens=lambda _messages: 3,
+            _supabase_rpc=lambda _function, _payload, _token: {"allowed": True},
+            _settle_usage=lambda *_args, **_kwargs: None,
         )
         with patch.object(nova.urllib.request, "urlopen", return_value=response):
             nova.NovaCopilotApp._stream_reply(
@@ -129,6 +132,8 @@ class WindowsAppTests(unittest.TestCase):
                 "response-id",
                 [{"role": "user", "content": "hi"}],
                 control,
+                "openai/gpt-4o-mini",
+                64,
             )
 
         events = []
