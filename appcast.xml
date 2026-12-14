@@ -7,30 +7,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.2.1</title>
-      <pubDate>Mon, 14 Dec 2026 05:45:32 GMT</pubDate>
-      <sparkle:version>52</sparkle:version>
-      <sparkle:shortVersionString>2.2.1</sparkle:shortVersionString>
+      <title>Version 2.2.2</title>
+      <pubDate>Mon, 14 Dec 2026 06:13:54 GMT</pubDate>
+      <sparkle:version>53</sparkle:version>
+      <sparkle:shortVersionString>2.2.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.2.1.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.2.2.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Uses the original NOVA V8 API endpoint first, with the Caelvyr gateway retained as a backup.
-• Tries the backup before showing a reply when the first route cannot connect, returns a missing-route response, or returns a server error. It does not retry account, request or rate-limit errors, and never repeats a reply after text has appeared.
-• Makes a failed request visibly red in the header. Click the status to read the API's detailed error.
-
-• Removes the extra AI and Core labels so the app title is simply Caelvyr on one line.
-• Replaces the segmented mode strip with a compact dropdown: Caelvyr Rapid, Caelvyr Precision and Caelvyr Agent.
-• Keeps the existing mode identifiers sent to the API, so saved chats and gateway model routing remain compatible.
-
-• macOS marketing version: 2.2.1
-• Build number: 52
-• Universal app for Apple silicon and Intel Macs running macOS 13 or later.
+• Sends chat directly to the original NOVA V8 API. Chat no longer depends on Supabase guest sign-in; account login remains optional for account features.
+• Adds a standard resizable Caelvyr window with macOS full-screen support.
+• Adds a one-click header button to switch between the full window and the draggable side drawer, plus matching Window-menu actions.
+• Keeps the existing V8 message payload and mode prompts.
+• Bumps the Mac marketing version to 2.2.2 and build number to 53.
+• Universal build for Apple silicon and Intel Macs running macOS 13 or later.
 • The app is ad-hoc signed and not notarized; macOS may ask you to approve it the first time you open it.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.1/Caelvyr-2.2.1.zip" length="5593095" type="application/octet-stream" sparkle:edSignature="/KzZOv57LDbJrIrUKupE3ltZMVeJMcZo023x+IaiZxB43deNVr2NeH2xuSk58DtSQLeIdBAK0ecRSZuP/5bWAw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.2.2/Caelvyr-2.2.2.zip" length="5601299" type="application/octet-stream" sparkle:edSignature="Avb2S0IQjyhy4pEbwPTV4HFw8Khh5xu6MUXwVhBUHagwkQcvUtwtW0w0/p2E5HW50wY043J4X11Z8AzDUjVgBw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: r8wxfuuZQLwWz1xlMJLNb+PXCkerb/WeVmd0v/oMrntTGMomuJwGuNmPqQL9bHHBsX+8UTD+wvaDEGMqyaFPBw==
-length: 2408
+edSignature: P82GFKJFt4mVNkRB5Yfz0oPPjhN+ojxLxJOqZWwtMKmcU2aNjHdNf8tDRSlKRyqooe7VR8ofgN2qKfQvxxlMAg==
+length: 2076
 -->
