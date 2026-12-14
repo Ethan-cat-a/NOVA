@@ -31,7 +31,7 @@ const MAX_AGENT_TOOL_CALLS = 4;
 const MAX_AGENT_TOOL_CALLS_PER_TURN = 12;
 
 // Module-scoped so warm Vercel instances reuse HTTPS sockets and cached TLS
-// sessions for Supabase and the NOVA V8 upstream across requests.
+// sessions for Supabase and the Caelvyr upstream across requests.
 const httpsAgent = new https.Agent({
   keepAlive: true,
   keepAliveMsecs: 1_000,
@@ -47,7 +47,7 @@ function requestHTTPS(url, options = {}) {
   let target;
   try {
     target = new URL(url);
-    if (target.protocol !== "https:") throw new Error("NOVA backend URLs must use HTTPS.");
+    if (target.protocol !== "https:") throw new Error("Caelvyr backend URLs must use HTTPS.");
   } catch (error) {
     return Promise.reject(error);
   }
@@ -317,7 +317,7 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText) 
       Accept: "text/event-stream",
       Authorization: `Bearer ${OPENROUTER_API_KEY}`,
       "HTTP-Referer": "https://github.com/Ethan-cat-a/NOVA",
-      "X-Title": "NOVA Copilot",
+      "X-Title": "Caelvyr",
     },
     body: JSON.stringify(payload),
     signal,
@@ -362,7 +362,7 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
     for (const call of completion.toolCalls) {
       let result;
       if (toolsExecuted >= MAX_AGENT_TOOL_CALLS) {
-        result = "NOVA’s safe tool-use limit for this request was reached. Finish using the results already provided.";
+        result = "Caelvyr’s safe tool-use limit for this request was reached. Finish using the results already provided.";
       } else {
         toolsExecuted += 1;
         let args;
@@ -393,7 +393,7 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !OPENROUTER_API_KEY) {
-    return sendJSON(res, 503, { error: "NOVA Copilot is not configured yet." });
+    return sendJSON(res, 503, { error: "Caelvyr is not configured yet." });
   }
 
   if (req.method === "GET") {
@@ -463,7 +463,7 @@ module.exports = async function handler(req, res) {
       ...connectionReuse.get(quotaResponse),
     };
     if (quotaResponse.statusCode < 200 || quotaResponse.statusCode >= 300) {
-      console.error("NOVA Copilot quota check failed", quotaResponse.statusCode);
+      console.error("Caelvyr quota check failed", quotaResponse.statusCode);
       return sendJSON(res, 503, { error: "Usage limits could not be checked. Please try again shortly." });
     }
     const quota = JSON.parse(quotaBody);
@@ -549,7 +549,7 @@ module.exports = async function handler(req, res) {
           Accept: "text/plain, */*",
           Authorization: `Bearer ${OPENROUTER_API_KEY}`,
           "HTTP-Referer": "https://github.com/Ethan-cat-a/NOVA",
-          "X-Title": "NOVA Copilot",
+          "X-Title": "Caelvyr",
         },
         body: JSON.stringify(openRouterPayload),
         signal: controller.signal,
@@ -595,11 +595,11 @@ module.exports = async function handler(req, res) {
         const upstreamDetail = Number.isInteger(error.status) && typeof error.message === "string"
           ? ` ${error.message.slice(0, 300)}`
           : " Please retry.";
-        res.write(`\n\nNOVA couldn’t finish this reply.${upstreamDetail}`);
+        res.write(`\n\nCaelvyr couldn’t finish this reply.${upstreamDetail}`);
         return res.end();
       }
       return;
     }
-    return sendJSON(res, error.status || 502, { error: error.message || "NOVA V8 could not complete the request." });
+    return sendJSON(res, error.status || 502, { error: error.message || "Caelvyr could not complete the request." });
   }
 };

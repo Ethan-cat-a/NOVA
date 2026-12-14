@@ -1,4 +1,4 @@
-# NOVA Copilot account limits and owner access
+# Caelvyr account limits and owner access
 
 The migrations create private owner and usage tables, guest authorization, and one-time owner-code redemption. The code table stores only a SHA-256 hash; the plaintext code is provisioned privately and must never be committed to the public repository.
 

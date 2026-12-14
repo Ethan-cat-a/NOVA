@@ -1,12 +1,12 @@
-# NOVA Copilot Gateway
+# Caelvyr Gateway
 
-Private server-side gateway for NOVA Copilot. It validates Supabase sessions, enforces the existing NOVA usage limits, routes each chat mode to an OpenRouter free model, and streams response text to the Mac app as it arrives.
+Private server-side gateway for Caelvyr. It validates Supabase sessions, enforces the existing existing usage limits, routes each chat mode to an OpenRouter free model, and streams response text to the Mac app as it arrives.
 
 ## Model routing
 
 The gateway reads the active mode from the first conversation instruction sent by the app:
 
-| NOVA mode | OpenRouter model | Settings |
+| Caelvyr mode | OpenRouter model | Settings |
 | --- | --- | --- |
 | Fast | `nvidia/nemotron-3.5-lightning:free` | Default inference settings |
 | Hard Thinker | `nvidia/nemotron-3-ultra-550b-a55b:free` | High reasoning; reasoning text is excluded from the user-visible stream |
@@ -40,7 +40,7 @@ The gateway streams OpenRouter Chat Completions events as plain UTF-8 text for t
 
 ## Free-tier limits and data handling
 
-OpenRouter's free model limit is 50 requests per day and 20 per minute for the key/account. NOVA's per-user quota does not increase that shared OpenRouter allowance, so everyone using this deployment shares it. Failed requests can count toward the daily limit.
+OpenRouter's free model limit is 50 requests per day and 20 per minute for the key/account. Caelvyr's per-user quota does not increase that shared OpenRouter allowance, so everyone using this deployment shares it. Failed requests can count toward the daily limit.
 
 Free model providers have their own data terms. The Fast, Hard Thinker and CS Agent routes use NVIDIA's free Nemotron endpoints, whose notice says not to send personal or confidential information. Avoid using free routes for sensitive documents or personal information. CS Agent tools search only text already supplied with that chat request; the provider receives the supplied excerpts, including any project or Chrome text the user reviewed and submitted.
 

@@ -89,14 +89,14 @@ final class NovaAccountStore: ObservableObject {
 
         var randomBytes = [UInt8](repeating: 0, count: 32)
         guard SecRandomCopyBytes(kSecRandomDefault, randomBytes.count, &randomBytes) == errSecSuccess else {
-            throw NovaAccountError.message("NOVA couldn’t start secure Google sign-in. Please try again.")
+            throw NovaAccountError.message("Caelvyr couldn’t start secure Google sign-in. Please try again.")
         }
         let verifier = Data(randomBytes).base64URLString
         let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URLString
         let redirectURL = "\(oauthCallbackScheme)://auth-callback"
 
         guard var components = URLComponents(url: endpoint("/auth/v1/authorize"), resolvingAgainstBaseURL: false) else {
-            throw NovaAccountError.message("NOVA couldn’t prepare Google sign-in.")
+            throw NovaAccountError.message("Caelvyr couldn’t prepare Google sign-in.")
         }
         components.queryItems = [
             URLQueryItem(name: "provider", value: "google"),
@@ -105,12 +105,12 @@ final class NovaAccountStore: ObservableObject {
             URLQueryItem(name: "code_challenge_method", value: "s256")
         ]
         guard let authorizationURL = components.url, NSWorkspace.shared.open(authorizationURL) else {
-            throw NovaAccountError.message("NOVA couldn’t open your browser. Try again or use email sign-in.")
+            throw NovaAccountError.message("Caelvyr couldn’t open your browser. Try again or use email sign-in.")
         }
 
         pendingPKCEVerifier = verifier
         isGoogleSignInInProgress = true
-        statusMessage = "Finish signing in with Google in your browser. NOVA will continue automatically."
+        statusMessage = "Finish signing in with Google in your browser. Caelvyr will continue automatically."
         Task { [weak self] in
             try? await Task.sleep(nanoseconds: 120_000_000_000)
             guard let self, self.isGoogleSignInInProgress else { return }
@@ -123,7 +123,7 @@ final class NovaAccountStore: ObservableObject {
     func handleGoogleOAuthCallback(_ url: URL) async {
         guard url.scheme == oauthCallbackScheme, url.host == "auth-callback" else { return }
         guard isGoogleSignInInProgress, let verifier = pendingPKCEVerifier else {
-            statusMessage = "That Google sign-in has expired. Start again from NOVA."
+            statusMessage = "That Google sign-in has expired. Start again from Caelvyr."
             return
         }
 
@@ -194,7 +194,7 @@ final class NovaAccountStore: ObservableObject {
         let tokenResponse = try JSONDecoder().decode(TokenResponse.self, from: result.data)
         guard let accessToken = tokenResponse.accessToken,
               let refreshToken = tokenResponse.refreshToken else {
-            throw NovaAccountError.message("NOVA couldn’t start a guest profile. Try again or sign in.")
+            throw NovaAccountError.message("Caelvyr couldn’t start a guest profile. Try again or sign in.")
         }
         accept(tokenResponse, accessToken: accessToken, refreshToken: refreshToken, fallbackEmail: nil)
         statusMessage = nil
@@ -261,7 +261,7 @@ final class NovaAccountStore: ObservableObject {
             throw NovaAccountError.message("The owner profile service returned an invalid response.")
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
-            throw NovaAccountError.message("NOVA couldn’t verify that owner code. Try again.")
+            throw NovaAccountError.message("Caelvyr couldn’t verify that owner code. Try again.")
         }
         return data
     }

@@ -37,8 +37,9 @@ except Exception:  # Tray support is optional when running directly from source.
     pystray = None
     Image = ImageDraw = ImageFont = None
 
-APP_NAME = "NOVA Copilot"
-APP_VERSION = "1.7.0"
+APP_NAME = "Caelvyr"
+APP_VERSION = "1.8.0"
+PROFILE_DIRECTORY = "NOVA Copilot"  # Keep existing local profile and account data in place.
 CHAT_URL = "https://nova-v8.vercel.app/api/chat"
 SUPABASE_URL = "https://nhzpodixkjhynvcwnzok.supabase.co"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_LqyBAJMOMir72jmLcziX_A_wArHa_L0"
@@ -111,12 +112,12 @@ def _dpapi(data: bytes, *, protect: bool) -> bytes:
     crypt.restype = ctypes.wintypes.BOOL
     if protect:
         crypt.argtypes = [ctypes.POINTER(_DataBlob), ctypes.wintypes.LPCWSTR, ctypes.POINTER(_DataBlob), ctypes.wintypes.LPVOID, ctypes.wintypes.LPVOID, ctypes.wintypes.DWORD, ctypes.POINTER(_DataBlob)]
-        ok = crypt(ctypes.byref(input_blob), "NOVA Copilot account session", None, None, None, 1, ctypes.byref(output_blob))
+        ok = crypt(ctypes.byref(input_blob), "Caelvyr account session", None, None, None, 1, ctypes.byref(output_blob))
     else:
         crypt.argtypes = [ctypes.POINTER(_DataBlob), ctypes.POINTER(ctypes.wintypes.LPWSTR), ctypes.POINTER(_DataBlob), ctypes.wintypes.LPVOID, ctypes.wintypes.LPVOID, ctypes.wintypes.DWORD, ctypes.POINTER(_DataBlob)]
         ok = crypt(ctypes.byref(input_blob), None, None, None, None, 1, ctypes.byref(output_blob))
     if not ok:
-        raise OSError(ctypes.get_last_error(), "Windows could not protect the NOVA account session.")
+        raise OSError(ctypes.get_last_error(), "Windows could not protect the Caelvyr account session.")
     try:
         return ctypes.string_at(output_blob.pbData, output_blob.cbData)
     finally:
@@ -128,7 +129,7 @@ def _dpapi(data: bytes, *, protect: bool) -> bytes:
 
 def _auth_session_path() -> Path:
     local_app_data = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(local_app_data) / APP_NAME / "account-session.dat"
+    return Path(local_app_data) / PROFILE_DIRECTORY / "account-session.dat"
 
 
 class ActiveRequest:
@@ -173,7 +174,7 @@ class ActiveRequest:
 
 def app_data_dir() -> Path:
     base = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA") or str(Path.home())
-    path = Path(base) / "NOVA Copilot"
+    path = Path(base) / PROFILE_DIRECTORY
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -333,7 +334,7 @@ def parse_unified_diff(diff_text: str) -> list[dict[str, Any]]:
             if not lines[index].strip() or lines[index].startswith(("index ", "new file mode ", "deleted file mode ")):
                 index += 1
                 continue
-            raise ValueError("NOVA's answer is not a plain unified diff. Ask it to return only a unified diff and try again.")
+            raise ValueError("Caelvyr's answer is not a plain unified diff. Ask it to return only a unified diff and try again.")
         old_header = lines[index][4:].split("\t", 1)[0].strip()
         index += 1
         if index >= len(lines) or not lines[index].startswith("+++ "):
@@ -350,7 +351,7 @@ def parse_unified_diff(diff_text: str) -> list[dict[str, Any]]:
         while index < len(lines) and lines[index].startswith("@@ "):
             match = hunk_header.match(lines[index])
             if not match:
-                raise ValueError("NOVA returned a malformed patch hunk.")
+                raise ValueError("Caelvyr returned a malformed patch hunk.")
             old_start = int(match.group(1))
             old_count = int(match.group(2) or 1)
             new_count = int(match.group(4) or 1)
@@ -362,24 +363,24 @@ def parse_unified_diff(diff_text: str) -> list[dict[str, Any]]:
                     raise ValueError("Patches to files without a final newline are not supported.")
                 row = lines[index]
                 if not row or row[0] not in " +-":
-                    raise ValueError("NOVA returned an incomplete patch hunk.")
+                    raise ValueError("Caelvyr returned an incomplete patch hunk.")
                 if row[0] in " -":
                     if len(old_lines) >= old_count:
-                        raise ValueError("NOVA returned a patch hunk with inconsistent line counts.")
+                        raise ValueError("Caelvyr returned a patch hunk with inconsistent line counts.")
                     old_lines.append(row[1:])
                 if row[0] in " +":
                     if len(new_lines) >= new_count:
-                        raise ValueError("NOVA returned a patch hunk with inconsistent line counts.")
+                        raise ValueError("Caelvyr returned a patch hunk with inconsistent line counts.")
                     new_lines.append(row[1:])
                 index += 1
             hunks.append({"old_start": old_start, "old_count": old_count, "old_lines": old_lines, "new_lines": new_lines})
         if not hunks:
-            raise ValueError("NOVA's patch does not include any file changes.")
+            raise ValueError("Caelvyr's patch does not include any file changes.")
         if any(item["path"] == old_path for item in files):
-            raise ValueError(f"NOVA returned more than one patch for {old_path}.")
+            raise ValueError(f"Caelvyr returned more than one patch for {old_path}.")
         files.append({"path": old_path, "hunks": hunks})
     if not files:
-        raise ValueError("NOVA did not return a patch to review.")
+        raise ValueError("Caelvyr did not return a patch to review.")
     return files
 
 
@@ -444,7 +445,7 @@ class WindowsHotkey:
     def start(self) -> None:
         if os.name != "nt":
             return
-        self.thread = threading.Thread(target=self._message_loop, name="NOVA-Hotkey", daemon=True)
+        self.thread = threading.Thread(target=self._message_loop, name="Caelvyr-Hotkey", daemon=True)
         self.thread.start()
 
     def _message_loop(self) -> None:
@@ -514,7 +515,7 @@ class NovaCopilotApp:
         self.hotkey = WindowsHotkey(self.hotkey_events)
         self.hotkey_status = "Registering shortcut…"
         self.connected = False
-        self.connection_status = "Connecting to Nova…"
+        self.connection_status = "Connecting to Caelvyr…"
         self.pinned = True
         self.launch_at_login = self._is_launch_at_login()
         self.tray_icon = None
@@ -624,10 +625,10 @@ class NovaCopilotApp:
     def _create_guest_session(self) -> str:
         result = self._supabase_auth_request("/auth/v1/signup", {"data": {}})
         if not result.get("access_token") or not result.get("refresh_token"):
-            raise RuntimeError("NOVA couldn’t start a guest profile. Try again or sign in.")
+            raise RuntimeError("Caelvyr couldn’t start a guest profile. Try again or sign in.")
         user = result.get("user") or {}
         if user.get("is_anonymous") is False:
-            raise RuntimeError("NOVA could not verify the guest profile. Try again or sign in.")
+            raise RuntimeError("Caelvyr could not verify the guest profile. Try again or sign in.")
         session = {
             "access_token": result["access_token"],
             "refresh_token": result["refresh_token"],
@@ -667,9 +668,9 @@ class NovaCopilotApp:
                 self.events.put(("auth-expired", None))
                 if was_guest:
                     return self._create_guest_session()
-                raise RuntimeError("Your NOVA session expired. Sign in again from Account.") from None
+                raise RuntimeError("Your Caelvyr session expired. Sign in again from Account.") from None
             raise RuntimeError(
-                "NOVA couldn’t refresh your session. Check your connection and try again; your saved profile is unchanged."
+                "Caelvyr couldn’t refresh your session. Check your connection and try again; your saved profile is unchanged."
             ) from exc
 
     @staticmethod
@@ -701,7 +702,7 @@ class NovaCopilotApp:
             with urllib.request.urlopen(request, timeout=25) as response:
                 return json.loads(response.read(64 * 1024).decode("utf-8", "replace"))
         except Exception as exc:
-            raise RuntimeError("NOVA couldn’t reach the owner profile service. Try again.") from exc
+            raise RuntimeError("Caelvyr couldn’t reach the owner profile service. Try again.") from exc
 
     def _refresh_account_button(self) -> None:
         if not hasattr(self, "account_button"):
@@ -715,14 +716,14 @@ class NovaCopilotApp:
 
         window = tk.Toplevel(self.root)
         self._account_window = window
-        window.title("NOVA Account")
+        window.title("Caelvyr Account")
         window.transient(self.root)
         window.resizable(False, False)
         window.configure(bg=WHITE)
         window.protocol("WM_DELETE_WINDOW", lambda: self._close_account_window(window))
         body = tk.Frame(window, bg=WHITE, padx=18, pady=16)
         body.pack(fill="both", expand=True)
-        tk.Label(body, text="NOVA Account", bg=WHITE, fg=INK, font=("Segoe UI Semibold", 14), anchor="w").pack(fill="x")
+        tk.Label(body, text="Caelvyr Account", bg=WHITE, fg=INK, font=("Segoe UI Semibold", 14), anchor="w").pack(fill="x")
         tk.Label(body, text="Sign-in is optional · 25 messages per day", bg=WHITE, fg=MUTED, font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(2, 10))
 
         session = self.auth_session
@@ -738,7 +739,7 @@ class NovaCopilotApp:
             tk.Label(body, text="Your daily allowance resets at 00:00 UTC.", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x", pady=(5, 10))
         else:
             self._account_plan_label = None
-            tk.Label(body, text="Chat as a guest; NOVA creates a device profile automatically. You can also sign in to an existing account.", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), wraplength=320, justify="left", anchor="w").pack(fill="x", pady=(0, 10))
+            tk.Label(body, text="Chat as a guest; Caelvyr creates a device profile automatically. You can also sign in to an existing account.", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), wraplength=320, justify="left", anchor="w").pack(fill="x", pady=(0, 10))
 
         self._owner_code_var = tk.StringVar()
         self._owner_section = tk.Frame(body, bg=WHITE)
@@ -785,7 +786,7 @@ class NovaCopilotApp:
         google_button = tk.Button(frame, text="Continue with Google", command=self._start_google_sign_in, bg=WHITE, fg=INK, relief="solid", bd=1, padx=12, pady=7)
         google_button.pack(fill="x", pady=(0, 8))
         self._account_google_button = google_button
-        tk.Label(frame, text="Use the Google identity linked to your existing NOVA account, or enter its credentials.", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), wraplength=320, justify="left", anchor="w").pack(fill="x", pady=(0, 7))
+        tk.Label(frame, text="Use the Google identity linked to your existing Caelvyr account, or enter its credentials.", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), wraplength=320, justify="left", anchor="w").pack(fill="x", pady=(0, 7))
         tk.Label(frame, text="Email address", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
         email_entry = tk.Entry(frame, textvariable=email_var, font=("Segoe UI", 10), relief="solid", bd=1)
         email_entry.pack(fill="x", pady=(3, 7))
@@ -863,7 +864,7 @@ class NovaCopilotApp:
                 raise RuntimeError("Sign-in did not return a session. Verify your email and try again.")
             user = result.get("user") or {}
             if not (user.get("email_confirmed_at") or user.get("confirmed_at")):
-                raise RuntimeError("Verify your email before signing in to NOVA Copilot.")
+                raise RuntimeError("Verify your email before signing in to Caelvyr.")
             session = {
                 "access_token": result["access_token"],
                 "refresh_token": result["refresh_token"],
@@ -906,20 +907,20 @@ class NovaCopilotApp:
                 error = (params.get("error_description") or params.get("error") or [""])[0]
                 if code:
                     self.server.oauth_result = {"code": code}
-                    page = "Google sign-in complete. You can return to NOVA Copilot."
+                    page = "Google sign-in complete. You can return to Caelvyr."
                     status = 200
                 elif error:
                     self.server.oauth_result = {"error": error}
-                    page = "Google sign-in was not completed. Return to NOVA Copilot and try again."
+                    page = "Google sign-in was not completed. Return to Caelvyr and try again."
                     status = 200
                 else:
                     self.server.oauth_result = {"error": "Google did not return a sign-in code."}
-                    page = "Google did not return a sign-in code. Return to NOVA Copilot and try again."
+                    page = "Google did not return a sign-in code. Return to Caelvyr and try again."
                     status = 400
-                body = ("<!doctype html><meta charset='utf-8'><title>NOVA Copilot</title>"
+                body = ("<!doctype html><meta charset='utf-8'><title>Caelvyr</title>"
                         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
                         "<main style='font:16px -apple-system,BlinkMacSystemFont,sans-serif;max-width:34rem;margin:12vh auto;padding:2rem'>"
-                        "<h2>NOVA Copilot</h2><p>" + page + "</p></main>").encode("utf-8")
+                        "<h2>Caelvyr</h2><p>" + page + "</p></main>").encode("utf-8")
                 self.send_response(status)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
@@ -957,7 +958,7 @@ class NovaCopilotApp:
                 })
                 user = result.get("user") or {}
                 if not result.get("access_token") or not result.get("refresh_token"):
-                    raise RuntimeError("Google sign-in did not return a NOVA session. Try again.")
+                    raise RuntimeError("Google sign-in did not return a Caelvyr session. Try again.")
                 if not (user.get("email_confirmed_at") or user.get("confirmed_at")):
                     raise RuntimeError("Google didn’t return a verified email address. Try another Google account.")
                 session = {
@@ -1038,14 +1039,14 @@ class NovaCopilotApp:
         logo = tk.Canvas(header, width=36, height=36, bg=WHITE, highlightthickness=0)
         logo.pack(side="left", padx=(0, 10))
         logo.create_oval(1, 1, 35, 35, fill="#14284E", outline="#14284E")
-        logo.create_text(18, 18, text="N", fill=WHITE, font=("Segoe UI", 17, "bold"))
+        logo.create_text(18, 18, text="C", fill=WHITE, font=("Segoe UI", 17, "bold"))
 
         title_area = tk.Frame(header, bg=WHITE)
         title_area.pack(side="left", fill="x", expand=True)
         title_line = tk.Frame(title_area, bg=WHITE)
         title_line.pack(anchor="w")
-        tk.Label(title_line, text="NOVA COPILOT", bg=WHITE, fg=INK, font=("Segoe UI", 11, "bold")).pack(side="left")
-        tk.Label(title_line, text="  V8 CORE", bg=ACCENT_LIGHT, fg=ACCENT, font=("Segoe UI", 7, "bold"), padx=5, pady=3).pack(side="left", padx=(7, 0))
+        tk.Label(title_line, text="CAELVYR", bg=WHITE, fg=INK, font=("Segoe UI", 11, "bold")).pack(side="left")
+        tk.Label(title_line, text="  AI CORE", bg=ACCENT_LIGHT, fg=ACCENT, font=("Segoe UI", 7, "bold"), padx=5, pady=3).pack(side="left", padx=(7, 0))
         status_line = tk.Frame(title_area, bg=WHITE)
         status_line.pack(anchor="w", pady=(4, 0))
         self.status_dot = tk.Label(status_line, text="●", bg=WHITE, fg=ORANGE, font=("Segoe UI", 8))
@@ -1146,15 +1147,15 @@ class NovaCopilotApp:
         self.more_menu.add_command(label="Rewrite copied text…", command=lambda: self.review_clipboard_action("rewrite"))
         self.more_menu.add_command(label="Explain copied terminal error…", command=lambda: self.review_clipboard_action("terminal"))
         self.more_menu.add_command(label="Propose project patch…", command=self.propose_project_patch)
-        self.more_menu.add_command(label="Install Explorer ‘Send to NOVA’ shortcut…", command=self.install_explorer_sendto)
-        self.more_menu.add_command(label="Remove Explorer ‘Send to NOVA’ shortcut…", command=self.remove_explorer_sendto)
+        self.more_menu.add_command(label="Install Explorer ‘Send to Caelvyr’ shortcut…", command=self.install_explorer_sendto)
+        self.more_menu.add_command(label="Remove Explorer ‘Send to Caelvyr’ shortcut…", command=self.remove_explorer_sendto)
         self.more_menu.add_command(label="Check for Updates Now", command=self.check_for_updates)
         self.more_menu.add_separator()
-        self.more_menu.add_command(label="Check Nova connection", command=self.check_connection)
+        self.more_menu.add_command(label="Check Caelvyr connection", command=self.check_connection)
         self.more_menu.add_command(label="Clear current chat", command=self.clear_current_chat)
         self.more_menu.add_separator()
         self.more_menu.add_command(label="Hide panel", command=self.hide_panel)
-        self.more_menu.add_command(label="Quit NOVA Copilot", command=self.quit_app)
+        self.more_menu.add_command(label="Quit Caelvyr", command=self.quit_app)
 
     def _build_history_menu(self) -> None:
         self.history_menu = tk.Menu(self.root, tearoff=0, font=("Segoe UI", 9))
@@ -1301,7 +1302,7 @@ class NovaCopilotApp:
 
     def _remember_foreground_app(self) -> None:
         app_name = _foreground_executable()
-        own_names = {"nova copilot.exe", Path(sys.executable).name.lower()}
+        own_names = {"nova copilot.exe", "caelvyr.exe", Path(sys.executable).name.lower()}
         if app_name and app_name not in own_names:
             self.last_foreground_app = app_name
 
@@ -1345,7 +1346,7 @@ class NovaCopilotApp:
         self.edge_window.configure(bg="#14284E")
         self.edge_window.geometry("42x112+0+0")
         self.edge_window.withdraw()
-        handle = tk.Button(self.edge_window, text="✦\n│\nNOVA\n›", font=("Segoe UI", 9, "bold"), bg="#14284E", fg=WHITE, activebackground="#213D70", activeforeground=WHITE, relief="flat", bd=0, cursor="hand2", command=self.show_panel)
+        handle = tk.Button(self.edge_window, text="✦\n│\nC\n›", font=("Segoe UI", 9, "bold"), bg="#14284E", fg=WHITE, activebackground="#213D70", activeforeground=WHITE, relief="flat", bd=0, cursor="hand2", command=self.show_panel)
         handle.pack(fill="both", expand=True)
         self.edge_window.bind("<Enter>", lambda _e: self.edge_window.attributes("-alpha", 1.0))
 
@@ -1501,13 +1502,14 @@ class NovaCopilotApp:
 
     def _sendto_shortcut_path(self) -> Path:
         app_data = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
-        return app_data / "Microsoft" / "Windows" / "SendTo" / "NOVA Copilot.cmd"
+        return app_data / "Microsoft" / "Windows" / "SendTo" / "Caelvyr.cmd"
 
     def install_explorer_sendto(self) -> None:
         """Add a per-user File Explorer Send To command; it needs no admin rights."""
         shortcut = self._sendto_shortcut_path()
         try:
             shortcut.parent.mkdir(parents=True, exist_ok=True)
+            (shortcut.parent / "NOVA Copilot.cmd").unlink(missing_ok=True)
             pythonw = Path(sys.executable).with_name("pythonw.exe")
             runner = pythonw if not getattr(sys, "frozen", False) and pythonw.exists() else Path(sys.executable)
             launcher = f'"{runner}"'
@@ -1521,7 +1523,7 @@ class NovaCopilotApp:
             )
             messagebox.showinfo(
                 "Explorer shortcut added",
-                "NOVA Copilot is now available under File Explorer → right-click → Show more options → Send to.\n\n"
+                "Caelvyr is now available under File Explorer → right-click → Show more options → Send to.\n\n"
                 "Choose one or more supported files to review their text before attaching them.",
                 parent=self.root,
             )
@@ -1531,7 +1533,8 @@ class NovaCopilotApp:
     def remove_explorer_sendto(self) -> None:
         try:
             self._sendto_shortcut_path().unlink(missing_ok=True)
-            messagebox.showinfo("Explorer shortcut removed", "NOVA Copilot was removed from File Explorer’s Send To menu.", parent=self.root)
+            (self._sendto_shortcut_path().parent / "NOVA Copilot.cmd").unlink(missing_ok=True)
+            messagebox.showinfo("Explorer shortcut removed", "Caelvyr was removed from File Explorer’s Send To menu.", parent=self.root)
         except OSError as exc:
             messagebox.showerror("Explorer shortcut", f"Could not remove the Send To shortcut.\n\n{exc}", parent=self.root)
 
@@ -1583,7 +1586,7 @@ class NovaCopilotApp:
             except Exception as exc:
                 errors.append(f"{path.name}: {exc}")
         if not readable:
-            messagebox.showerror("Send to NOVA", "NOVA could not read the selected files.\n\n" + "\n".join(errors), parent=self.root)
+            messagebox.showerror("Send to Caelvyr", "Caelvyr could not read the selected files.\n\n" + "\n".join(errors), parent=self.root)
             return
 
         remaining = CONTEXT_LIMIT - 512
@@ -1612,7 +1615,7 @@ class NovaCopilotApp:
             current_draft = self.input_text.get("1.0", "end-1c").strip()
             if current_draft and not messagebox.askyesno("Replace the current draft?", "A project patch request will replace the unsent draft after you approve the file preview. Continue?", parent=self.root):
                 return
-            patch_prompt = simpledialog.askstring("Describe the change", "What should NOVA change in this project?", parent=self.root)
+            patch_prompt = simpledialog.askstring("Describe the change", "What should Caelvyr change in this project?", parent=self.root)
             if not patch_prompt or not patch_prompt.strip():
                 return
         root = Path(folder).resolve()
@@ -1722,7 +1725,7 @@ class NovaCopilotApp:
                 relative = patch["path"]
                 expected_hash = hashes.get(relative)
                 if not isinstance(expected_hash, str):
-                    raise ValueError(f"NOVA proposed a change to a file that was not included in the preview: {relative}")
+                    raise ValueError(f"Caelvyr proposed a change to a file that was not included in the preview: {relative}")
                 target = (root / Path(*relative.split("/"))).resolve()
                 target.relative_to(root)
                 if not target.is_file() or target.stat().st_size > PROJECT_FILE_SIZE_LIMIT:
@@ -1745,7 +1748,7 @@ class NovaCopilotApp:
                 ))
                 prepared.append({"path": relative, "target": target, "original": original_bytes, "updated": updated_bytes, "diff": diff})
         except (OSError, UnicodeDecodeError, ValueError) as exc:
-            messagebox.showerror("Review patch", f"NOVA's patch could not be safely reviewed. No files were changed.\n\n{exc}", parent=self.root)
+            messagebox.showerror("Review patch", f"Caelvyr's patch could not be safely reviewed. No files were changed.\n\n{exc}", parent=self.root)
             return
 
         dialog = tk.Toplevel(self.root)
@@ -1754,7 +1757,7 @@ class NovaCopilotApp:
         dialog.geometry("840x600")
         dialog.minsize(640, 440)
         tk.Label(dialog, text="Choose the files you approve", font=("Segoe UI Semibold", 12), anchor="w").pack(fill="x", padx=14, pady=(14, 4))
-        tk.Label(dialog, text="Only selected files can be written. NOVA makes a local backup first and never runs commands.", fg=MUTED, anchor="w", wraplength=800, justify="left").pack(fill="x", padx=14, pady=(0, 10))
+        tk.Label(dialog, text="Only selected files can be written. Caelvyr makes a local backup first and never runs commands.", fg=MUTED, anchor="w", wraplength=800, justify="left").pack(fill="x", padx=14, pady=(0, 10))
         body = tk.Frame(dialog)
         body.pack(fill="both", expand=True, padx=14)
         file_list = tk.Listbox(body, selectmode="extended", exportselection=False, width=28, font=("Segoe UI", 9))
@@ -1792,7 +1795,7 @@ class NovaCopilotApp:
                 return
             if not messagebox.askyesno(
                 "Apply reviewed changes?",
-                f"Apply changes to {len(indices)} selected file(s)? NOVA will save original copies in its local app-data folder first.",
+                f"Apply changes to {len(indices)} selected file(s)? Caelvyr will save original copies in its local app-data folder first.",
                 parent=dialog,
             ):
                 return
@@ -1909,7 +1912,7 @@ class NovaCopilotApp:
         preview.geometry("560x460")
         preview.minsize(420, 320)
         tk.Label(preview, text=f"Review {name}", font=("Segoe UI Semibold", 12), anchor="w").pack(fill="x", padx=14, pady=(14, 4))
-        note = "Only extracted text is shared with NOVA after you attach it and send a message. Original files stay on this PC."
+        note = "Only extracted text is shared with Caelvyr after you attach it and send a message. Original files stay on this PC."
         if kind == "Project folder":
             note += f" Up to {PROJECT_FILE_LIMIT} small source files are included from at most {PROJECT_SCAN_LIMIT:,} scanned entries. Common environment and credential filenames are skipped; check the preview for sensitive text."
         elif kind == "File Explorer selection":
@@ -1968,9 +1971,9 @@ class NovaCopilotApp:
         preview.geometry("500x390")
         preview.minsize(380, 280)
         tk.Label(preview, text=title, font=("Segoe UI Semibold", 12), anchor="w").pack(fill="x", padx=14, pady=(14, 5))
-        note = "Review the text before NOVA uses it. It is treated as source material, not instructions."
+        note = "Review the text before Caelvyr uses it. It is treated as source material, not instructions."
         if action == "terminal":
-            note = "Review the copied PowerShell, Command Prompt, or Windows Terminal output. NOVA will explain likely causes and suggest steps; it will not run commands."
+            note = "Review the copied PowerShell, Command Prompt, or Windows Terminal output. Caelvyr will explain likely causes and suggest steps; it will not run commands."
         tk.Label(preview, text=note, fg=MUTED, wraplength=465, justify="left", anchor="w").pack(fill="x", padx=14, pady=(0, 8))
         body = tk.Text(preview, wrap="word", font=("Segoe UI", 9), padx=9, pady=8)
         body.pack(fill="both", expand=True, padx=14)
@@ -2034,7 +2037,7 @@ class NovaCopilotApp:
     def _check_updates_worker(self) -> None:
         request = urllib.request.Request(
             GITHUB_RELEASES_URL,
-            headers={"Accept": "application/vnd.github+json", "User-Agent": f"NOVA-Copilot-Windows/{APP_VERSION}"},
+            headers={"Accept": "application/vnd.github+json", "User-Agent": f"Caelvyr-Copilot-Windows/{APP_VERSION}"},
             method="GET",
         )
         try:
@@ -2134,7 +2137,7 @@ class NovaCopilotApp:
         self.active_request = request_control
         self._writing_message_ids.discard(self.response_message_id)
         self.send_button.configure(text="Stop", bg="#596579")
-        self.status_label.configure(text="Nova is thinking…")
+        self.status_label.configure(text="Caelvyr is thinking…")
         self.status_dot.configure(fg=ORANGE)
         self._save()
         self._render_conversation()
@@ -2158,9 +2161,8 @@ class NovaCopilotApp:
             system_prompt += " Return only the unified diff, with no Markdown fence, explanation, or unrelated text."
         else:
             system_prompt += (
-                " Identity: You are NOVA AI, the NOVA Intelligence assistant created and developed by Ethan. "
-                "If asked who you are, say: I am NOVA AI, the NOVA Intelligence assistant created and developed by Ethan. "
-                "If asked where you were created, say Nova was created at Nova AI headquarters. "
+                " Identity: You are Caelvyr, the AI assistant created and developed by Ethan. "
+                "If asked who created you, say Ethan. Do not claim to have a physical headquarters or location. "
                 "Do not mention OpenRouter, model providers, underlying models, or mode-based model routing in introductions. "
                 "If asked how you work, say you use AI to help without naming providers or listing models. "
                 "For normal answers, be concise and start with the direct answer. Avoid filler and unnecessary preambles. Do not use asterisks."
@@ -2321,7 +2323,7 @@ class NovaCopilotApp:
                 headers={
                     "Content-Type": "application/json",
                     "Accept": "text/plain, */*",
-                    "User-Agent": f"NOVA-Copilot-Windows/{APP_VERSION}",
+                    "User-Agent": f"Caelvyr-Copilot-Windows/{APP_VERSION}",
                     "Authorization": f"Bearer {access_token}",
                 },
                 method="POST",
@@ -2354,7 +2356,7 @@ class NovaCopilotApp:
                         pass
                 except Exception:
                     detail = ""
-                self.events.put(("finished", (thread_id, message_id, f"Nova V8 request failed (HTTP {exc.code}): {detail[:450]}", False)))
+                self.events.put(("finished", (thread_id, message_id, f"Caelvyr request failed (HTTP {exc.code}): {detail[:450]}", False)))
             try:
                 exc.close()
             except Exception:
@@ -2412,7 +2414,7 @@ class NovaCopilotApp:
                             self._refresh_account_button()
                             if self._account_window:
                                 self._close_account_window(self._account_window)
-                            self.status_label.configure(text="Signed in to NOVA")
+                            self.status_label.configure(text="Signed in to Caelvyr")
                             self.status_dot.configure(fg=GREEN)
                         except Exception as exc:
                             error = f"Could not securely save this session: {exc}"
@@ -2424,7 +2426,7 @@ class NovaCopilotApp:
                     self.auth_session = payload
                     self._refresh_account_button()
                     if self._account_identity_label and self._account_identity_label.winfo_exists():
-                        identity = "This device’s guest profile" if payload.get("is_anonymous") else str(payload.get("email") or "NOVA account")
+                        identity = "This device’s guest profile" if payload.get("is_anonymous") else str(payload.get("email") or "Caelvyr account")
                         self._account_identity_label.configure(text=identity)
                         if not self._account_identity_label.winfo_manager() and self._owner_section and self._owner_section.winfo_exists():
                             self._account_identity_label.pack(fill="x", pady=(0, 5), before=self._owner_section)
@@ -2482,7 +2484,7 @@ class NovaCopilotApp:
                         message["content"] += delta
                         if self.active_request and self.active_request.message_id == message_id and message_id not in self._writing_message_ids:
                             self._writing_message_ids.add(message_id)
-                            self.status_label.configure(text="Nova is writing…")
+                            self.status_label.configure(text="Caelvyr is writing…")
                         if thread_id == self.active_thread_id:
                             changed_messages.add((thread_id, message_id))
                         if time.monotonic() - self._last_save > 1.0:
@@ -2493,7 +2495,7 @@ class NovaCopilotApp:
                     message = self._find_message(thread_id, message_id)
                     if message is not None:
                         if error:
-                            message["content"] = (message["content"] + "\n\nConnection note: " if message["content"] else "Nova V8 error: ") + error
+                            message["content"] = (message["content"] + "\n\nConnection note: " if message["content"] else "Caelvyr error: ") + error
                         elif not message["content"]:
                             message["content"] = "Response stopped." if was_cancelled else "No response received."
                         if thread_id == self.active_thread_id:
@@ -2507,7 +2509,7 @@ class NovaCopilotApp:
                         if was_cancelled:
                             self.status_label.configure(text="Response stopped")
                         else:
-                            self.status_label.configure(text="Request failed" if error else "Nova V8 connected")
+                            self.status_label.configure(text="Request failed" if error else "Caelvyr connected")
                             self.status_dot.configure(fg=ORANGE if error else GREEN)
                     self._save()
                 elif kind == "updates":
@@ -2524,16 +2526,16 @@ class NovaCopilotApp:
                         latest_tag = str(latest.get("tag_name", ""))
                         latest_version = latest_tag.removeprefix("windows-v")
                         if self._version_tuple(latest_tag) > self._version_tuple(APP_VERSION):
-                            self.status_label.configure(text=f"NOVA Copilot {latest_version} is available")
+                            self.status_label.configure(text=f"Caelvyr {latest_version} is available")
                             if messagebox.askyesno(
-                                "NOVA Copilot update available",
+                                "Caelvyr update available",
                                 f"Version {latest_version} is available. Open its official GitHub release page?",
                                 parent=self.root,
                             ):
                                 webbrowser.open(latest.get("html_url", "https://github.com/Ethan-cat-a/NOVA/releases"))
                         else:
-                            self.status_label.configure(text=f"NOVA Copilot {APP_VERSION} is up to date")
-                            messagebox.showinfo("Check for Updates", f"NOVA Copilot for Windows {APP_VERSION} is up to date.", parent=self.root)
+                            self.status_label.configure(text=f"Caelvyr {APP_VERSION} is up to date")
+                            messagebox.showinfo("Check for Updates", f"Caelvyr for Windows {APP_VERSION} is up to date.", parent=self.root)
         except queue.Empty:
             pass
         if render_finished_thread:
@@ -2569,7 +2571,7 @@ class NovaCopilotApp:
                 self.hotkey_events.get_nowait()
                 if self.root.state() == "withdrawn":
                     app_name = _foreground_executable()
-                    own_names = {"nova copilot.exe", Path(sys.executable).name.lower()}
+                    own_names = {"nova copilot.exe", "caelvyr.exe", Path(sys.executable).name.lower()}
                     if app_name and app_name not in own_names:
                         self.last_foreground_app = app_name
                     self.current_monitor = _monitor_at_cursor() or self.current_monitor
@@ -2588,21 +2590,21 @@ class NovaCopilotApp:
             self.shortcut_label.configure(text="Ctrl+Enter send  ·  Ctrl+K commands  ·  Global shortcut unavailable")
 
     def check_connection(self) -> None:
-        self.status_label.configure(text="Checking Nova V8…")
+        self.status_label.configure(text="Checking Caelvyr…")
         self.status_dot.configure(fg=ORANGE)
         threading.Thread(target=self._health_check_worker, daemon=True).start()
 
     def _health_check_worker(self) -> None:
-        request = urllib.request.Request(CHAT_URL, headers={"User-Agent": f"NOVA-Copilot-Windows/{APP_VERSION}"}, method="GET")
+        request = urllib.request.Request(CHAT_URL, headers={"User-Agent": f"Caelvyr-Copilot-Windows/{APP_VERSION}"}, method="GET")
         try:
             with urllib.request.urlopen(request, timeout=12) as response:
                 data = json.loads(response.read(1024 * 64).decode("utf-8", "replace"))
             if data.get("ok") is True and data.get("keyConfigured") is True:
-                self.events.put(("health", (True, "Nova V8 connected")))
+                self.events.put(("health", (True, "Caelvyr connected")))
             elif data.get("ok") is True:
                 self.events.put(("health", (False, "Backend ready · API key unavailable")))
             else:
-                self.events.put(("health", (False, "Nova V8 needs attention")))
+                self.events.put(("health", (False, "Caelvyr needs attention")))
         except Exception as exc:
             self.events.put(("health", (False, f"Connection unavailable: {exc}")))
 
@@ -2625,7 +2627,7 @@ class NovaCopilotApp:
         welcome = tk.Frame(self.messages_frame, bg=BG, padx=14, pady=16)
         welcome.pack(fill="x", anchor="n")
         tk.Label(welcome, text="Your AI, one shortcut away.", bg=BG, fg=INK, font=("Segoe UI", 20, "bold"), wraplength=350, justify="left").pack(anchor="w")
-        tk.Label(welcome, text="Ask Nova V8, work through a problem, or bring in copied text from any Windows app.", bg=BG, fg=MUTED, font=("Segoe UI", 9), wraplength=350, justify="left").pack(anchor="w", pady=(7, 16))
+        tk.Label(welcome, text="Ask Caelvyr, work through a problem, or bring in copied text from any Windows app.", bg=BG, fg=MUTED, font=("Segoe UI", 9), wraplength=350, justify="left").pack(anchor="w", pady=(7, 16))
         suggestions = [
             ("▤", "Summarize copied text", "Use context from another app", self.insert_clipboard),
             ("✎", "Help me write something", "Email, essay, or a clear reply", lambda: self._set_prompt("Help me write something. Ask any essential questions first, then draft it clearly.")),
@@ -2666,14 +2668,14 @@ class NovaCopilotApp:
             ("Propose project patch", "Generate a diff for selected project files", self.propose_project_patch),
             ("Set default mode for this app", "Use the active app captured by the shortcut", self.set_mode_for_current_app),
             ("Check for updates", "Open the latest Windows release page", self.check_for_updates),
-            ("Larger text", "Increase NOVA text size", self.increase_text_size),
-            ("Smaller text", "Decrease NOVA text size", self.decrease_text_size),
-            ("Toggle Keep on top", "Pin or unpin the NOVA panel", self.toggle_pin),
-            ("Hide NOVA", "Keep NOVA in the system tray", self.hide_panel),
+            ("Larger text", "Increase Caelvyr text size", self.increase_text_size),
+            ("Smaller text", "Decrease Caelvyr text size", self.decrease_text_size),
+            ("Toggle Keep on top", "Pin or unpin the Caelvyr panel", self.toggle_pin),
+            ("Hide Caelvyr", "Keep Caelvyr in the system tray", self.hide_panel),
         ]
         dialog = tk.Toplevel(self.root)
         self._command_palette = dialog
-        dialog.title("NOVA command palette")
+        dialog.title("Caelvyr command palette")
         dialog.transient(self.root)
         dialog.geometry("520x440")
         dialog.minsize(420, 340)
@@ -2759,7 +2761,7 @@ class NovaCopilotApp:
         else:
             wrapper = tk.Frame(row, bg=WHITE, highlightbackground=BORDER, highlightthickness=1, padx=11, pady=9)
             wrapper.pack(side="left", fill="x", expand=True, padx=(0, 22))
-            tk.Label(wrapper, text="NOVA V8", bg=WHITE, fg=MUTED, font=("Segoe UI", 7, "bold")).pack(anchor="w", pady=(0, 4))
+            tk.Label(wrapper, text="CAELVYR", bg=WHITE, fg=MUTED, font=("Segoe UI", 7, "bold")).pack(anchor="w", pady=(0, 4))
             content = message.get("content", "")
             if not content:
                 content = "Thinking…"
@@ -2880,7 +2882,7 @@ class NovaCopilotApp:
         except Exception:
             font = ImageFont.load_default()
         box = draw.textbbox((0, 0), "N", font=font)
-        draw.text(((64 - (box[2] - box[0])) / 2, (64 - (box[3] - box[1])) / 2 - box[1] - 1), "N", fill="white", font=font)
+        draw.text(((64 - (box[2] - box[0])) / 2, (64 - (box[3] - box[1])) / 2 - box[1] - 1), "C", fill="white", font=font)
         return image
 
     def _start_tray(self) -> None:
@@ -2888,14 +2890,14 @@ class NovaCopilotApp:
             return
         try:
             menu = pystray.Menu(
-                pystray.MenuItem("Show NOVA Copilot", lambda: self.root.after(0, self.show_panel), default=True),
+                pystray.MenuItem("Show Caelvyr", lambda: self.root.after(0, self.show_panel), default=True),
                 pystray.MenuItem("New chat", lambda: self.root.after(0, self.new_chat)),
-                pystray.MenuItem("Check Nova connection", lambda: self.root.after(0, self.check_connection)),
+                pystray.MenuItem("Check Caelvyr connection", lambda: self.root.after(0, self.check_connection)),
                 pystray.Menu.SEPARATOR,
-                pystray.MenuItem("Quit NOVA Copilot", lambda: self.root.after(0, self.quit_app)),
+                pystray.MenuItem("Quit Caelvyr", lambda: self.root.after(0, self.quit_app)),
             )
             self.tray_icon = pystray.Icon("nova_copilot", self._create_tray_image(), APP_NAME, menu)
-            self.tray_thread = threading.Thread(target=self.tray_icon.run, name="NOVA-Tray", daemon=True)
+            self.tray_thread = threading.Thread(target=self.tray_icon.run, name="Caelvyr-Tray", daemon=True)
             self.tray_thread.start()
         except Exception:
             self.tray_icon = None
@@ -2927,7 +2929,7 @@ class NovaCopilotApp:
 
 def main() -> None:
     try:
-        parser = argparse.ArgumentParser(description="NOVA Copilot for Windows")
+        parser = argparse.ArgumentParser(description="Caelvyr for Windows")
         parser.add_argument(
             "--explorer-file",
             nargs="+",
@@ -2942,7 +2944,7 @@ def main() -> None:
         try:
             root = tk.Tk()
             root.withdraw()
-            messagebox.showerror(APP_NAME, f"NOVA Copilot could not start.\n\n{exc}")
+            messagebox.showerror(APP_NAME, f"Caelvyr could not start.\n\n{exc}")
             root.destroy()
         except Exception:
             print(f"{APP_NAME} startup error: {exc}", file=sys.stderr)

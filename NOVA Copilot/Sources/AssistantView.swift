@@ -129,10 +129,10 @@ struct AssistantView: View {
         .onDrop(of: [UTType.fileURL.identifier], isTargeted: $viewState.isTargetingContext, perform: handleContextDrop)
         .onAppear {
             inputFocused = true
-            if let error = model.lastError { showNotice("NOVA Copilot", message: error) }
+            if let error = model.lastError { showNotice("Caelvyr", message: error) }
         }
         .onChange(of: model.lastError) { value in
-            if let value, !model.isSending { showNotice("NOVA Copilot", message: value) }
+            if let value, !model.isSending { showNotice("Caelvyr", message: value) }
         }
         .onChange(of: model.showsAccountSheet) { value in
             if value {
@@ -182,7 +182,7 @@ struct AssistantView: View {
                     let count = review.snapshot.wasTruncated
                         ? "first \(included) of \(review.snapshot.originalCharacterCount.formatted()) characters"
                         : "\(included) characters"
-                    showFeedback("\(review.action.title) started · \(count) sent to Nova")
+                    showFeedback("\(review.action.title) started · \(count) sent to Caelvyr")
                     inputFocused = true
                 }
             )
@@ -220,11 +220,11 @@ struct AssistantView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
-                    Text("NOVA")
+                    Text("Caelvyr")
                         .font(.system(size: 13, weight: .bold, design: .rounded))
                         .tracking(0.3)
                         .foregroundStyle(ink)
-                    Text("V8 CORE")
+                    Text("AI CORE")
                         .font(.system(size: 7.5, weight: .bold))
                         .tracking(0.6)
                         .foregroundStyle(accent)
@@ -232,7 +232,7 @@ struct AssistantView: View {
                         .padding(.vertical, 2)
                         .background(accent.opacity(0.08), in: Capsule())
                 }
-                Text("COPILOT")
+                Text("AI")
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .tracking(0.3)
                     .foregroundStyle(ink)
@@ -249,7 +249,7 @@ struct AssistantView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isConnected || model.isSending || model.isCheckingConnection)
-                .help(model.isConnected ? "Nova connection is ready" : "Click to retry the Nova connection")
+                .help(model.isConnected ? "Caelvyr connection is ready" : "Click to retry the Caelvyr connection")
             }
             Spacer(minLength: 2)
             Button(action: onCheckForUpdates) {
@@ -333,8 +333,8 @@ struct AssistantView: View {
                     .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(accountStore.hasSession ? "NOVA account" : "Sign in to NOVA")
-            .help(accountStore.email ?? "Sign in or create a NOVA account")
+            .accessibilityLabel(accountStore.hasSession ? "Caelvyr account" : "Sign in to Caelvyr")
+            .help(accountStore.email ?? "Sign in or create a Caelvyr account")
 
             Menu {
                 Button { model.newChat() } label: { Label("New chat", systemImage: "plus.message") }
@@ -359,11 +359,11 @@ struct AssistantView: View {
                 Divider()
                 Button { runClipboardQuickAction(.summarize) } label: { Label("Summarize copied text", systemImage: "text.alignleft") }
                 Button { runClipboardQuickAction(.rewrite) } label: { Label("Rewrite copied text", systemImage: "pencil.line") }
-                Button { Task { await model.checkConnection() } } label: { Label("Check Nova connection", systemImage: "arrow.clockwise") }
+                Button { Task { await model.checkConnection() } } label: { Label("Check Caelvyr connection", systemImage: "arrow.clockwise") }
                 Button { model.clearCurrentChat() } label: { Label("Clear current chat", systemImage: "trash") }
                 Divider()
                 Button("Hide panel") { onHide() }
-                Button("Quit NOVA Copilot") { onQuit() }
+                Button("Quit Caelvyr") { onQuit() }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 13, weight: .bold))
@@ -409,7 +409,7 @@ struct AssistantView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "terminal")
                         .foregroundStyle(accent)
-                    Text("CS Agent combines coding, Word documents and plugins. Choose a project folder, share a Chrome page, or include Git status when useful. NOVA reviews shared text before sending it.")
+                    Text("CS Agent combines coding, Word documents and plugins. Choose a project folder, share a Chrome page, or include Git status when useful. Caelvyr reviews shared text before sending it.")
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.system(size: 10))
@@ -559,7 +559,7 @@ struct AssistantView: View {
                     .tracking(-0.7)
                     .foregroundStyle(ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Ask Nova V8, work through a problem, or bring in copied text from any Mac app.")
+                Text("Ask Caelvyr, work through a problem, or bring in copied text from any Mac app.")
                     .font(.system(size: 12.5))
                     .lineSpacing(3)
                     .foregroundStyle(muted)
@@ -569,7 +569,7 @@ struct AssistantView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "sparkles")
                         .foregroundStyle(accent)
-                    Text("Quick tip: ⌘⇧Space opens NOVA anywhere. Copied text is previewed before it’s sent.")
+                    Text("Quick tip: ⌘⇧Space opens Caelvyr anywhere. Copied text is previewed before it’s sent.")
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Button { viewState.dismissFirstRunTip() } label: {
@@ -759,7 +759,7 @@ struct AssistantView: View {
         }
         let acceptedURLs = Array(urls.prefix(remainingSlots))
         if acceptedURLs.count < urls.count {
-            showFeedback("NOVA can review up to 5 files for one message. The extra files were skipped.", isError: true)
+            showFeedback("Caelvyr can review up to 5 files for one message. The extra files were skipped.", isError: true)
         }
         viewState.pendingContextURLs.append(contentsOf: acceptedURLs)
         processNextContextFile()
@@ -836,7 +836,7 @@ struct AssistantView: View {
         }
 
         guard !model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            showFeedback("Add a question so NOVA knows what to find in your files or Git repository.", isError: true)
+            showFeedback("Add a question so Caelvyr knows what to find in your files or Git repository.", isError: true)
             return
         }
 
@@ -899,7 +899,7 @@ struct AssistantView: View {
                 let sourcePreview = draft.sourcePreview(including: includedPaths)
                 guard !context.snapshots.isEmpty, !sourcePreview.isEmpty else {
                     projectPatchPresentation = nil
-                    showFeedback("Select at least one source file to send to NOVA.", isError: true)
+                    showFeedback("Select at least one source file to send to Caelvyr.", isError: true)
                     return
                 }
                 model.input = task
@@ -942,7 +942,7 @@ struct AssistantView: View {
     private func searchQuestionInChrome() {
         do {
             try CSAgentComputerTools.searchGoogleInChrome(model.input)
-            showFeedback("Google Search opened in Chrome. Review results, then share the page if you want NOVA to use it.")
+            showFeedback("Google Search opened in Chrome. Review results, then share the page if you want Caelvyr to use it.")
         } catch {
             showFeedback(error.localizedDescription, isError: true)
         }
@@ -1179,9 +1179,9 @@ struct AssistantView: View {
 
                 TextField(
                     viewState.contextAttachments.isEmpty
-                        ? (viewState.makeWordDocument ? "Describe the Word file to create…" : "Message Nova V8…")
+                        ? (viewState.makeWordDocument ? "Describe the Word file to create…" : "Message Caelvyr…")
                         : (viewState.makeWordDocument && viewState.contextAttachments.contains(where: { $0.kind == .word })
-                           ? "How should NOVA fill this document?"
+                           ? "How should Caelvyr fill this document?"
                            : "Ask about these files…"),
                     text: $model.input,
                     axis: .vertical
@@ -1297,7 +1297,7 @@ struct AssistantView: View {
 @MainActor
 private final class AssistantViewState: ObservableObject {
     @Published var showAlert = false
-    @Published var alertTitle = "NOVA Copilot"
+    @Published var alertTitle = "Caelvyr"
     @Published var alertMessage = ""
     @Published var clipboardReview: ClipboardActionReview?
     @Published var rewriteTone: RewriteTone {
@@ -1359,7 +1359,7 @@ private struct DocumentLibraryManagerSheet: View {
                     .keyboardShortcut(.defaultAction)
             }
 
-            Text("Choose folders to make their PDFs, Word documents, text files, RTF and Markdown searchable. NOVA searches them on this Mac only when you enable My Documents for a message.")
+            Text("Choose folders to make their PDFs, Word documents, text files, RTF and Markdown searchable. Caelvyr searches them on this Mac only when you enable My Documents for a message.")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1404,7 +1404,7 @@ private struct DocumentLibraryManagerSheet: View {
             }
             .buttonStyle(.bordered)
 
-            Text("Only up to four relevant excerpts are sent with a message when you turn this on. Otherwise, no text from these folders is sent to NOVA.")
+            Text("Only up to four relevant excerpts are sent with a message when you turn this on. Otherwise, no text from these folders is sent to Caelvyr.")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1424,7 +1424,7 @@ private struct DocumentLibraryManagerSheet: View {
     private func addFolders() {
         let panel = NSOpenPanel()
         panel.title = "Choose Document Folders"
-        panel.message = "NOVA will search supported documents in these folders only when you enable My Documents for a message."
+        panel.message = "Caelvyr will search supported documents in these folders only when you enable My Documents for a message."
         panel.prompt = "Add Folders"
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -1639,7 +1639,7 @@ private struct ContextReviewPopover: View {
                 }
             }
 
-            Text("NOVA reads text on this Mac. The original file or capture stays here; only the text below is sent when you submit your question.")
+            Text("Caelvyr reads text on this Mac. The original file or capture stays here; only the text below is sent when you submit your question.")
                 .font(.system(size: 10.5))
                 .foregroundStyle(muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1733,7 +1733,7 @@ private struct WordDocumentEditor: View {
         let draftText = text
         let panel = NSSavePanel()
         panel.allowedContentTypes = [WordDocument.docxType]
-        panel.nameFieldStringValue = "NOVA Document.docx"
+        panel.nameFieldStringValue = "Caelvyr Document.docx"
         panel.canCreateDirectories = true
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
@@ -1830,7 +1830,7 @@ private struct UpdateReleaseNotesPopover: View {
                 Text("What’s New")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.primary)
-                Text("NOVA Copilot \(version)")
+                Text("Caelvyr \(version)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color.secondary)
             }
@@ -1889,7 +1889,7 @@ private struct ClipboardActionPopover: View {
                 Spacer(minLength: 0)
             }
 
-            Text("Check the preview before NOVA sends it.")
+            Text("Check the preview before Caelvyr sends it.")
                 .font(.system(size: 11))
                 .foregroundStyle(muted)
 
@@ -2052,7 +2052,7 @@ private struct MessageBubble: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 if !isUser {
-                    Text("NOVA V8").font(.system(size: 9, weight: .bold)).tracking(0.7).foregroundStyle(Color.secondary)
+                    Text("CAELVYR").font(.system(size: 9, weight: .bold)).tracking(0.7).foregroundStyle(Color.secondary)
                 }
                 if !isUser && isStreaming, let streamBuffer {
                     StreamingResponseText(buffer: streamBuffer, onTextUpdate: onStreamTextUpdate)
@@ -2103,7 +2103,7 @@ private struct MessageBubble: View {
                 if !isUser && isStreaming && !message.content.isEmpty {
                     HStack(spacing: 5) {
                         ProgressView().controlSize(.small).scaleEffect(0.62)
-                        Text("NOVA is writing…")
+                        Text("Caelvyr is writing…")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(Color.secondary)
                     }
@@ -2115,7 +2115,7 @@ private struct MessageBubble: View {
                         Button(action: onCopy) {
                             Label("Copy", systemImage: "doc.on.doc")
                         }
-                        .help("Copy NOVA’s response")
+                        .help("Copy Caelvyr’s response")
 
                         if canRetry {
                             Button(action: onRetry) {
@@ -2174,7 +2174,7 @@ private struct StreamingResponseText: View {
             if buffer.text.isEmpty {
                 HStack(spacing: 5) {
                     ProgressView().controlSize(.small).scaleEffect(0.7)
-                    Text("NOVA is thinking…").font(.system(size: 12)).foregroundStyle(Color.secondary)
+                    Text("Caelvyr is thinking…").font(.system(size: 12)).foregroundStyle(Color.secondary)
                 }
                 .padding(.vertical, 4)
             } else {

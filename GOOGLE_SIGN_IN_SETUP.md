@@ -1,6 +1,6 @@
 # Google sign-in setup
 
-This configures Google sign-in for the macOS and Windows NOVA Copilot desktop apps. It does not require a custom email domain or an SMTP password.
+This configures Google sign-in for the macOS and Windows Caelvyr desktop apps. It does not require a custom email domain or an SMTP password.
 
 ## 1. Create a Google OAuth client
 
@@ -18,7 +18,7 @@ These are desktop clients, so they do not use a browser JavaScript origin. The G
 
 ## 2. Enable Google in Supabase
 
-In the NOVA Supabase project, open **Authentication → Sign In / Providers → Google**, enable Google, and paste the client ID and secret.
+In the existing Supabase project, open **Authentication → Sign In / Providers → Google**, enable Google, and paste the client ID and secret.
 
 Then open **Authentication → URL Configuration → Redirect URLs** and add both exact callback URLs:
 

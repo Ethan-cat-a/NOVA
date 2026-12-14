@@ -1,23 +1,24 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="NOVA Copilot original app icon" />
-  <h1>NOVA Copilot for macOS</h1>
+  <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
+  <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.0.3-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Version 2.0.3 restores the stable 2.0.x Mac client and hosted NOVA V8 route.</p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.3/NOVA-Copilot-2.0.3.dmg"><strong>↓ Latest Mac app · 2.0.3 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.2.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 2.2.0 rebrands the Mac app while preserving saved chats, account sign-in and Sparkle updates. The release is being prepared; the public download below is still the previous build.</p>
+  <p><a href="RELEASE_NOTES_v2.2.0.md">Read the Caelvyr 2.2.0 notes</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.3/NOVA-Copilot-2.0.3.dmg"><strong>↓ Previous NOVA Copilot build · 2.0.3 DMG</strong></a></p>
 </div>
 
 ---
 
 ## Built for your Mac
 
-A native Swift / AppKit assistant that brings NOVA V8 into a lightweight floating panel. Open it from the menu bar or with **⌘ + ⇧ + Space** without losing your place.
+A native Swift / AppKit assistant that brings Caelvyr AI into a lightweight floating panel. Open it from the menu bar or with **⌘ + ⇧ + Space** without losing your place.
 
 ## Features
 
 | **Stay in your flow** | **Choose how to think** | **Keep control** |
 | --- | --- | --- |
-| Avatar eyes in the menu bar and a single drawer window with a built-in grip that stays visible at the right edge. | Fast, Hard Thinker and one CS Agent mode for coding, Word documents and plugins. | Review text extracted from screenshots, images, PDFs, code projects or a selected Chrome page before sending it to NOVA. |
+| Avatar eyes in the menu bar and a single drawer window with a built-in grip that stays visible at the right edge. | Fast, Hard Thinker and one CS Agent mode for coding, Word documents and plugins. | Review text extracted from screenshots, images, PDFs, code projects or a selected Chrome page before sending it to Caelvyr. |
 
 - Streaming responses stay in view while you’re at the bottom; use **Latest** to return after scrolling up.
 - Auto-scroll updates are coalesced during streaming, and the tucked drawer remembers its vertical placement for each display.
@@ -27,45 +28,45 @@ A native Swift / AppKit assistant that brings NOVA V8 into a lightweight floatin
 - Search local conversation titles and messages, rename useful chats, and delete old ones.
 - Completed answers format headings, lists, quotes and code blocks; hover over a code block to copy it.
 - Optional Launch at Login and Keep on Top.
-- Text extraction for up to five context items total—images, PDFs, Word documents or screen captures—runs locally. Review each item before sending; NOVA receives only the text you approve, not the original files.
-- Completed replies to file-based questions can show a collapsed source-details row with the supplied filenames and PDF pages; NOVA is asked to cite only details present in the extracted text.
-- Add folders once, then enable **My Documents** for a single request. NOVA searches PDFs, Word, RTF, Markdown, text and common source-code files locally and sends at most four relevant excerpts only for that request.
+- Text extraction for up to five context items total—images, PDFs, Word documents or screen captures—runs locally. Review each item before sending; Caelvyr receives only the text you approve, not the original files.
+- Completed replies to file-based questions can show a collapsed source-details row with the supplied filenames and PDF pages; Caelvyr is asked to cite only details present in the extracted text.
+- Add folders once, then enable **My Documents** for a single request. Caelvyr searches PDFs, Word, RTF, Markdown, text and common source-code files locally and sends at most four relevant excerpts only for that request.
 - CS Agent combines coding help, Word document creation/filling and Agent tools. Existing chats in Coding, Word Doc and Agent modes migrate to CS Agent.
-- **Project patches** let you choose a folder, inspect and select up to 12 supported source files, and ask CS Agent for a unified diff. NOVA validates the patch against the exact files it read, then shows per-file diffs and requires a separate confirmation before applying. It saves backups first, rejects stale or out-of-scope edits, and does not run commands, builds, or tests.
+- **Project patches** let you choose a folder, inspect and select up to 12 supported source files, and ask CS Agent for a unified diff. Caelvyr validates the patch against the exact files it read, then shows per-file diffs and requires a separate confirmation before applying. It saves backups first, rejects stale or out-of-scope edits, and does not run commands, builds, or tests.
 - **Git status** can include a read-only summary for a selected repository when you opt in for a message. No file contents are read by Git; My Documents search remains a separate opt-in.
-- **Google Chrome** can open a Google Search for your question or share the current page after macOS access is allowed. NOVA extracts the page text locally and shows a preview; only the reviewed text is sent when you submit your message.
-- The CS Agent apps menu opens a selected project in Xcode or Microsoft Word. Allowlisted server plugins provide calculator, selected-document search and read-only public GitHub lookups. Project files can change only through the reviewed patch flow and after per-file approval; NOVA does not run arbitrary commands, commit/push changes or install third-party plugins.
+- **Google Chrome** can open a Google Search for your question or share the current page after macOS access is allowed. Caelvyr extracts the page text locally and shows a preview; only the reviewed text is sent when you submit your message.
+- The CS Agent apps menu opens a selected project in Xcode or Microsoft Word. Allowlisted server plugins provide calculator, selected-document search and read-only public GitHub lookups. Project files can change only through the reviewed patch flow and after per-file approval; Caelvyr does not run arbitrary commands, commit/push changes or install third-party plugins.
 - CS Agent can search public GitHub repositories and read public files, issues and pull requests. Access is read-only and does not reach private repositories.
-- Google Search remains a free, explicit handoff to Chrome; NOVA does not invoke a paid hosted web-search service.
+- Google Search remains a free, explicit handoff to Chrome; Caelvyr does not invoke a paid hosted web-search service.
 - CS Agent text now streams as the gateway receives it. Batched display updates, periodic history saves and live system-colored text reduce typing lag, scrolling churn and the brief white-text flash.
 - Without the per-message **My Documents** option, no text from the saved folders is sent. Document contents are not added to saved chat history.
-- In project-patch mode, only the checked source files are sent to NOVA. Local backups are stored in Application Support before the separately confirmed patch is applied.
+- In project-patch mode, only the checked source files are sent to Caelvyr. Local backups are stored in Application Support before the separately confirmed patch is applied.
 - Screen and window capture uses the macOS 14+ system picker; image and PDF import works on macOS 13+.
 - Import `.docx` or `.doc` files for text context. In CS Agent, choose **Make next reply a Word file** to create or fill a document, then review, edit and save the result as `.docx`.
 - New Word exports format headings, lists, bold, italics and code blocks. Existing page layouts, tables and images are not retained. One Word source and up to four reference files can be used per request.
 - Completed-answer actions appear on hover; Copy remains available to assistive technologies.
 - The panel follows macOS light and dark appearance.
 - Guest and regular profiles receive 25 chat requests per UTC day, enforced by the server. A one-time owner code can activate the private unlimited-use profile.
-- Guest usage is attached to a device profile. Clearing NOVA’s saved app data can create a new profile and allowance.
+- Guest usage is attached to a device profile. Clearing Caelvyr’s saved app data can create a new profile and allowance.
 
 ## Install
 
-1. [Download the latest Mac app DMG (2.0.3)](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.3/NOVA-Copilot-2.0.3.dmg).
-2. Open the downloaded disk image and drag **NOVA Copilot.app** onto the **Applications** shortcut.
-3. Eject the disk image, then launch NOVA Copilot from Applications.
+1. [Download the currently published NOVA Copilot Mac DMG (2.0.3)](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.0.3/NOVA-Copilot-2.0.3.dmg). The Caelvyr 2.2.0 DMG will be linked here when released.
+2. Open the downloaded disk image and drag its app onto the **Applications** shortcut. The current 2.0.3 image contains **NOVA Copilot.app**; the Caelvyr 2.2.0 image will contain **Caelvyr.app**.
+3. Eject the disk image, then launch Caelvyr from Applications after installing 2.2.0 (or NOVA Copilot when using the older download).
 
 Requires **macOS 13 or later**. The universal build supports Apple silicon and Intel Macs.
 
 > **Upgrade:** Users on 1.2.0, 1.3.0 or 1.3.1 need to install 1.3.2 manually once. Users on 1.6.7 or 1.6.8 should install the 1.8.0 DMG manually once; their updater cannot install the Sparkle fix. Users on 1.6.9 and later can use the in-app updater.
 
-> **First launch:** This build is ad-hoc signed, not signed with an Apple Developer ID, and not notarized. If macOS blocks it, Control-click **NOVA Copilot.app** in Applications, choose **Open**, then confirm **Open**. Only install apps from a source you trust.
+> **First launch:** These free builds are ad-hoc signed, not signed with an Apple Developer ID, and not notarized. If macOS blocks one, Control-click its app in Applications, choose **Open**, then confirm **Open**. Only install apps from a source you trust.
 
 ## Privacy
 
-- No NOVA/OpenRouter model key is embedded; chat requests go to the NOVA Copilot gateway, which verifies the account and routes the selected mode to its configured model.
+- No Caelvyr/OpenRouter model key is embedded; chat requests go to the existing gateway, which verifies the account and routes the selected mode to its configured model.
 - The Supabase publishable key is used only for account authentication; the access and refresh tokens are stored in macOS Keychain.
 - Chat history stays on your Mac.
-- The document library stores folder access bookmarks on your Mac. Searching and text extraction run locally; only opted-in excerpts are included in that message to NOVA.
+- The document library stores folder access bookmarks on your Mac. Searching and text extraction run locally; only opted-in excerpts are included in that message to Caelvyr.
 - Git summaries are read-only and included only when selected for a single message. Chrome page text is extracted only after you choose to share the active tab and review its preview.
 - Clipboard text is read only when you choose the clipboard action; the app does not monitor it.
 
@@ -83,4 +84,4 @@ Backend: `https://nova-copilot-gateway.vercel.app/api/chat`
 
 ---
 
-Looking for the Windows edition? See [NOVA Copilot for Windows](../NOVA%20Copilot%20Windows/README.md).
+Looking for the Windows edition? See [Caelvyr for Windows](../NOVA%20Copilot%20Windows/README.md).

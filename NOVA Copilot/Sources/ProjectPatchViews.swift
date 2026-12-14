@@ -32,7 +32,7 @@ struct ProjectPatchComposerSheet: View {
                 Spacer()
             }
 
-            Text("Choose the files NOVA may read. Only the checked files below are sent; nothing is changed until you review and approve the proposed diff.")
+            Text("Choose the files Caelvyr may read. Only the checked files below are sent; nothing is changed until you review and approve the proposed diff.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -82,7 +82,7 @@ struct ProjectPatchComposerSheet: View {
             .frame(maxHeight: 240)
 
             HStack {
-                Text("Task for NOVA")
+                Text("Task for Caelvyr")
                     .font(.system(size: 11, weight: .semibold))
                 Spacer()
                 Text("\(includedPaths.count) files · \(includedCharacters.formatted()) characters")
@@ -100,7 +100,7 @@ struct ProjectPatchComposerSheet: View {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Ask NOVA for a patch") {
+                Button("Ask Caelvyr for a patch") {
                     onSend(task.trimmingCharacters(in: .whitespacesAndNewlines), includedPaths)
                     dismiss()
                 }
@@ -143,7 +143,7 @@ struct ProjectPatchReviewSheet: View {
                 }
                 Spacer()
             }
-            Text("Select each file you want to change. NOVA saves the originals to a local backup before applying your approval.")
+            Text("Select each file you want to change. Caelvyr saves the originals to a local backup before applying your approval.")
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -227,7 +227,7 @@ struct ProjectPatchReviewSheet: View {
             Button("Apply \(selectedPaths.count) file\(selectedPaths.count == 1 ? "" : "s")", role: .destructive, action: applySelectedPatches)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("NOVA will make a local backup of each original file, then apply only the checked diffs. This will change files in \(context?.rootName ?? "the selected project").")
+            Text("Caelvyr will make a local backup of each original file, then apply only the checked diffs. This will change files in \(context?.rootName ?? "the selected project").")
         }
     }
 

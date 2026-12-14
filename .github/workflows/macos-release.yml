@@ -50,7 +50,7 @@ jobs:
         run: |
           version="${RELEASE_TAG#v}"
           gh release upload "$RELEASE_TAG" \
-            "$RUNNER_TEMP/nova-release/NOVA-Copilot-${version}.dmg" \
-            "$RUNNER_TEMP/nova-release/NOVA-Copilot-${version}.zip" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-${version}.dmg" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-${version}.zip" \
             --clobber \
             --repo "$GH_REPO"

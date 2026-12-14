@@ -70,7 +70,7 @@ final class NovaAPIClient {
         throw NovaAPIError.connectionUnavailable
     }
 
-    /// Streams the raw text response through the authenticated NOVA gateway.
+    /// Streams the raw text response through the authenticated Caelvyr gateway.
     /// The model credential remains on the server.
     func stream(messages: [NovaAPIMessage], onText: @escaping @MainActor (String) -> Void) async throws {
         let accessToken = try await NovaAccountStore.shared.accessTokenForRequest()
@@ -115,7 +115,7 @@ final class NovaAPIClient {
                 errorData.append(byte)
                 if errorData.count >= 8192 { break }
             }
-            let rawDetail = String(data: errorData, encoding: .utf8) ?? "The NOVA backend returned an error."
+            let rawDetail = String(data: errorData, encoding: .utf8) ?? "The Caelvyr backend returned an error."
             let detail = (try? JSONDecoder().decode(GatewayErrorResponse.self, from: errorData).error) ?? rawDetail
             throw NovaAPIError.httpStatus(http.statusCode, detail)
         }
@@ -182,12 +182,12 @@ enum NovaAPIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidResponse:
-            return "Nova V8 returned an invalid response."
+            return "Caelvyr received an invalid response."
         case .connectionUnavailable:
-            return "Couldn’t reach the NOVA servers. Check your internet connection and try again."
+            return "Couldn’t reach the Caelvyr servers. Check your internet connection and try again."
         case let .httpStatus(code, detail):
             let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? "Nova V8 request failed (HTTP \(code))." : "Nova V8 request failed (HTTP \(code)): \(trimmed.prefix(450))"
+            return trimmed.isEmpty ? "Caelvyr request failed (HTTP \(code))." : "Caelvyr request failed (HTTP \(code)): \(trimmed.prefix(450))"
         }
     }
 }

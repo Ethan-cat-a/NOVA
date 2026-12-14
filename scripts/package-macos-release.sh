@@ -73,14 +73,16 @@ fi
 
 stage="$(mktemp -d "$output_dir/.nova-stage.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
-ditto "$app" "$stage/NOVA Copilot.app"
+ditto "$app" "$stage/Caelvyr.app"
 ln -s /Applications "$stage/Applications"
-zip_path="$output_dir/NOVA-Copilot-${version}.zip"
-dmg_path="$output_dir/NOVA-Copilot-${version}.dmg"
+zip_path="$output_dir/Caelvyr-${version}.zip"
+dmg_path="$output_dir/Caelvyr-${version}.dmg"
+# Sparkle updates an installed app at its current path. Keep the ZIP's inner app
+# bundle name stable for existing NOVA installs; the fresh-install DMG uses Caelvyr.app.
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip_path"
-hdiutil create -volname "NOVA Copilot ${version}" -srcfolder "$stage" -ov -format UDZO "$dmg_path"
+hdiutil create -volname "Caelvyr ${version}" -srcfolder "$stage" -ov -format UDZO "$dmg_path"
 
-echo "Built ad-hoc signed NOVA Copilot ${version}."
+echo "Built ad-hoc signed Caelvyr ${version}."
 echo "App: $app"
 echo "Sparkle ZIP: $zip_path"
 echo "DMG: $dmg_path"

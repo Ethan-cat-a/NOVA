@@ -12,7 +12,7 @@ enum CSAgentComputerTools {
         components.queryItems = [URLQueryItem(name: "q", value: String(trimmed.prefix(300)))]
         guard let searchURL = components.url else { throw CSAgentComputerToolError.invalidURL }
         NSWorkspace.shared.open([searchURL], withApplicationAt: chromeURL, configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if let error { NSLog("NOVA could not open Google Chrome: %@", error.localizedDescription) }
+            if let error { NSLog("Caelvyr could not open Google Chrome: %@", error.localizedDescription) }
         }
     }
 
@@ -21,7 +21,7 @@ enum CSAgentComputerTools {
             throw CSAgentComputerToolError.appNotInstalled("Microsoft Word")
         }
         NSWorkspace.shared.openApplication(at: wordURL, configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if let error { NSLog("NOVA could not open Microsoft Word: %@", error.localizedDescription) }
+            if let error { NSLog("Caelvyr could not open Microsoft Word: %@", error.localizedDescription) }
         }
     }
 
@@ -35,7 +35,7 @@ enum CSAgentComputerTools {
             options: [.skipsHiddenFiles]
         ))?.first(where: { ["xcworkspace", "xcodeproj"].contains($0.pathExtension.lowercased()) }) ?? folder
         NSWorkspace.shared.open([project], withApplicationAt: xcodeURL, configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if let error { NSLog("NOVA could not open Xcode project: %@", error.localizedDescription) }
+            if let error { NSLog("Caelvyr could not open Xcode project: %@", error.localizedDescription) }
         }
     }
 
@@ -95,13 +95,13 @@ enum CSAgentComputerToolError: LocalizedError {
         case .emptyQuery:
             return "Type a question before opening Google Search."
         case .invalidURL:
-            return "NOVA couldn’t make that Google Search link."
+            return "Caelvyr couldn’t make that Google Search link."
         case .appNotInstalled(let name):
             return "\(name) isn’t installed in the Applications folder."
         case .chromeScriptUnavailable:
-            return "NOVA couldn’t prepare the Google Chrome page reader."
+            return "Caelvyr couldn’t prepare the Google Chrome page reader."
         case .chromeReadFailed(let detail):
-            return "Couldn’t read the current Chrome page. Allow NOVA to control Google Chrome in System Settings. In Chrome, also enable View → Developer → Allow JavaScript from Apple Events. (\(detail))"
+            return "Couldn’t read the current Chrome page. Allow Caelvyr to control Google Chrome in System Settings. In Chrome, also enable View → Developer → Allow JavaScript from Apple Events. (\(detail))"
         case .noActiveChromePage:
             return "Open a web page in Google Chrome, then try Share Chrome page again."
         case .noReadablePageText:

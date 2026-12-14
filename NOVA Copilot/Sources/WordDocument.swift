@@ -157,7 +157,7 @@ enum WordDocumentError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unreadable:
-            return "NOVA couldn’t read that Word document. Try an unprotected .docx file."
+            return "Caelvyr couldn’t read that Word document. Try an unprotected .docx file."
         case .emptyDraft:
             return "Add some text before saving your Word document."
         }

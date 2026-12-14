@@ -25,7 +25,7 @@ enum DocumentLibraryError: LocalizedError {
         case .noSupportedDocuments:
             return "No readable documents or source-code files were found in those folders."
         case .noSearchTerms:
-            return "Add a few details to your question so NOVA can find relevant documents."
+            return "Add a few details to your question so Caelvyr can find relevant documents."
         case .noMatches:
             return "No matching documents found. Try a phrase or name that appears in the files."
         case .noGitRepository:

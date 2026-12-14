@@ -68,23 +68,23 @@ enum ProjectPatchError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noSupportedFiles:
-            return "No supported source files were found. NOVA checks a limited set of code and text files and skips hidden, build, dependency and credential files."
+            return "No supported source files were found. Caelvyr checks a limited set of code and text files and skips hidden, build, dependency and credential files."
         case .noSelectedFiles:
-            return "Select at least one source file to send to NOVA."
+            return "Select at least one source file to send to Caelvyr."
         case .unreadableFolder:
-            return "NOVA couldn’t access that project folder. Choose it again and retry."
+            return "Caelvyr couldn’t access that project folder. Choose it again and retry."
         case .malformedDiff(let detail):
-            return "NOVA’s patch could not be safely reviewed: \(detail)"
+            return "Caelvyr’s patch could not be safely reviewed: \(detail)"
         case .unsupportedChange(let detail):
             return "This patch includes an unsupported change: \(detail)"
         case .staleFile(let path):
-            return "\(path) changed after NOVA read it. Ask NOVA to prepare a fresh patch."
+            return "\(path) changed after Caelvyr read it. Ask Caelvyr to prepare a fresh patch."
         case .unsafePath(let path):
             return "The patch points outside the selected project or to an unreviewed file: \(path)"
         case .backupFailed(let detail):
-            return "NOVA couldn’t save a backup, so no project files were changed. \(detail)"
+            return "Caelvyr couldn’t save a backup, so no project files were changed. \(detail)"
         case .applyFailed(let detail):
-            return "NOVA couldn’t finish applying the patch. It restored any files it had already changed. \(detail)"
+            return "Caelvyr couldn’t finish applying the patch. It restored any files it had already changed. \(detail)"
         }
     }
 }

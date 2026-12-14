@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -lt 2 || $# -gt 4 ]]; then
-  echo "Usage: $0 <NOVA Copilot.app> <update.dmg> [download-url-prefix] [appcast.xml]" >&2
+  echo "Usage: $0 <Caelvyr.app> <update.dmg> [download-url-prefix] [appcast.xml]" >&2
   exit 64
 fi
 
@@ -77,9 +77,9 @@ cat > "$temporary_feed" <<EOF
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>NOVA Copilot</title>
+    <title>Caelvyr</title>
     <link>https://github.com/Ethan-cat-a/NOVA</link>
-    <description>NOVA Copilot software updates</description>
+    <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
       <title>Version ${short_version}</title>
@@ -102,4 +102,4 @@ EOF
 "$sign_update" --verify "$temporary_feed"
 mv "$temporary_feed" "$output"
 trap - EXIT
-echo "Signed appcast for NOVA Copilot ${short_version} (build ${build_version})."
+echo "Signed appcast for Caelvyr ${short_version} (build ${build_version})."

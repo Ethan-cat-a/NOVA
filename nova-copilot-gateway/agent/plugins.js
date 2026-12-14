@@ -231,7 +231,7 @@ function githubAPI(path) {
       headers: {
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "NOVA-Copilot/1.6.8",
+        "User-Agent": "Caelvyr-Agent/1.8.0",
       },
     }, (response) => {
       const chunks = [];
@@ -390,7 +390,7 @@ function listAgentTools() {
 
 async function executeAgentTool(name, args, context) {
   const plugin = toolOwners.get(name);
-  if (!plugin) return "This tool is not available in NOVA Agent mode.";
+  if (!plugin) return "This tool is not available in Caelvyr Agent mode.";
   try {
     const result = await plugin.execute(name, args, context);
     return String(result).slice(0, 6_000);

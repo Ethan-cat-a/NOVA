@@ -32,7 +32,7 @@ struct NovaAccountView: View {
                     .font(.system(size: 26))
                     .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("NOVA Account").font(.system(size: 17, weight: .bold, design: .rounded))
+                    Text("Caelvyr Account").font(.system(size: 17, weight: .bold, design: .rounded))
                     Text("Sign-in is optional · guests get 25 messages a day")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
@@ -43,7 +43,7 @@ struct NovaAccountView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(store.isGuest ? "GUEST PROFILE" : "SIGNED IN")
                         .font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
-                    Text(store.isGuest ? "This device’s guest profile" : (store.email ?? "NOVA account"))
+                    Text(store.isGuest ? "This device’s guest profile" : (store.email ?? "Caelvyr account"))
                         .font(.system(size: 13, weight: .medium))
                     Label(
                         store.isOwner ? "Owner profile · unlimited messages" : "25 messages per UTC day",
@@ -91,7 +91,7 @@ struct NovaAccountView: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Use NOVA as a guest without creating an account. Your guest profile is created automatically when you chat.")
+                    Text("Use Caelvyr as a guest without creating an account. Your guest profile is created automatically when you chat.")
                         .font(.system(size: 10)).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -137,7 +137,7 @@ struct NovaAccountView: View {
             .buttonStyle(.bordered)
             .disabled(store.isWorking || store.isGoogleSignInInProgress)
 
-            Text("If your one-time owner code was used on another device, sign in with the Google account registered as the NOVA owner. Owner access follows that account across Macs and app updates.")
+            Text("If your one-time owner code was used on another device, sign in with the Google account registered as the Caelvyr owner. Owner access follows that account across Macs and app updates.")
                 .font(.system(size: 10)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             TextField("Email address", text: $form.email)

@@ -58,7 +58,7 @@ enum ContextCaptureError: LocalizedError {
         case .fileTooLarge:
             return "This file is too large to read. Choose a file smaller than 20 MB."
         case .noReadableText:
-            return "NOVA couldn’t find readable text. Try a clearer image or a document containing text."
+            return "Caelvyr couldn’t find readable text. Try a clearer image or a document containing text."
         case .systemCaptureUnavailable:
             return "Screen capture requires macOS 14 or later. You can still add an image or PDF."
         }

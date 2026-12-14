@@ -1,4 +1,4 @@
-name: Build NOVA Copilot for Windows
+name: Build Caelvyr for Windows
 
 on:
   release:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Published Windows tag to build (for example windows-v1.7.0)
+        description: Published Windows tag to build (for example windows-v1.8.0)
         required: true
         type: string
 
@@ -50,7 +50,7 @@ jobs:
 
       - name: Build Windows executable
         working-directory: NOVA Copilot Windows
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name "NOVA Copilot" --hidden-import pystray._win32 --collect-all docx app.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name "Caelvyr" --hidden-import pystray._win32 --collect-all docx app.py
 
       - name: Prepare standalone app download
         shell: pwsh
@@ -58,8 +58,8 @@ jobs:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.event.release.tag_name }}
         run: |
           $version = $env:RELEASE_TAG -replace '^windows-v', ''
-          $asset = "NOVA-Copilot-Windows-$version.exe"
-          Copy-Item "NOVA Copilot Windows/dist/NOVA Copilot.exe" (Join-Path $env:GITHUB_WORKSPACE $asset)
+          $asset = "Caelvyr-Windows-$version.exe"
+          Copy-Item "NOVA Copilot Windows/dist/Caelvyr.exe" (Join-Path $env:GITHUB_WORKSPACE $asset)
           "RELEASE_ASSET=$asset" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Upload app to the GitHub release

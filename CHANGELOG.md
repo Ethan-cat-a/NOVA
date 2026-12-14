@@ -1,3 +1,16 @@
+# Caelvyr for macOS Version 2.2.0 (2026-12-14)
+
+- Rebrands the Mac app, menu bar, drawer, account screens and assistant identity as Caelvyr.
+- Keeps the current bundle ID, Sparkle signing identity, OAuth callback, local conversation keys and gateway addresses so existing NOVA installs retain their data and update path.
+- Uses the Caelvyr display name on fresh DMG installs; keeps the abstract blue star app symbol.
+- Bumps the Mac marketing version to 2.2.0 and build number to 51.
+
+# Caelvyr for Windows Version 1.8.0 (2026-12-14)
+
+- Rebrands the Windows app, tray, account screens, Explorer handoff and assistant identity as Caelvyr.
+- Renames the standalone executable and release asset to Caelvyr while preserving existing profile data.
+- Bumps the Windows source version to 1.8.0.
+
 # NOVA Copilot for macOS Version 2.0.3 (2026-12-13)
 
 - Retries the backup NOVA V8 hostname when DNS cannot resolve the primary gateway, for both connection checks and chat.

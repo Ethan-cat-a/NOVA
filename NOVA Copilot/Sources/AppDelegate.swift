@@ -104,7 +104,7 @@ struct NovaAvatarView: View {
         .onAppear { updateBreathing(isActive) }
         .onChange(of: isActive) { updateBreathing($0) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("NOVA AI avatar")
+        .accessibilityLabel("Caelvyr AI avatar")
     }
 
     private var avatarEye: some View {
@@ -203,8 +203,8 @@ private struct DrawerGripView: View {
                     state.isDragging = false
                 }
         )
-        .help(state.isDrawerOpen ? "Push right to tuck NOVA away" : "Pull left to open NOVA")
-        .accessibilityLabel(state.isDrawerOpen ? "Close NOVA Copilot drawer" : "Open NOVA Copilot drawer")
+        .help(state.isDrawerOpen ? "Push right to tuck Caelvyr away" : "Pull left to open Caelvyr")
+        .accessibilityLabel(state.isDrawerOpen ? "Close Caelvyr drawer" : "Open Caelvyr drawer")
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -363,10 +363,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private func createApplicationMenu() {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
-        let appMenu = NSMenu(title: "NOVA Copilot")
+        let appMenu = NSMenu(title: "Caelvyr")
 
         let aboutItem = NSMenuItem(
-            title: "About NOVA Copilot",
+            title: "About Caelvyr",
             action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
             keyEquivalent: ""
         )
@@ -391,7 +391,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         appMenu.addItem(.separator())
 
         let hideItem = NSMenuItem(
-            title: "Hide NOVA Copilot",
+            title: "Hide Caelvyr",
             action: #selector(NSApplication.hide(_:)),
             keyEquivalent: "h"
         )
@@ -399,14 +399,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         appMenu.addItem(hideItem)
 
         let quitItem = NSMenuItem(
-            title: "Quit NOVA Copilot",
+            title: "Quit Caelvyr",
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
         quitItem.target = NSApp
         appMenu.addItem(quitItem)
 
-        appMenuItem.title = "NOVA Copilot"
+        appMenuItem.title = "Caelvyr"
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
 
@@ -424,18 +424,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         mainMenu.addItem(editMenuItem)
 
         let windowMenu = NSMenu(title: "Window")
-        let showItem = NSMenuItem(title: "Open NOVA Drawer", action: #selector(showPanelFromMenu), keyEquivalent: "")
+        let showItem = NSMenuItem(title: "Open Caelvyr Drawer", action: #selector(showPanelFromMenu), keyEquivalent: "")
         showItem.target = self
         windowMenu.addItem(showItem)
         let showLauncherItem = NSMenuItem(
-            title: "Show NOVA Drawer Handle",
+            title: "Show Caelvyr Drawer Handle",
             action: #selector(showEdgeLauncherFromMenu),
             keyEquivalent: ""
         )
         showLauncherItem.target = self
         windowMenu.addItem(showLauncherItem)
         let hideLauncherItem = NSMenuItem(
-            title: "Hide NOVA Drawer Handle",
+            title: "Hide Caelvyr Drawer Handle",
             action: #selector(hideEdgeLauncherFromMenu),
             keyEquivalent: ""
         )
@@ -489,7 +489,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "NOVA Copilot Preferences"
+        window.title = "Caelvyr Preferences"
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: UpdaterPreferencesView(
             panelState: panelState,
@@ -545,9 +545,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         if let button = statusItem.button {
             let menuBarImage = makeMenuBarAvatarImage()
             button.image = menuBarImage
-            button.title = "NOVA"
+            button.title = "C"
             button.imagePosition = .imageLeading
-            button.toolTip = "Open NOVA Copilot · ⌘⇧Space"
+            button.toolTip = "Open Caelvyr · ⌘⇧Space"
             button.target = self
             button.action = #selector(menuBarButtonPressed)
         }
@@ -706,7 +706,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             backing: .buffered,
             defer: false
         )
-        panel.title = "NOVA Copilot"
+        panel.title = "Caelvyr"
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
         panel.isFloatingPanel = true
@@ -864,7 +864,7 @@ private struct UpdaterPreferencesView: View {
     var body: some View {
         Form {
             Section("General") {
-                Toggle("Launch NOVA at login", isOn: Binding(
+                Toggle("Launch Caelvyr at login", isOn: Binding(
                     get: { panelState.launchAtLogin },
                     set: { panelState.setLaunchAtLogin($0) }
                 ))
@@ -893,7 +893,7 @@ private struct UpdaterPreferencesView: View {
             }
 
             Section("Keyboard") {
-                LabeledContent("Open or hide NOVA", value: "⌘⇧Space")
+                LabeledContent("Open or hide Caelvyr", value: "⌘⇧Space")
             }
         }
         .formStyle(.grouped)
