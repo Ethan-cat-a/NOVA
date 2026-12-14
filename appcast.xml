@@ -7,26 +7,26 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.3.0</title>
-      <pubDate>Mon, 14 Dec 2026 06:58:15 GMT</pubDate>
-      <sparkle:version>54</sparkle:version>
-      <sparkle:shortVersionString>2.3.0</sparkle:shortVersionString>
+      <title>Version 2.4.0</title>
+      <pubDate>Mon, 14 Dec 2026 08:29:13 GMT</pubDate>
+      <sparkle:version>55</sparkle:version>
+      <sparkle:shortVersionString>2.4.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.3.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/NOVA%20Copilot/RELEASE_NOTES_v2.4.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Adds a Codex-style full workspace with a searchable chat sidebar, recent conversation previews, and quick new-chat, rename, and delete actions.
-• Adds a collapsible sidebar and wider resizable window with native macOS full-screen support.
-• Adds quick access to the existing reviewed project patch flow, My Documents, Git status, Word document mode, Xcode, and Chrome handoffs.
-• Keeps the one-click switch from the full workspace to the compact draggable side drawer.
-• Sends chat directly to the original NOVA V8 API. Guest sign-in is no longer required; an existing account token is sent when available.
-• Universal build for Apple silicon and Intel Macs running macOS 13 or later.
-• The app is ad-hoc signed and not notarized; macOS may ask you to approve it the first time you open it.
-• Bumps the Mac marketing version to 2.3.0 and build number to 54.
+• Adds a compact daily credits meter beside the mode selector and a detailed progress bar in the account panel.
+• Shows the remaining balance and UTC reset time. Each sent request uses one credit; guest and regular profiles receive 25 per UTC day.
+• Shows ∞ for the owner profile, with unlimited daily credits.
+• Checks the server quota before sending while keeping chat on the original NOVA V8 API. If Supabase is unavailable, the meter reports that and chat remains available.
+• Adds a read-only balance check, so opening the account panel does not use a credit.
+• Keeps chat history and account tokens local to the Mac; the credit balance is associated with the server-side guest or signed-in profile.
+• Builds a universal app for Apple silicon and Intel Macs running macOS 13 or later. The app is ad-hoc signed and not notarized.
+• Bumps the Mac marketing version to 2.4.0 and build number to 55.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.3.0/Caelvyr-2.3.0.zip" length="5737218" type="application/octet-stream" sparkle:edSignature="ATmsZTRSh7owsiUu7F66Eaxku4Wuy5z4AksL1eQwA1nODru1FbIS0RjUGhmg354hKttwR6I0u+gft0KkMmeiCQ=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.4.0/Caelvyr-2.4.0.zip" length="5810985" type="application/octet-stream" sparkle:edSignature="Xa03SFZPHVuKzQVH5qkwHCdxmLlf5NI0T5GkxEVbTsf+ZuKd8jjIB631aWZK5KOyciaPmPMibwHglN67B+A+Cw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: RjwVXcWiDxHfa8QeEQe41R/P8Zz38xCSajRy+ZvVRGGbglzzLzCDHpQjGFwDa0AZgMBzu2DkwgiDsjON62j0Bw==
-length: 2267
+edSignature: E8XjQsv0PDiLpNx7EEJ8WafDl67X6MUJE/h5N0ypEJDmmXrAChTc81ANE8qaTeX3VmJPLkrFKtgmnKQomy/IDA==
+length: 2310
 -->
