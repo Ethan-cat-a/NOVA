@@ -1,5 +1,51 @@
 import Foundation
 
+enum AIProvider: String, Codable, CaseIterable, Identifiable {
+    case caelvyrCloud
+    case openRouter
+    case openAICompatible
+    case ollama
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .caelvyrCloud: return "Caelvyr Cloud"
+        case .openRouter: return "OpenRouter (BYOK)"
+        case .openAICompatible: return "OpenAI / Custom"
+        case .ollama: return "Ollama (Local)"
+        }
+    }
+
+    var defaultBaseURL: String {
+        switch self {
+        case .caelvyrCloud: return ""
+        case .openRouter: return "https://openrouter.ai/api/v1"
+        case .openAICompatible: return "https://api.openai.com/v1"
+        case .ollama: return "http://localhost:11434/v1"
+        }
+    }
+
+    var badgeTitle: String {
+        switch self {
+        case .caelvyrCloud: return "Caelvyr Cloud"
+        case .openRouter: return "BYOK · OpenRouter"
+        case .openAICompatible: return "BYOK · Custom"
+        case .ollama: return "Local · Ollama"
+        }
+    }
+
+    var requiresAPIKey: Bool {
+        self == .openRouter || self == .openAICompatible
+    }
+}
+
+struct AIProviderConfiguration: Codable, Equatable {
+    var provider: AIProvider = .caelvyrCloud
+    var baseURL = ""
+    var modelOverride = ""
+}
+
 // The native companion uses Caelvyr V8's existing conversation contract.
 enum NovaMode: String, Codable, CaseIterable, Identifiable {
     case fast
@@ -14,22 +60,6 @@ enum NovaMode: String, Codable, CaseIterable, Identifiable {
     static let allCases: [NovaMode] = [.fast, .thinker, .csAgent]
 
     var id: String { rawValue }
-
-    var usageModelID: String {
-        switch self {
-        case .fast: return "caelvyr/rapid"
-        case .thinker: return "caelvyr/precision"
-        case .csAgent, .coding, .wordDocument, .agent: return "caelvyr/agent"
-        }
-    }
-
-    var reservedOutputTokens: Int {
-        switch self {
-        case .fast: return 512
-        case .thinker: return 1_024
-        case .csAgent, .coding, .wordDocument, .agent: return 2_048
-        }
-    }
 
     var title: String {
         switch self {

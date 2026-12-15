@@ -39,7 +39,7 @@ struct NovaAccountView: View {
                     .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Caelvyr Account").font(.system(size: 17, weight: .bold, design: .rounded))
-                    Text("Usage limits · owner unlimited")
+                    Text(store.usesCaelvyrCloud ? "Usage limits · owner unlimited" : "Direct provider selected")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -51,13 +51,22 @@ struct NovaAccountView: View {
                         .font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
                     Text(store.isGuest ? "This device’s guest profile" : (store.email ?? "Caelvyr account"))
                         .font(.system(size: 13, weight: .medium))
-                    Label(
-                        store.isOwner ? "Owner profile · unlimited usage" : "Usage windows",
-                        systemImage: store.isOwner ? "star.circle.fill" : "checkmark.seal.fill"
-                    )
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
-                    if !store.isOwner {
+                    if !store.usesCaelvyrCloud {
+                        Label("Using \(store.aiProviderConfiguration.provider.title)", systemImage: store.aiProviderConfiguration.provider == .ollama ? "desktopcomputer" : "key.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
+                        Text("Direct provider requests bypass Caelvyr Cloud usage limits and refill credits. Hosted providers bill your own account; Ollama runs on this Mac.")
+                            .font(.system(size: 10)).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Label(
+                            store.isOwner ? "Owner profile · unlimited usage" : "Usage windows",
+                            systemImage: store.isOwner ? "star.circle.fill" : "checkmark.seal.fill"
+                        )
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
+                    }
+                    if store.usesCaelvyrCloud && !store.isOwner {
                         if store.creditServiceUnavailable {
                             Text("Usage status unavailable. Sign-in and the server connection may need a moment to recover.")
                                 .font(.system(size: 10)).foregroundStyle(.orange)
@@ -88,7 +97,7 @@ struct NovaAccountView: View {
                                 .font(.system(size: 9)).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                    } else {
+                    } else if store.usesCaelvyrCloud && store.isOwner {
                         ownerUsageMeter
                     }
                 }
@@ -162,7 +171,7 @@ struct NovaAccountView: View {
         .frame(width: 370)
         .task {
             await store.refreshOwnerStatus()
-            await store.refreshCreditBalance()
+            if store.usesCaelvyrCloud { await store.refreshCreditBalance() }
         }
         .onChange(of: store.hasSession) { signedIn in
             if signedIn && !store.isGuest { dismiss() }

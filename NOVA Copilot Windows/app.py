@@ -42,6 +42,24 @@ APP_NAME = "Caelvyr"
 APP_VERSION = "1.9.0"
 PROFILE_DIRECTORY = "NOVA Copilot"  # Keep existing local profile and account data in place.
 CHAT_URL = "https://nova-v8.vercel.app/api/chat"
+AI_PROVIDER_CLOUD = "caelvyr_cloud"
+AI_PROVIDER_OPENROUTER = "openrouter"
+AI_PROVIDER_OPENAI = "openai_compatible"
+AI_PROVIDER_OLLAMA = "ollama"
+AI_PROVIDER_CHOICES = {
+    "Caelvyr Cloud": AI_PROVIDER_CLOUD,
+    "OpenRouter (BYOK)": AI_PROVIDER_OPENROUTER,
+    "OpenAI / Custom": AI_PROVIDER_OPENAI,
+    "Ollama (Local)": AI_PROVIDER_OLLAMA,
+}
+AI_PROVIDER_TITLES = {value: key for key, value in AI_PROVIDER_CHOICES.items()}
+AI_PROVIDER_DEFAULT_URLS = {
+    AI_PROVIDER_CLOUD: "",
+    AI_PROVIDER_OPENROUTER: "https://openrouter.ai/api/v1",
+    AI_PROVIDER_OPENAI: "https://api.openai.com/v1",
+    AI_PROVIDER_OLLAMA: "http://localhost:11434/v1",
+}
+AI_PROVIDERS_REQUIRING_KEY = {AI_PROVIDER_OPENROUTER, AI_PROVIDER_OPENAI}
 SUPABASE_URL = "https://nhzpodixkjhynvcwnzok.supabase.co"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_LqyBAJMOMir72jmLcziX_A_wArHa_L0"
 GOOGLE_OAUTH_REDIRECT_URI = "http://127.0.0.1:8765/oauth/callback"
@@ -182,6 +200,84 @@ def app_data_dir() -> Path:
 
 DATA_FILE = app_data_dir() / "threads.json"
 PREFERENCES_FILE = app_data_dir() / "preferences.json"
+
+
+def _provider_key_path(provider: str) -> Path:
+    if provider not in AI_PROVIDER_DEFAULT_URLS:
+        raise ValueError("Unsupported AI provider.")
+    return app_data_dir() / f"provider-key-{provider}.dat"
+
+
+def _validate_ai_provider(provider: str, base_url: str) -> tuple[str, str]:
+    if provider not in AI_PROVIDER_DEFAULT_URLS:
+        raise ValueError("Choose a supported AI provider.")
+    if provider == AI_PROVIDER_CLOUD:
+        return provider, ""
+    normalized = base_url.strip().rstrip("/")
+    parsed = urllib.parse.urlsplit(normalized)
+    if not parsed.scheme or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("Enter a valid provider base URL, such as https://api.openai.com/v1.")
+    local_host = parsed.hostname.lower() in {"localhost", "127.0.0.1", "::1"}
+    if parsed.scheme.lower() != "https" and not (parsed.scheme.lower() == "http" and local_host):
+        raise ValueError("Provider URLs must use HTTPS. HTTP is allowed only for localhost Ollama.")
+    return provider, normalized
+
+
+def _provider_models_url(base_url: str) -> str:
+    return base_url.rstrip("/") + "/models"
+
+
+class _ProviderRedirectHandler(urllib.request.HTTPRedirectHandler):
+    @staticmethod
+    def _origin(url: str) -> tuple[str, str, int | None]:
+        parts = urllib.parse.urlsplit(url)
+        scheme = parts.scheme.lower()
+        default_port = 443 if scheme == "https" else 80 if scheme == "http" else None
+        return scheme, (parts.hostname or "").lower(), parts.port or default_port
+
+    def redirect_request(self, req: urllib.request.Request, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> urllib.request.Request | None:
+        if self._origin(req.full_url) != self._origin(newurl):
+            raise urllib.error.HTTPError(newurl, code, "Cross-origin provider redirects are blocked.", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_provider_request(request: urllib.request.Request, *, timeout: int) -> Any:
+    opener = urllib.request.build_opener(_ProviderRedirectHandler())
+    return opener.open(request, timeout=timeout)
+
+
+def _test_openai_compatible_endpoint(provider: str, base_url: str, api_key: str) -> str:
+    normalized_provider, normalized_url = _validate_ai_provider(provider, base_url)
+    if normalized_provider == AI_PROVIDER_CLOUD:
+        raise ValueError("Select a direct provider first.")
+    if normalized_provider in AI_PROVIDERS_REQUIRING_KEY and not api_key.strip():
+        raise ValueError("Add an API key before testing this provider.")
+    request = urllib.request.Request(
+        _provider_models_url(normalized_url),
+        headers={
+            "Accept": "application/json",
+            "User-Agent": f"Caelvyr-Copilot-Windows/{APP_VERSION}",
+            **({"Authorization": f"Bearer {api_key.strip()}"} if api_key.strip() else {}),
+        },
+        method="GET",
+    )
+    try:
+        with _open_provider_request(request, timeout=12) as response:
+            if not 200 <= response.status < 300:
+                raise RuntimeError(f"Provider returned HTTP {response.status}.")
+            payload = json.loads(response.read(512 * 1024).decode("utf-8", "replace"))
+        if not isinstance(payload, dict):
+            raise RuntimeError("The provider returned an invalid models response.")
+        return f"Connected to {AI_PROVIDER_TITLES[normalized_provider]}."
+    except urllib.error.HTTPError as exc:
+        try:
+            details = json.loads(exc.read(32 * 1024).decode("utf-8", "replace"))
+            error = details.get("error")
+            message = error.get("message") if isinstance(error, dict) else error
+            message = message or details.get("message") or details.get("error_description")
+        except Exception:
+            message = None
+        raise RuntimeError(f"Provider check failed (HTTP {exc.code})" + (f": {message}" if message else ".")) from exc
 
 
 class _WinPoint(ctypes.Structure):
@@ -483,6 +579,15 @@ class NovaCopilotApp:
         self.root.geometry("430x700")
         self.root.minsize(370, 520)
         self.preferences = load_preferences()
+        saved_provider = str(self.preferences.get("ai_provider", AI_PROVIDER_CLOUD))
+        self.ai_provider = saved_provider if saved_provider in AI_PROVIDER_DEFAULT_URLS else AI_PROVIDER_CLOUD
+        saved_base_url = str(self.preferences.get("ai_base_url", AI_PROVIDER_DEFAULT_URLS[self.ai_provider]))
+        try:
+            self.ai_provider, self.ai_base_url = _validate_ai_provider(self.ai_provider, saved_base_url)
+        except ValueError:
+            self.ai_base_url = AI_PROVIDER_DEFAULT_URLS[self.ai_provider]
+        self.ai_model = str(self.preferences.get("ai_model", "")).strip()
+        self.provider_api_key = self._load_provider_api_key(self.ai_provider)
         try:
             self.text_scale = min(1.3, max(0.85, float(self.preferences.get("text_scale", 1.0))))
         except (TypeError, ValueError):
@@ -534,6 +639,7 @@ class NovaCopilotApp:
         self._update_check_running = False
         self._account_auth_pending = False
         self._account_window: tk.Toplevel | None = None
+        self._provider_window: tk.Toplevel | None = None
         self._account_status_label: tk.Label | None = None
         self._account_submit_button: tk.Button | None = None
         self._account_google_button: tk.Button | None = None
@@ -600,6 +706,24 @@ class NovaCopilotApp:
         except (OSError, ValueError, json.JSONDecodeError):
             pass
         return None
+
+    @staticmethod
+    def _load_provider_api_key(provider: str) -> str:
+        try:
+            return _dpapi(_provider_key_path(provider).read_bytes(), protect=False).decode("utf-8").strip()
+        except (OSError, UnicodeError, ValueError):
+            return ""
+
+    @staticmethod
+    def _save_provider_api_key(provider: str, api_key: str | None) -> None:
+        path = _provider_key_path(provider)
+        if api_key is None or not api_key.strip():
+            path.unlink(missing_ok=True)
+            return
+        protected = _dpapi(api_key.strip().encode("utf-8"), protect=True)
+        temp = path.with_suffix(".tmp")
+        temp.write_bytes(protected)
+        temp.replace(path)
 
     def _save_auth_session(self, session: dict[str, Any]) -> None:
         path = _auth_session_path()
@@ -735,13 +859,21 @@ class NovaCopilotApp:
     def _refresh_usage_button(self) -> None:
         if not self.usage_button or not self.usage_button.winfo_exists():
             return
-        if self.is_owner:
+        if self.ai_provider != AI_PROVIDER_CLOUD:
+            label = "Local · Ollama" if self.ai_provider == AI_PROVIDER_OLLAMA else f"BYOK · {AI_PROVIDER_TITLES[self.ai_provider].split(' ')[0]}"
+        elif self.is_owner:
             label = "Usage ∞"
         elif self.usage_verified:
             label = f"5h {self.usage_five_hour_percent}% · 7d {self.usage_weekly_percent}%"
         else:
             label = "Usage —"
         self.usage_button.configure(text=label)
+
+    def open_account_or_provider(self) -> None:
+        if self.ai_provider == AI_PROVIDER_CLOUD:
+            self.open_account()
+        else:
+            self.open_ai_provider_settings()
 
     def _draw_owner_usage_bar(self) -> None:
         canvas = self._owner_usage_bar_canvas
@@ -840,12 +972,20 @@ class NovaCopilotApp:
         self.usage_verified = True
         self._refresh_usage_button()
         if self._account_plan_label and self._account_plan_label.winfo_exists():
-            self._account_plan_label.configure(
-                text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage"
-            )
+            if self.ai_provider == AI_PROVIDER_CLOUD:
+                self._account_plan_label.configure(text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage")
+            else:
+                self._account_plan_label.configure(
+                    text=f"Using {AI_PROVIDER_TITLES[self.ai_provider]}. Cloud limits and refill credits do not apply; provider billing applies.",
+                    wraplength=320,
+                    justify="left",
+                )
         if self._account_window and self._account_window.winfo_exists():
             self._update_account_usage_rows(status)
-            if self.is_owner:
+            if self.ai_provider != AI_PROVIDER_CLOUD:
+                self._hide_owner_usage_bar()
+                self._hide_usage_rows_for_owner()
+            elif self.is_owner:
                 self._show_owner_usage_bar()
                 self._hide_usage_rows_for_owner()
                 if self._owner_section and self._owner_section.winfo_exists():
@@ -897,11 +1037,16 @@ class NovaCopilotApp:
         body.pack(fill="both", expand=True)
         self._account_title_label = tk.Label(body, text="Caelvyr Account", bg=WHITE, fg=INK, font=("Segoe UI Semibold", 14), anchor="w")
         self._account_title_label.pack(fill="x")
-        tk.Label(body, text="Rolling usage windows · owner unlimited", bg=WHITE, fg=MUTED, font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(2, 10))
+        account_summary = (
+            "Rolling usage windows · owner unlimited"
+            if self.ai_provider == AI_PROVIDER_CLOUD
+            else f"Using {AI_PROVIDER_TITLES[self.ai_provider]} · Cloud limits do not apply"
+        )
+        tk.Label(body, text=account_summary, bg=WHITE, fg=MUTED, font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(2, 10))
         self._owner_usage_bar_canvas = tk.Canvas(body, height=62, bg="#FFFDFF", highlightthickness=1, highlightbackground="#E8DDF6")
         self._owner_usage_bar_canvas.pack(fill="x", pady=(8, 5))
         self._owner_usage_bar_canvas.bind("<Configure>", lambda _event: self._draw_owner_usage_bar())
-        if self.is_owner:
+        if self.is_owner and self.ai_provider == AI_PROVIDER_CLOUD:
             self._show_owner_usage_bar()
         else:
             self._owner_usage_bar_canvas.pack_forget()
@@ -932,6 +1077,18 @@ class NovaCopilotApp:
             self._usage_weekly_expiry.pack(fill="x", pady=(0, 3))
             self._usage_note_label = tk.Label(body, text="Estimated from text length · Rapid 1× · Precision 1.5× · Coding and Word Doc 2×. The windows roll forward as older requests expire.", bg=WHITE, fg=MUTED, font=("Segoe UI", 7), wraplength=320, justify="left", anchor="w")
             self._usage_note_label.pack(fill="x", pady=(1, 8))
+            if self.ai_provider != AI_PROVIDER_CLOUD:
+                self._account_plan_label.configure(
+                    text=f"Using {AI_PROVIDER_TITLES[self.ai_provider]}. Cloud limits and refill credits do not apply; provider billing applies.",
+                    wraplength=320,
+                    justify="left",
+                )
+                for widget in (
+                    self._usage_heading_label, self._usage_five_hour_label, self._usage_five_hour_bar,
+                    self._usage_five_hour_expiry, self._usage_weekly_label, self._usage_weekly_bar,
+                    self._usage_weekly_expiry, self._usage_note_label,
+                ):
+                    widget.pack_forget()
         else:
             self._account_plan_label = None
             self._usage_heading_label = None
@@ -978,7 +1135,7 @@ class NovaCopilotApp:
             if self._account_email_entry:
                 self._account_email_entry.focus_set()
         if self.is_owner:
-            if self._account_plan_label and self._account_plan_label.winfo_exists():
+            if self._account_plan_label and self._account_plan_label.winfo_exists() and self.ai_provider == AI_PROVIDER_CLOUD:
                 self._account_plan_label.configure(text="∞ Unlimited owner usage")
             self._hide_usage_rows_for_owner()
             if self._owner_section and self._owner_section.winfo_exists():
@@ -1282,7 +1439,7 @@ class NovaCopilotApp:
 
         self.update_button = tk.Button(header, text="Update", relief="flat", bd=0, bg=WHITE, fg=ACCENT, activebackground=ACCENT_LIGHT, command=self.check_for_updates, cursor="hand2", font=("Segoe UI", 8, "bold"))
         self.update_button.pack(side="right", padx=(4, 0))
-        self.usage_button = tk.Button(header, text="Usage —", relief="flat", bd=0, bg=WHITE, fg=ACCENT, activebackground=ACCENT_LIGHT, command=self.open_account, cursor="hand2", font=("Segoe UI", 7, "bold"))
+        self.usage_button = tk.Button(header, text="Usage —", relief="flat", bd=0, bg=WHITE, fg=ACCENT, activebackground=ACCENT_LIGHT, command=self.open_account_or_provider, cursor="hand2", font=("Segoe UI", 7, "bold"))
         self.usage_button.pack(side="right", padx=(4, 0))
         self._refresh_usage_button()
         self.account_button = tk.Button(header, text="Account", relief="flat", bd=0, bg=WHITE, fg=ACCENT, activebackground=ACCENT_LIGHT, command=self.open_account, cursor="hand2", font=("Segoe UI", 8, "bold"))
@@ -1364,6 +1521,7 @@ class NovaCopilotApp:
         self.more_menu.add_command(label="New chat", command=self.new_chat)
         self.more_menu.add_command(label="Command palette…  Ctrl+K", command=self.open_command_palette)
         self.more_menu.add_command(label="Account / Sign in…", command=self.open_account)
+        self.more_menu.add_command(label="AI Provider…", command=self.open_ai_provider_settings)
         self.more_menu.add_command(label="Default mode for last app…", command=self.set_mode_for_current_app)
         self.more_menu.add_command(label="Larger text  Ctrl+=", command=self.increase_text_size)
         self.more_menu.add_command(label="Smaller text  Ctrl+-", command=self.decrease_text_size)
@@ -1385,6 +1543,167 @@ class NovaCopilotApp:
         self.more_menu.add_separator()
         self.more_menu.add_command(label="Hide panel", command=self.hide_panel)
         self.more_menu.add_command(label="Quit Caelvyr", command=self.quit_app)
+
+    def open_ai_provider_settings(self) -> None:
+        if self._provider_window and self._provider_window.winfo_exists():
+            self._provider_window.lift()
+            return
+
+        window = tk.Toplevel(self.root)
+        self._provider_window = window
+        window.title("Caelvyr AI Provider")
+        window.transient(self.root)
+        window.resizable(False, False)
+        window.configure(bg=WHITE)
+        body = tk.Frame(window, bg=WHITE, padx=18, pady=15)
+        body.pack(fill="both", expand=True)
+        tk.Label(body, text="AI Provider", bg=WHITE, fg=INK, font=("Segoe UI Semibold", 14), anchor="w").pack(fill="x")
+        tk.Label(body, text="Choose where Caelvyr sends chat requests.", bg=WHITE, fg=MUTED, font=("Segoe UI", 9), anchor="w").pack(fill="x", pady=(2, 10))
+
+        provider_var = tk.StringVar(value=AI_PROVIDER_TITLES[self.ai_provider])
+        base_url_var = tk.StringVar(value=self.ai_base_url or AI_PROVIDER_DEFAULT_URLS[self.ai_provider])
+        model_var = tk.StringVar(value=self.ai_model)
+        key_var = tk.StringVar()
+        forget_key_var = tk.BooleanVar(value=False)
+        selected_saved_key = {"value": self.provider_api_key}
+        has_saved_key = bool(selected_saved_key["value"])
+
+        tk.Label(body, text="Provider", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
+        provider_picker = ttk.Combobox(body, textvariable=provider_var, values=tuple(AI_PROVIDER_CHOICES), state="readonly")
+        provider_picker.pack(fill="x", pady=(2, 8))
+
+        tk.Label(body, text="Base URL", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
+        base_url_entry = tk.Entry(body, textvariable=base_url_var, font=("Segoe UI", 9), relief="solid", bd=1)
+        base_url_entry.pack(fill="x", pady=(2, 7))
+        tk.Label(body, text="Model ID", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
+        model_entry = tk.Entry(body, textvariable=model_var, font=("Segoe UI", 9), relief="solid", bd=1)
+        model_entry.pack(fill="x", pady=(2, 7))
+        tk.Label(body, text="API key (not needed for Ollama)", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
+        key_entry = tk.Entry(body, textvariable=key_var, show="•", font=("Segoe UI", 9), relief="solid", bd=1)
+        key_entry.pack(fill="x", pady=(2, 3))
+        saved_key_label = tk.Label(body, text="A key is saved encrypted with Windows DPAPI. Leave blank to keep it.", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w")
+        forget_key_check = tk.Checkbutton(body, text="Remove saved key", variable=forget_key_var, bg=WHITE, fg=MUTED, activebackground=WHITE, font=("Segoe UI", 8))
+        if has_saved_key:
+            saved_key_label.pack(fill="x", pady=(0, 5))
+            forget_key_check.pack(anchor="w", pady=(0, 5))
+
+        note = tk.Label(
+            body,
+            text="Caelvyr Cloud uses your Caelvyr account and shared limits. BYOK requests go directly to the provider, bypass Caelvyr limits, and may be billed by that provider. The selected model is used for all response modes. Ollama runs locally. Cloud-only agent plugins are unavailable with direct providers.",
+            bg=WHITE, fg=MUTED, font=("Segoe UI", 8), wraplength=410, justify="left", anchor="w"
+        )
+        note.pack(fill="x", pady=(4, 7))
+        status = tk.Label(body, text="", bg=WHITE, fg=ACCENT, font=("Segoe UI", 8), wraplength=410, justify="left", anchor="w")
+        status.pack(fill="x", pady=(0, 7))
+
+        def selected_provider() -> str:
+            return AI_PROVIDER_CHOICES.get(provider_var.get(), AI_PROVIDER_CLOUD)
+
+        def provider_changed(_event: Any = None) -> None:
+            selected = selected_provider()
+            base_url_var.set(AI_PROVIDER_DEFAULT_URLS[selected])
+            selected_saved_key["value"] = self._load_provider_api_key(selected)
+            key_var.set("")
+            if selected_saved_key["value"]:
+                saved_key_label.configure(text="A key is saved encrypted with Windows DPAPI. Leave blank to keep it.")
+                if not saved_key_label.winfo_manager():
+                    saved_key_label.pack(fill="x", pady=(0, 5))
+                if not forget_key_check.winfo_manager():
+                    forget_key_check.pack(anchor="w", pady=(0, 5))
+            else:
+                saved_key_label.pack_forget()
+                forget_key_check.pack_forget()
+                forget_key_var.set(False)
+            status.configure(text="")
+
+        provider_picker.bind("<<ComboboxSelected>>", provider_changed)
+
+        def save_settings(*, show_status: bool = True) -> bool:
+            try:
+                selected = selected_provider()
+                normalized_provider, normalized_url = _validate_ai_provider(selected, base_url_var.get())
+                draft_key = key_var.get().strip()
+                if forget_key_var.get():
+                    self._save_provider_api_key(normalized_provider, None)
+                    self.provider_api_key = ""
+                    selected_saved_key["value"] = ""
+                elif draft_key:
+                    self._save_provider_api_key(normalized_provider, draft_key)
+                    self.provider_api_key = draft_key
+                    selected_saved_key["value"] = draft_key
+                else:
+                    self.provider_api_key = selected_saved_key["value"]
+                self.ai_provider = normalized_provider
+                self.ai_base_url = normalized_url
+                self.ai_model = model_var.get().strip() if normalized_provider != AI_PROVIDER_CLOUD else ""
+                self.preferences["ai_provider"] = self.ai_provider
+                self.preferences["ai_base_url"] = self.ai_base_url
+                self.preferences["ai_model"] = self.ai_model
+                save_preferences(self.preferences)
+                self.connected = False
+                self.connection_status = "Provider changed · check connection"
+                self.status_label.configure(text=self.connection_status)
+                self.status_dot.configure(fg=ORANGE)
+                key_var.set("")
+                forget_key_var.set(False)
+                if self.provider_api_key:
+                    saved_key_label.configure(text="A key is saved encrypted with Windows DPAPI. Leave blank to keep it.")
+                    if not saved_key_label.winfo_manager():
+                        saved_key_label.pack(fill="x", pady=(0, 5))
+                    if not forget_key_check.winfo_manager():
+                        forget_key_check.pack(anchor="w", pady=(0, 5))
+                else:
+                    saved_key_label.pack_forget()
+                    forget_key_check.pack_forget()
+                self._refresh_usage_button()
+                if show_status:
+                    status.configure(text="Provider settings saved.", fg=GREEN)
+                return True
+            except Exception as exc:
+                status.configure(text=str(exc), fg=ORANGE)
+                return False
+
+        def test_connection() -> None:
+            if not save_settings(show_status=False):
+                return
+            status.configure(text="Testing connection…", fg=ACCENT)
+
+            def worker() -> None:
+                try:
+                    if self.ai_provider == AI_PROVIDER_CLOUD:
+                        request = urllib.request.Request(CHAT_URL, headers={"User-Agent": f"Caelvyr-Copilot-Windows/{APP_VERSION}"}, method="GET")
+                        with urllib.request.urlopen(request, timeout=12) as response:
+                            health = json.loads(response.read(64 * 1024).decode("utf-8", "replace"))
+                        if health.get("ok") is not True or health.get("keyConfigured") is not True:
+                            raise RuntimeError("Caelvyr Cloud is reachable, but its model service is not ready.")
+                        message = "Connected to Caelvyr Cloud."
+                    else:
+                        message = _test_openai_compatible_endpoint(self.ai_provider, self.ai_base_url, self.provider_api_key)
+                    color = GREEN
+                except Exception as exc:
+                    message, color = str(exc), ORANGE
+                def show_result() -> None:
+                    if window.winfo_exists():
+                        status.configure(text=message, fg=color)
+                self.root.after(0, show_result)
+
+            threading.Thread(target=worker, daemon=True).start()
+
+        buttons = tk.Frame(body, bg=WHITE)
+        buttons.pack(fill="x", pady=(5, 0))
+        tk.Button(buttons, text="Close", command=window.destroy, padx=12, pady=5).pack(side="right")
+        tk.Button(buttons, text="Test Connection", command=test_connection, padx=10, pady=5).pack(side="right", padx=(0, 7))
+        tk.Button(buttons, text="Save Provider", bg=ACCENT, fg=WHITE, relief="flat", command=save_settings, padx=12, pady=5).pack(side="right", padx=(0, 7))
+
+        def close_window() -> None:
+            self._provider_window = None
+            window.destroy()
+
+        window.protocol("WM_DELETE_WINDOW", close_window)
+        window.update_idletasks()
+        window.geometry(f"450x{window.winfo_reqheight()}")
+        self._apply_text_scale(window)
+        window.grab_set()
 
     def _build_history_menu(self) -> None:
         self.history_menu = tk.Menu(self.root, tearoff=0, font=("Segoe UI", 9))
@@ -2386,6 +2705,8 @@ class NovaCopilotApp:
             if patch_context else ""
         )
         system_prompt = f"Active response mode ({api_mode}): {MODE_INSTRUCTIONS[mode]} {word_doc_instruction} {patch_instruction}"
+        if self.ai_provider != AI_PROVIDER_CLOUD:
+            system_prompt += " Direct-provider mode is active: Caelvyr Cloud agent plugins are unavailable. Do not claim to have searched GitHub, searched local documents, or used a server tool unless that result is explicitly included in the supplied context. Use only the message content and context the app provided."
         if patch_context:
             system_prompt += " Return only the unified diff, with no Markdown fence, explanation, or unrelated text."
         else:
@@ -2415,9 +2736,15 @@ class NovaCopilotApp:
             "caelvyr/precision": 1024,
             "caelvyr/agent": 2048,
         }[usage_model_id]
+        provider_config = {
+            "provider": self.ai_provider,
+            "base_url": self.ai_base_url,
+            "model": self.ai_model,
+            "api_key": self.provider_api_key,
+        }
         threading.Thread(
             target=self._stream_reply,
-            args=(thread_id, self.response_message_id, api_messages, request_control, usage_model_id, reserved_output_tokens),
+            args=(thread_id, self.response_message_id, api_messages, request_control, usage_model_id, reserved_output_tokens, provider_config),
             daemon=True,
         ).start()
 
@@ -2583,7 +2910,12 @@ class NovaCopilotApp:
         request_control: ActiveRequest,
         usage_model_id: str,
         reserved_output_tokens: int,
+        provider_config: dict[str, str],
     ) -> None:
+        if provider_config.get("provider", AI_PROVIDER_CLOUD) != AI_PROVIDER_CLOUD:
+            self._stream_openai_compatible_reply(thread_id, message_id, messages, request_control, provider_config)
+            return
+
         response = None
         access_token = None
         reservation_id = str(uuid.uuid4())
@@ -2696,6 +3028,98 @@ class NovaCopilotApp:
             except Exception:
                 pass
 
+    def _stream_openai_compatible_reply(
+        self,
+        thread_id: str,
+        message_id: str,
+        messages: list[dict[str, str]],
+        request_control: ActiveRequest,
+        provider_config: dict[str, str],
+    ) -> None:
+        response = None
+        try:
+            provider, base_url = _validate_ai_provider(provider_config.get("provider", ""), provider_config.get("base_url", ""))
+            model = provider_config.get("model", "").strip()
+            api_key = provider_config.get("api_key", "").strip()
+            if not model:
+                raise ValueError("Choose a model ID in AI Provider settings before chatting.")
+            if provider in AI_PROVIDERS_REQUIRING_KEY and not api_key:
+                raise ValueError("Add an API key in AI Provider settings before chatting.")
+            request_messages = [dict(message) for message in messages]
+            if request_messages and request_messages[0].get("role") == "assistant":
+                request_messages[0]["role"] = "system"
+            payload = {"model": model, "messages": request_messages, "stream": True}
+            headers = {
+                "Content-Type": "application/json",
+                "Accept": "text/event-stream",
+                "User-Agent": f"Caelvyr-Copilot-Windows/{APP_VERSION}",
+            }
+            if api_key:
+                headers["Authorization"] = f"Bearer {api_key}"
+            request = urllib.request.Request(
+                base_url + "/chat/completions",
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                headers=headers,
+                method="POST",
+            )
+            response = _open_provider_request(request, timeout=180)
+            if not request_control.attach_response(response):
+                self.events.put(("finished", (thread_id, message_id, None, True)))
+                return
+            for raw_line in response:
+                if request_control.cancelled.is_set():
+                    break
+                line = raw_line.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    chunk = json.loads(data)
+                except (json.JSONDecodeError, TypeError):
+                    continue
+                error = chunk.get("error") if isinstance(chunk, dict) else None
+                if error:
+                    detail = error.get("message") if isinstance(error, dict) else str(error)
+                    raise RuntimeError(detail or "The provider reported a streaming error.")
+                choices = chunk.get("choices", []) if isinstance(chunk, dict) else []
+                if not isinstance(choices, list) or not choices:
+                    continue
+                delta = choices[0].get("delta", {}) if isinstance(choices[0], dict) else {}
+                content = delta.get("content") if isinstance(delta, dict) else None
+                if isinstance(content, str) and content:
+                    self.events.put(("delta", (thread_id, message_id, content)))
+            self.events.put(("finished", (thread_id, message_id, None, request_control.cancelled.is_set())))
+        except urllib.error.HTTPError as exc:
+            if request_control.cancelled.is_set():
+                self.events.put(("finished", (thread_id, message_id, None, True)))
+            else:
+                try:
+                    detail = exc.read(8192).decode("utf-8", "replace").strip()
+                    try:
+                        parsed = json.loads(detail)
+                        error = parsed.get("error") if isinstance(parsed, dict) else None
+                        detail = error.get("message") if isinstance(error, dict) else (str(error) if error else detail)
+                    except (json.JSONDecodeError, AttributeError):
+                        pass
+                except Exception:
+                    detail = ""
+                self.events.put(("finished", (thread_id, message_id, f"Provider request failed (HTTP {exc.code}): {detail[:450]}", False)))
+            try:
+                exc.close()
+            except Exception:
+                pass
+        except Exception as exc:
+            self.events.put(("finished", (thread_id, message_id, None if request_control.cancelled.is_set() else f"Provider connection error: {exc}", request_control.cancelled.is_set())))
+        finally:
+            if response is not None:
+                request_control.clear_response(response)
+                try:
+                    response.close()
+                except Exception:
+                    pass
+
     def stop_response(self) -> None:
         request_control = self.active_request
         if request_control is None:
@@ -2758,12 +3182,18 @@ class NovaCopilotApp:
                     self.is_owner = bool(payload)
                     self._owner_status_pending = False
                     if self._account_plan_label and self._account_plan_label.winfo_exists():
-                        self._account_plan_label.configure(text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage")
+                        if self.ai_provider == AI_PROVIDER_CLOUD:
+                            self._account_plan_label.configure(text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage")
+                        else:
+                            self._account_plan_label.configure(text=f"Using {AI_PROVIDER_TITLES[self.ai_provider]}. Cloud limits and refill credits do not apply; provider billing applies.")
                     self._refresh_usage_button()
                     if self.is_owner:
-                        self._show_owner_usage_bar()
+                        if self.ai_provider == AI_PROVIDER_CLOUD:
+                            self._show_owner_usage_bar()
+                        else:
+                            self._hide_owner_usage_bar()
                         self._hide_usage_rows_for_owner()
-                        if self._account_plan_label and self._account_plan_label.winfo_exists():
+                        if self._account_plan_label and self._account_plan_label.winfo_exists() and self.ai_provider == AI_PROVIDER_CLOUD:
                             self._account_plan_label.configure(text="∞ Unlimited owner usage")
                         if self._owner_section and self._owner_section.winfo_exists():
                             self._owner_section.pack_forget()
@@ -2803,7 +3233,10 @@ class NovaCopilotApp:
                             self._account_signin_frame.pack_forget()
                         if self._account_signin_toggle_button and self._account_signin_toggle_button.winfo_exists():
                             self._account_signin_toggle_button.configure(text="Owner profile active", state="disabled")
-                        self._show_owner_usage_bar()
+                        if self.ai_provider == AI_PROVIDER_CLOUD:
+                            self._show_owner_usage_bar()
+                        else:
+                            self._hide_owner_usage_bar()
                         self._hide_usage_rows_for_owner()
                     elif self._account_status_label and self._account_status_label.winfo_exists():
                         self._account_status_label.configure(text=error or "That owner code is invalid or already claimed.", fg=ORANGE)
@@ -2933,7 +3366,15 @@ class NovaCopilotApp:
     def check_connection(self) -> None:
         self.status_label.configure(text="Checking Caelvyr…")
         self.status_dot.configure(fg=ORANGE)
-        threading.Thread(target=self._health_check_worker, daemon=True).start()
+        worker = self._health_check_worker if self.ai_provider == AI_PROVIDER_CLOUD else self._direct_provider_health_check_worker
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _direct_provider_health_check_worker(self) -> None:
+        try:
+            message = _test_openai_compatible_endpoint(self.ai_provider, self.ai_base_url, self.provider_api_key)
+            self.events.put(("health", (True, message)))
+        except Exception as exc:
+            self.events.put(("health", (False, f"Provider unavailable: {exc}")))
 
     def _health_check_worker(self) -> None:
         request = urllib.request.Request(CHAT_URL, headers={"User-Agent": f"Caelvyr-Copilot-Windows/{APP_VERSION}"}, method="GET")

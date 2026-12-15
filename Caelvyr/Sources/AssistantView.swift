@@ -946,13 +946,23 @@ struct AssistantView: View {
     }
 
     private var creditMeter: some View {
-        Button { showsAccountSheet = true } label: {
+        Button {
+            if accountStore.usesCaelvyrCloud { showsAccountSheet = true }
+            else { onShowPreferences() }
+        } label: {
             HStack(spacing: 7) {
-                Image(systemName: accountStore.isOwner ? "bolt.fill" : "sparkles")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(accountStore.isOwner ? Color.purple : accent)
-
-                if accountStore.isOwner {
+                if !accountStore.usesCaelvyrCloud {
+                    let provider = accountStore.aiProviderConfiguration.provider
+                    Image(systemName: provider == .ollama ? "desktopcomputer" : "key.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(provider == .ollama ? accent : Color.purple)
+                    Text(provider.badgeTitle)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(ink)
+                } else if accountStore.isOwner {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Color.purple)
                     HStack(spacing: 4) {
                         Text("∞")
                             .font(.system(size: 13, weight: .bold, design: .rounded))
@@ -968,10 +978,16 @@ struct AssistantView: View {
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(.orange)
                 } else if !accountStore.hasVerifiedCreditBalance {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(accent)
                     Text("Usage —")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundStyle(muted)
                 } else {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(accent)
                     compactUsageGauge(title: "5h", percent: accountStore.fiveHourUsagePercent)
                     compactUsageGauge(title: "Week", percent: accountStore.weeklyUsagePercent)
                 }
@@ -983,12 +999,16 @@ struct AssistantView: View {
             .contentShape(RoundedRectangle(cornerRadius: 9))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(accountStore.isOwner
-            ? "Unlimited owner usage"
-            : accountStore.hasVerifiedCreditBalance
-                ? "Usage: \(accountStore.fiveHourUsagePercent)% of the 5-hour limit and \(accountStore.weeklyUsagePercent)% of the weekly limit used\(accountStore.hasRefillBalance ? ", refill balance available" : "")"
-                : "Usage status unavailable")
-        .help(creditMeterHelp)
+        .accessibilityLabel(!accountStore.usesCaelvyrCloud
+            ? "Using \(accountStore.aiProviderConfiguration.provider.title). Open Preferences to change provider settings."
+            : accountStore.isOwner
+                ? "Unlimited owner usage"
+                : accountStore.hasVerifiedCreditBalance
+                    ? "Usage: \(accountStore.fiveHourUsagePercent)% of the 5-hour limit and \(accountStore.weeklyUsagePercent)% of the weekly limit used\(accountStore.hasRefillBalance ? ", refill balance available" : "")"
+                    : "Usage status unavailable")
+        .help(accountStore.usesCaelvyrCloud
+              ? creditMeterHelp
+              : "Direct provider usage bypasses Caelvyr Cloud limits. Click to configure the provider.")
     }
 
     private func compactUsageGauge(title: String, percent: Int) -> some View {

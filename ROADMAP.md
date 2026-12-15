@@ -6,7 +6,7 @@ Collected December 14, 2026. This is a brainstorm backlog, not a committed relea
 
 Make Caelvyr useful from the material a person is already reading: select text, ask a question, and keep learning without switching apps.
 
-**Current status:** The first slice shipped in Caelvyr 2.6.0. Caelvyr 2.7.0 adds reviewed study-note preparation from selected text, screenshots, PDFs and documents. Caelvyr 2.8.0 adds an editable review editor with `.docx` and `.pdf` export. GitHub Actions builds the universal DMG and Sparkle ZIP; the Services menu action has not been exercised locally because this Mac does not have the full Xcode app selected.
+**Current status:** The first slice shipped in Caelvyr 2.6.0. Caelvyr 2.7.0 adds reviewed study-note preparation from selected text, screenshots, PDFs and documents. Caelvyr 2.8.0 adds an editable review editor with `.docx` and `.pdf` export. Caelvyr 2.9.0 adds a compact command palette. GitHub Actions builds the universal DMG and Sparkle ZIP; the Services menu action has not been exercised locally because this Mac does not have the full Xcode app selected.
 
 ### 1. Ask Caelvyr about selected text — shipped in 2.6.0
 
@@ -41,11 +41,11 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 - An optional Diagnostics panel could show measured connection reuse, first-token latency, and memory usage. Avoid fixed promotional numbers: latency and memory vary by machine, model, and network.
 - Keep diagnostics out of the normal chat header so the study UI remains uncluttered.
 
-### Bring Your Own Key and local Ollama
+### Bring Your Own Key and local Ollama — Mac shipped in 2.10.0; Windows source in development
 
-- Add an advanced provider setting for an OpenRouter key or a local Ollama endpoint.
-- Store provider keys only in macOS Keychain and send them directly to the selected provider. Explain that OpenRouter usage may cost money; local Ollama avoids hosted inference charges but needs a compatible local model and sufficient hardware.
-- This requires a provider abstraction, streaming and error handling for each backend, and a clear split between Caelvyr’s shared quota and direct provider usage. Treat it as a larger power-user project.
+- Add provider settings for Caelvyr Cloud, OpenRouter, OpenAI-compatible custom endpoints, and local Ollama on macOS and Windows.
+- Store keys in macOS Keychain or Windows DPAPI and send direct-provider requests straight to the selected endpoint. Hosted providers may charge the user; local Ollama needs a compatible model and sufficient hardware.
+- Keep Caelvyr Cloud as the default and separate its shared quota from direct-provider usage. Cloud-only agent plugins stay unavailable in direct mode; local tools remain explicit app actions.
 
 ### Selection-to-diff anywhere
 
@@ -61,7 +61,7 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 
 ## Small polish ideas
 
-- **⌘K command palette** for new chats, modes, attachments, study notes, and context options — implemented in unreleased Caelvyr 2.9.0.
+- **⌘K command palette** for new chats, modes, attachments, study notes, and context options — shipped in Caelvyr 2.9.0.
 - Click a usage meter to see rolling reset times without adding more permanent header content.
 - Add small hover actions for **Continue**, **Shorten**, and **Make a task list**.
 - Show a concise release summary before update approval.

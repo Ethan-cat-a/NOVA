@@ -29,11 +29,14 @@ final class NovaAccountStore: ObservableObject {
     @Published private(set) var isRefreshingCreditBalance = false
     @Published private(set) var creditServiceUnavailable = false
     @Published private(set) var hasRefillBalance = false
+    @Published private(set) var aiProviderConfiguration = AIProviderConfiguration()
 
     private let supabaseURL = URL(string: "https://nhzpodixkjhynvcwnzok.supabase.co")!
     private let publishableKey = "sb_publishable_LqyBAJMOMir72jmLcziX_A_wArHa_L0"
     private let keychainService = "com.novatechnologies.novacopilot.auth"
     private let keychainAccount = "supabase-session"
+    private let providerKeychainService = "com.novatechnologies.caelvyr.ai"
+    private let providerSettingsDefaultsKey = "com.caelvyr.ai-provider-settings.v1"
     private let oauthCallbackScheme = "com.novatechnologies.novacopilot"
     private var pendingPKCEVerifier: String?
 
@@ -41,20 +44,117 @@ final class NovaAccountStore: ObservableObject {
     var hasSession: Bool { session != nil }
     var isGuest: Bool { session?.isAnonymous == true }
     var displayedUsagePercent: Int { max(fiveHourUsagePercent, weeklyUsagePercent) }
-
-    static func estimatedTokens(utf8ByteCount: Int) -> Int {
-        guard utf8ByteCount > 0 else { return 0 }
-        return max(1, (utf8ByteCount + 3) / 4)
-    }
-
-    static func estimatedInputTokens(for messages: [NovaAPIMessage]) -> Int {
-        messages.reduce(0) { total, message in
-            total + estimatedTokens(utf8ByteCount: message.content.utf8.count) + 4
-        }
-    }
+    var usesCaelvyrCloud: Bool { aiProviderConfiguration.provider == .caelvyrCloud }
 
     private init() {
         session = loadSession()
+        aiProviderConfiguration = loadAIProviderConfiguration()
+    }
+
+    func saveAIProviderSettings(
+        provider: AIProvider,
+        baseURL: String,
+        modelOverride: String,
+        apiKey: String,
+        removeSavedAPIKey: Bool = false
+    ) throws {
+        let normalizedBaseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if provider != .caelvyrCloud {
+            try Self.validateProviderBaseURL(normalizedBaseURL)
+        }
+
+        if removeSavedAPIKey {
+            try saveProviderAPIKey(nil, for: provider)
+        } else {
+            let cleanedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !cleanedKey.isEmpty { try saveProviderAPIKey(cleanedKey, for: provider) }
+        }
+
+        let configuration = AIProviderConfiguration(
+            provider: provider,
+            baseURL: provider == .caelvyrCloud ? "" : normalizedBaseURL,
+            modelOverride: provider == .caelvyrCloud ? "" : modelOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+        guard let data = try? JSONEncoder().encode(configuration) else {
+            throw NovaAccountError.message("Caelvyr couldn’t save the AI provider settings.")
+        }
+        UserDefaults.standard.set(data, forKey: providerSettingsDefaultsKey)
+        aiProviderConfiguration = configuration
+    }
+
+    func savedProviderAPIKeyExists(for provider: AIProvider) -> Bool {
+        (try? providerAPIKey(for: provider))?.isEmpty == false
+    }
+
+    func providerAPIKey(for provider: AIProvider) throws -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: providerKeychainService,
+            kSecAttrAccount as String: provider.rawValue,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data,
+              let key = String(data: data, encoding: .utf8) else {
+            throw NovaAccountError.message("Caelvyr couldn’t read the provider key from Keychain.")
+        }
+        return key
+    }
+
+    private func saveProviderAPIKey(_ key: String?, for provider: AIProvider) throws {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: providerKeychainService,
+            kSecAttrAccount as String: provider.rawValue
+        ]
+        guard let key, !key.isEmpty else {
+            let status = SecItemDelete(query as CFDictionary)
+            guard status == errSecSuccess || status == errSecItemNotFound else {
+                throw NovaAccountError.message("Caelvyr couldn’t remove the provider key from Keychain.")
+            }
+            return
+        }
+        let data = Data(key.utf8)
+        let update: [String: Any] = [kSecValueData as String: data]
+        let updateStatus = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+        if updateStatus == errSecSuccess { return }
+        guard updateStatus == errSecItemNotFound else {
+            throw NovaAccountError.message("Caelvyr couldn’t update the provider key in Keychain.")
+        }
+        var attributes = query
+        attributes[kSecValueData as String] = data
+        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        guard SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess else {
+            throw NovaAccountError.message("Caelvyr couldn’t save the provider key in Keychain.")
+        }
+    }
+
+    private func loadAIProviderConfiguration() -> AIProviderConfiguration {
+        guard let data = UserDefaults.standard.data(forKey: providerSettingsDefaultsKey),
+              var configuration = try? JSONDecoder().decode(AIProviderConfiguration.self, from: data) else {
+            return AIProviderConfiguration()
+        }
+        if configuration.provider != .caelvyrCloud && configuration.baseURL.isEmpty {
+            configuration.baseURL = configuration.provider.defaultBaseURL
+        }
+        return configuration
+    }
+
+    private static func validateProviderBaseURL(_ value: String) throws {
+        guard let components = URLComponents(string: value),
+              let scheme = components.scheme?.lowercased(),
+              let host = components.host?.lowercased(),
+              components.user == nil, components.password == nil,
+              components.query == nil, components.fragment == nil else {
+            throw NovaAccountError.message("Enter a valid provider base URL, such as https://api.openai.com/v1.")
+        }
+        let localHost = ["localhost", "127.0.0.1", "::1"].contains(host)
+        guard scheme == "https" || (scheme == "http" && localHost) else {
+            throw NovaAccountError.message("Provider URLs must use HTTPS. HTTP is allowed only for localhost Ollama.")
+        }
     }
 
     func signIn(email: String, password: String) async throws {
@@ -88,7 +188,7 @@ final class NovaAccountStore: ObservableObject {
     }
 
     func refreshCreditBalance() async {
-        guard session != nil else { return }
+        guard usesCaelvyrCloud, session != nil else { return }
         isRefreshingCreditBalance = true
         defer { isRefreshingCreditBalance = false }
 
@@ -99,89 +199,6 @@ final class NovaAccountStore: ObservableObject {
             applyUsageStatus(status)
         } catch {
             creditServiceUnavailable = true
-        }
-    }
-
-    func authorizeChatRequest(
-        modelID: String,
-        estimatedInputTokens: Int,
-        reservedOutputTokens: Int
-    ) async throws -> NovaUsageReservation {
-        let accessToken = try await accessTokenForRequest()
-        let requestID = UUID()
-        let estimatedTotal = max(1, estimatedInputTokens + reservedOutputTokens)
-        let multiplier = Self.modelMultiplier(for: modelID)
-        let reservedTokens = Int(ceil(Double(estimatedTotal) * multiplier))
-        guard reservedTokens <= 260_000 else {
-            throw NovaAccountError.message("This chat contains too much text to reserve usage safely. Shorten the prompt or remove some attached content and try again.")
-        }
-        let data: Data
-        do {
-            data = try await rpc(
-                path: "/rest/v1/rpc/nova_copilot_reserve_tokens",
-                body: [
-                    "p_request_id": requestID.uuidString,
-                    "p_reserved_tokens": reservedTokens,
-                    "p_mode": modelID
-                ],
-                token: accessToken
-            )
-        } catch {
-            throw NovaAccountError.message("Usage limits couldn’t be verified. Please check your connection and try again.")
-        }
-
-        let result = try JSONDecoder().decode(ChatAuthorizationResponse.self, from: data)
-        guard result.allowed == true else {
-            switch result.reason ?? "" {
-            case "five_hour_limit":
-                throw NovaAccountError.message("You’ve reached the 5-hour limit. Wait for the window to reset or redeem a refill code.")
-            case "weekly_limit":
-                throw NovaAccountError.message("You’ve reached the weekly limit. Wait for the window to reset or redeem a refill code.")
-            case "rate_limit":
-                let seconds = max(1, result.retryAfterSeconds ?? 60)
-                throw NovaAccountError.message("You’re sending messages too quickly. Try again in \(seconds) seconds.")
-            case "duplicate_request":
-                throw NovaAccountError.message("This request could not be authorized. Send it again as a new message.")
-            default:
-                throw NovaAccountError.message("Your usage profile couldn’t be verified. Please try again.")
-            }
-        }
-        return NovaUsageReservation(requestID: requestID, accessToken: accessToken, modelMultiplier: multiplier)
-    }
-
-    func settleChatRequest(
-        _ reservation: NovaUsageReservation,
-        succeeded: Bool,
-        inputTokens: Int,
-        outputTokens: Int,
-        usageIsEstimated: Bool = true
-    ) async throws {
-        let token = try await accessTokenForRequest()
-        let data: Data
-        if succeeded {
-            let weightedInput = Int(ceil(Double(max(0, inputTokens)) * reservation.modelMultiplier))
-            let weightedOutput = Int(ceil(Double(max(0, outputTokens)) * reservation.modelMultiplier))
-            data = try await rpc(
-                path: "/rest/v1/rpc/nova_copilot_settle_tokens",
-                body: [
-                    "p_request_id": reservation.requestID.uuidString,
-                    "p_total_tokens": min(1_000_000, weightedInput + weightedOutput),
-                    "p_prompt_tokens": min(1_000_000, weightedInput),
-                    "p_completion_tokens": min(1_000_000, weightedOutput),
-                    "p_estimated": usageIsEstimated
-                ],
-                token: token
-            )
-        } else {
-            data = try await rpc(
-                path: "/rest/v1/rpc/nova_copilot_cancel_token_reservation",
-                body: ["p_request_id": reservation.requestID.uuidString],
-                token: token
-            )
-        }
-        let result = try JSONDecoder().decode(TokenOperationResponse.self, from: data)
-        guard result.ok == true else {
-            throw NovaAccountError.message("Usage could not be updated yet.")
         }
     }
 
@@ -214,15 +231,6 @@ final class NovaAccountStore: ObservableObject {
     private static func usagePercentage(used: Int?, limit: Int?) -> Int {
         guard let used, let limit, limit > 0 else { return 0 }
         return min(100, max(0, Int(ceil(Double(used) * 100 / Double(limit)))))
-    }
-
-    private static func modelMultiplier(for modelID: String) -> Double {
-        switch modelID {
-        case "caelvyr/rapid": return 1.0
-        case "caelvyr/precision": return 1.5
-        case "caelvyr/agent": return 2.0
-        default: return 2.0
-        }
     }
 
     func redeemOwnerCode(_ code: String) async throws {
@@ -601,29 +609,6 @@ private struct TokenStatusResponse: Decodable {
         case refillTokens = "refill_tokens"
     }
 }
-
-private struct TokenOperationResponse: Decodable {
-    let ok: Bool?
-}
-
-struct NovaUsageReservation: Sendable {
-    let requestID: UUID
-    let accessToken: String
-    let modelMultiplier: Double
-}
-
-private struct ChatAuthorizationResponse: Decodable {
-    let allowed: Bool?
-    let reason: String?
-    let retryAfterSeconds: Int?
-
-    enum CodingKeys: String, CodingKey {
-        case allowed
-        case reason
-        case retryAfterSeconds = "retry_after_seconds"
-    }
-}
-
 
 private struct AuthErrorResponse: Decodable {
     let message: String?

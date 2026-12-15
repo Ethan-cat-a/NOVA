@@ -17,6 +17,21 @@ enum NovaNetworkSession {
 private final class NovaNetworkMetricsDelegate: NSObject, URLSessionTaskDelegate {
     private let logger = Logger(subsystem: "com.novatechnologies.novacopilot", category: "Network")
 
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        if let oldRequest = task.currentRequest,
+           Self.origin(oldRequest.url) != Self.origin(request.url) {
+            completionHandler(nil)
+            return
+        }
+        completionHandler(request)
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
         guard let transaction = metrics.transactionMetrics.last else { return }
         let tlsMilliseconds = Self.milliseconds(from: transaction.secureConnectionStartDate, to: transaction.secureConnectionEndDate)
@@ -32,6 +47,12 @@ private final class NovaNetworkMetricsDelegate: NSObject, URLSessionTaskDelegate
     private static func milliseconds(from start: Date?, to end: Date?) -> Int? {
         guard let start, let end else { return nil }
         return max(0, Int((end.timeIntervalSince(start) * 1_000).rounded()))
+    }
+
+    private static func origin(_ url: URL?) -> String? {
+        guard let url, let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased() else { return nil }
+        let port = url.port ?? (scheme == "https" ? 443 : 80)
+        return "\(scheme)://\(host):\(port)"
     }
 }
 
@@ -64,13 +85,147 @@ final class NovaAPIClient {
         }
     }
 
-    /// Streams directly from NOVA V8 after the app has reserved usage for this request.
+    /// Streams from NOVA V8; the authenticated gateway owns usage reservation and settlement.
     func stream(
         messages: [NovaAPIMessage],
-        accessToken: String,
+        accessToken: String?,
+        configuration: AIProviderConfiguration,
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
-        try await streamV8(messages: messages, accessToken: accessToken, onText: onText)
+        guard configuration.provider != .caelvyrCloud else {
+            guard let accessToken, !accessToken.isEmpty else {
+                throw NovaAPIError.providerConfiguration("Sign in to use Caelvyr Cloud.")
+            }
+            try await streamV8(messages: messages, accessToken: accessToken, onText: onText)
+            return
+        }
+        try await streamOpenAICompatible(messages: messages, configuration: configuration, onText: onText)
+    }
+
+    func testDirectProviderConnection() async throws -> String {
+        let configuration = NovaAccountStore.shared.aiProviderConfiguration
+        guard configuration.provider != .caelvyrCloud else {
+            throw NovaAPIError.providerConfiguration("Select a direct provider first.")
+        }
+        let url = try providerEndpoint(configuration, suffix: "models")
+        let key = try NovaAccountStore.shared.providerAPIKey(for: configuration.provider)
+        if configuration.provider.requiresAPIKey && (key?.isEmpty ?? true) {
+            throw NovaAPIError.providerConfiguration("Add an API key in Preferences first.")
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Caelvyr/2", forHTTPHeaderField: "User-Agent")
+        if let key, !key.isEmpty { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+        request.timeoutInterval = 12
+        let (data, response) = try await NovaNetworkSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            let detail = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
+                .flatMap { ($0["error"] as? [String: Any])?["message"] as? String ?? $0["error"] as? String }
+                ?? String(data: data, encoding: .utf8)
+                ?? "The provider returned an error."
+            throw NovaAPIError.httpStatus(http.statusCode, detail)
+        }
+        return "Connected to \(configuration.provider.title)."
+    }
+
+    private func streamOpenAICompatible(
+        messages: [NovaAPIMessage],
+        configuration: AIProviderConfiguration,
+        onText: @escaping @MainActor (String) -> Void
+    ) async throws {
+        let model = configuration.modelOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !model.isEmpty else {
+            throw NovaAPIError.providerConfiguration("Choose a model ID in Preferences before chatting with this provider.")
+        }
+        let key = try NovaAccountStore.shared.providerAPIKey(for: configuration.provider)
+        if configuration.provider.requiresAPIKey && (key?.isEmpty ?? true) {
+            throw NovaAPIError.providerConfiguration("Add an API key in Preferences before chatting with this provider.")
+        }
+
+        let url = try providerEndpoint(configuration, suffix: "chat/completions")
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.setValue("Caelvyr/2", forHTTPHeaderField: "User-Agent")
+        if let key, !key.isEmpty { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+        request.timeoutInterval = 180
+        let openAIMessages = messages.enumerated().map { index, message in
+            NovaAPIMessage(role: index == 0 && message.role == "assistant" ? "system" : message.role, content: message.content)
+        }
+        request.httpBody = try JSONEncoder().encode(OpenAICompatibleChatRequest(model: model, messages: openAIMessages))
+
+        let (bytes, response) = try await NovaNetworkSession.shared.bytes(for: request)
+        guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            var errorData = Data()
+            for try await byte in bytes {
+                errorData.append(byte)
+                if errorData.count >= 8192 { break }
+            }
+            let object = try? JSONSerialization.jsonObject(with: errorData) as? [String: Any]
+            let nestedError = object?["error"] as? [String: Any]
+            let detail = nestedError?["message"] as? String
+                ?? object?["error"] as? String
+                ?? String(data: errorData, encoding: .utf8)
+                ?? "The provider returned an error."
+            throw NovaAPIError.httpStatus(http.statusCode, detail)
+        }
+
+        var line = Data()
+        for try await byte in bytes {
+            try Task.checkCancellation()
+            if byte == 10 {
+                if try consumeOpenAIEventLine(line, onText: onText) { return }
+                line.removeAll(keepingCapacity: true)
+            } else {
+                line.append(byte)
+            }
+        }
+        if !line.isEmpty { _ = try consumeOpenAIEventLine(line, onText: onText) }
+    }
+
+    private func consumeOpenAIEventLine(
+        _ data: Data,
+        onText: @escaping @MainActor (String) -> Void
+    ) throws -> Bool {
+        var line = data
+        if line.last == 13 { line.removeLast() }
+        guard let text = String(data: line, encoding: .utf8), text.hasPrefix("data:") else { return false }
+        let payload = text.dropFirst(5).trimmingCharacters(in: .whitespaces)
+        if payload == "[DONE]" { return true }
+        guard let json = payload.data(using: .utf8) else { return false }
+        if let object = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+           let errorValue = object["error"] {
+            let nested = errorValue as? [String: Any]
+            let message = nested?["message"] as? String ?? errorValue as? String ?? "The provider reported a streaming error."
+            throw NovaAPIError.providerConfiguration(message)
+        }
+        guard let chunk = try? JSONDecoder().decode(OpenAICompatibleStreamChunk.self, from: json),
+              let content = chunk.choices?.first?.delta?.content,
+              !content.isEmpty else { return false }
+        onText(content)
+        return false
+    }
+
+    private func providerEndpoint(_ configuration: AIProviderConfiguration, suffix: String) throws -> URL {
+        let base = configuration.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let components = URLComponents(string: base),
+              let scheme = components.scheme?.lowercased(),
+              let host = components.host?.lowercased(),
+              components.user == nil, components.password == nil,
+              components.query == nil, components.fragment == nil else {
+            throw NovaAPIError.providerConfiguration("Enter a valid provider base URL in Preferences.")
+        }
+        let isLocalhost = ["localhost", "127.0.0.1", "::1"].contains(host)
+        guard scheme == "https" || (scheme == "http" && isLocalhost),
+              let url = URL(string: base + "/" + suffix) else {
+            throw NovaAPIError.providerConfiguration("Provider URLs must use HTTPS. HTTP is allowed only for localhost Ollama.")
+        }
+        return url
     }
 
     private func streamV8(
@@ -159,6 +314,20 @@ private struct NovaChatRequest: Encodable {
     let messages: [NovaAPIMessage]
 }
 
+private struct OpenAICompatibleChatRequest: Encodable {
+    let model: String
+    let messages: [NovaAPIMessage]
+    let stream = true
+}
+
+private struct OpenAICompatibleStreamChunk: Decodable {
+    struct Choice: Decodable {
+        struct Delta: Decodable { let content: String? }
+        let delta: Delta?
+    }
+    let choices: [Choice]?
+}
+
 private struct GatewayErrorResponse: Decodable {
     let error: String?
 }
@@ -166,6 +335,7 @@ private struct GatewayErrorResponse: Decodable {
 enum NovaAPIError: LocalizedError {
     case invalidResponse
     case connectionUnavailable
+    case providerConfiguration(String)
     case httpStatus(Int, String)
 
     var errorDescription: String? {
@@ -174,6 +344,8 @@ enum NovaAPIError: LocalizedError {
             return "Caelvyr received an invalid response."
         case .connectionUnavailable:
             return "Couldn’t reach the Caelvyr servers. Check your internet connection and try again."
+        case let .providerConfiguration(message):
+            return message
         case let .httpStatus(code, detail):
             let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
             return trimmed.isEmpty ? "Caelvyr request failed (HTTP \(code))." : "Caelvyr request failed (HTTP \(code)): \(trimmed.prefix(450))"

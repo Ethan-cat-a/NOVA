@@ -1,4 +1,13 @@
-# Caelvyr for macOS Version 2.9.0 (unreleased)
+# Caelvyr for macOS Version 2.10.0 (2026-12-15)
+
+- Adds provider selection for Caelvyr Cloud, OpenRouter, OpenAI-compatible custom endpoints, and local Ollama.
+- Stores hosted-provider keys in macOS Keychain, keeps separate keys per provider, and sends direct-provider requests without routing keys or prompts through Caelvyr Cloud.
+- Streams OpenAI-compatible chat completions and adds a connection check; direct providers bypass Caelvyr Cloud quotas and refill credits.
+- Replaces the Cloud usage meter with a compact BYOK or Local provider badge and explains that Cloud-only agent plugins are unavailable on direct providers.
+- Uses the selected model ID for Rapid, Precision and Agent when a direct provider is active.
+- Bumps the Mac marketing version to 2.10.0 and build number to 62.
+
+# Caelvyr for macOS Version 2.9.0 (2026-12-15)
 
 - Adds a searchable **⌘K command palette** for starting chats, switching modes, attaching sources, preparing study notes, and enabling Git or document context.
 - Supports keyboard navigation, Return to run a command, Escape to close, and a compact overlay that does not add permanent controls.

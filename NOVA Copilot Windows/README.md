@@ -44,6 +44,8 @@ Windows supports `.docx` files and PDFs with selectable text. Scanned PDF OCR, i
 
 ## Build from source
 
+The current source branch also includes unreleased direct provider settings under **More → AI Provider**. OpenRouter, OpenAI-compatible endpoints and local Ollama use the selected model ID, with provider keys encrypted per provider using Windows DPAPI. These requests bypass Caelvyr Cloud usage limits; the published 1.9.0 EXE does not include this feature yet.
+
 Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/windows/) and enable **Add Python to PATH** and the Python Launcher. Then run `run.bat`.
 
 To build your own executable, run `build_windows.bat`. The script installs the project dependencies and creates `dist\Caelvyr.exe`.

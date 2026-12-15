@@ -3,16 +3,16 @@
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 2.8.0 adds editable study guides with DOCX and PDF export.</strong></p>
+  <p><strong>Caelvyr 2.10.0 adds OpenRouter, OpenAI-compatible and local Ollama providers on Mac.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.8.0/Caelvyr-2.8.0.dmg"><strong>Download Caelvyr for macOS · 2.8.0 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.10.0/Caelvyr-2.10.0.dmg"><strong>Download Caelvyr for macOS · 2.10.0 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.9.0/Caelvyr-Windows-1.9.0.exe"><strong>Download Caelvyr for Windows · 1.9.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-2.8.0-263C63?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-2.10.0-263C63?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-1.9.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -26,7 +26,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 2.8.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 2.10.0 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -62,9 +62,9 @@
         <li>Answer actions appear on hover, with Copy, Try again and DOCX/PDF export for document drafts</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.8.0/Caelvyr-2.8.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.8.0 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.10.0/Caelvyr-2.10.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.10.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v2.8.0.md">Caelvyr 2.8.0 release notes</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v2.10.0.md">Caelvyr 2.10.0 release notes</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -92,9 +92,13 @@
   </tr>
 </table>
 
-> Current versions: Caelvyr 2.8.0 for macOS and Caelvyr 1.9.0 for Windows.
+> Current versions: Caelvyr 2.10.0 for macOS and Caelvyr 1.9.0 for Windows.
 
-> **Mac install:** The 2.8.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+> **Mac install:** The 2.10.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+
+### Unreleased source features
+
+The 2.10.0 Mac DMG adds direct OpenRouter, OpenAI-compatible and Ollama providers. Windows source also includes provider settings and DPAPI key storage, but the published 1.9.0 Windows executable does not include those changes yet.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 

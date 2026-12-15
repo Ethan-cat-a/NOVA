@@ -550,7 +550,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         }
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 390, height: 345),
+            contentRect: NSRect(x: 0, y: 0, width: 430, height: 560),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -560,6 +560,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         window.contentView = NSHostingView(rootView: UpdaterPreferencesView(
             panelState: panelState,
             updateSettings: UpdaterPreferencesState(updater: updaterController.updater),
+            aiProviderSettings: AIProviderPreferencesState(onSettingsSaved: { [weak self] in
+                self?.chatModel.providerSettingsDidChange()
+            }),
             onCheckForUpdates: { [weak self] in self?.checkForUpdates() }
         ))
         window.center()
@@ -961,9 +964,84 @@ private final class UpdaterPreferencesState: ObservableObject {
     }
 }
 
+@MainActor
+private final class AIProviderPreferencesState: ObservableObject {
+    @Published var provider: AIProvider
+    @Published var baseURL: String
+    @Published var modelOverride: String
+    @Published var apiKeyDraft = ""
+    @Published var hasSavedAPIKey: Bool
+    @Published var statusMessage: String?
+    @Published var isTestingConnection = false
+
+    private let accountStore = NovaAccountStore.shared
+    private let onSettingsSaved: () -> Void
+
+    init(onSettingsSaved: @escaping () -> Void) {
+        self.onSettingsSaved = onSettingsSaved
+        let configuration = NovaAccountStore.shared.aiProviderConfiguration
+        provider = configuration.provider
+        baseURL = configuration.baseURL
+        modelOverride = configuration.modelOverride
+        hasSavedAPIKey = NovaAccountStore.shared.savedProviderAPIKeyExists(for: configuration.provider)
+    }
+
+    func selectProvider(_ value: AIProvider) {
+        guard provider != value else { return }
+        provider = value
+        baseURL = value.defaultBaseURL
+        modelOverride = value == .caelvyrCloud ? "" : modelOverride
+        apiKeyDraft = ""
+        hasSavedAPIKey = accountStore.savedProviderAPIKeyExists(for: value)
+        statusMessage = nil
+    }
+
+    func save(removeSavedAPIKey: Bool = false) throws {
+        try accountStore.saveAIProviderSettings(
+            provider: provider,
+            baseURL: baseURL,
+            modelOverride: modelOverride,
+            apiKey: apiKeyDraft,
+            removeSavedAPIKey: removeSavedAPIKey
+        )
+        apiKeyDraft = ""
+        hasSavedAPIKey = removeSavedAPIKey ? false : (hasSavedAPIKey || accountStore.savedProviderAPIKeyExists(for: provider))
+        onSettingsSaved()
+    }
+
+    func testConnection() async {
+        isTestingConnection = true
+        defer { isTestingConnection = false }
+        do {
+            try save()
+            if provider == .caelvyrCloud {
+                let health = try await NovaAPIClient.shared.healthCheck()
+                guard health.ok == true, health.keyConfigured == true else {
+                    throw NovaAPIError.providerConfiguration("Caelvyr Cloud is reachable, but its model service is not ready.")
+                }
+                statusMessage = "Connected to Caelvyr Cloud."
+            } else {
+                statusMessage = try await NovaAPIClient.shared.testDirectProviderConnection()
+            }
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+
+    func forgetSavedAPIKey() {
+        do {
+            try save(removeSavedAPIKey: true)
+            statusMessage = "Saved API key removed from Keychain."
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+}
+
 private struct UpdaterPreferencesView: View {
     @ObservedObject var panelState: PanelState
     @ObservedObject var updateSettings: UpdaterPreferencesState
+    @ObservedObject var aiProviderSettings: AIProviderPreferencesState
     let onCheckForUpdates: () -> Void
 
     var body: some View {
@@ -997,12 +1075,75 @@ private struct UpdaterPreferencesView: View {
                 }
             }
 
+            Section("AI Provider") {
+                Picker("Provider", selection: Binding(
+                    get: { aiProviderSettings.provider },
+                    set: { aiProviderSettings.selectProvider($0) }
+                )) {
+                    ForEach(AIProvider.allCases) { provider in
+                        Text(provider.title).tag(provider)
+                    }
+                }
+
+                if aiProviderSettings.provider == .caelvyrCloud {
+                    Text("Uses Caelvyr Cloud, your account, and its usage limits.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    TextField("Base URL", text: $aiProviderSettings.baseURL)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                    TextField("Model ID", text: $aiProviderSettings.modelOverride)
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                    Text("Enter a model ID from this provider. The same model is used for Rapid, Precision and Agent.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    SecureField("API key (optional for Ollama)", text: $aiProviderSettings.apiKeyDraft)
+                        .textFieldStyle(.roundedBorder)
+                        .textContentType(.password)
+                    if aiProviderSettings.hasSavedAPIKey {
+                        Text("An API key is saved in Keychain. Leave this blank to keep it.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("Direct requests go to this endpoint. This model ID is used for Rapid, Precision and Agent. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Cloud-only agent plugins are not available here.")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Button("Save Provider") {
+                            do {
+                                try aiProviderSettings.save()
+                                aiProviderSettings.statusMessage = "Provider settings saved."
+                            } catch {
+                                aiProviderSettings.statusMessage = error.localizedDescription
+                            }
+                        }
+                        if aiProviderSettings.hasSavedAPIKey {
+                            Button("Forget Key", role: .destructive) { aiProviderSettings.forgetSavedAPIKey() }
+                        }
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    if aiProviderSettings.isTestingConnection { ProgressView().controlSize(.small) }
+                    if let message = aiProviderSettings.statusMessage {
+                        Text(message).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                    Button("Test Connection") { Task { await aiProviderSettings.testConnection() } }
+                        .controlSize(.small)
+                        .disabled(aiProviderSettings.isTestingConnection)
+                }
+            }
+
             Section("Keyboard") {
                 LabeledContent("Open or hide Caelvyr", value: "⌘⇧Space")
             }
         }
         .formStyle(.grouped)
         .padding(.top, 8)
-        .frame(width: 390, height: 345)
+        .frame(width: 430, height: 560)
     }
 }

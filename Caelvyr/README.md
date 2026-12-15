@@ -2,10 +2,10 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.8.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.8.0 adds editable study guides with DOCX and PDF export.</p>
-  <p><a href="RELEASE_NOTES_v2.8.0.md">Read the Caelvyr 2.8.0 release notes</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.8.0/Caelvyr-2.8.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.8.0 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.10.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 2.10.0 adds direct OpenRouter, OpenAI-compatible and local Ollama providers.</p>
+  <p><a href="RELEASE_NOTES_v2.10.0.md">Read the Caelvyr 2.10.0 release notes</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.10.0/Caelvyr-2.10.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.10.0 DMG</strong></a></p>
 </div>
 
 ---
@@ -55,7 +55,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 ## Install
 
-1. [Download Caelvyr for Mac 2.8.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.8.0/Caelvyr-2.8.0.dmg).
+1. [Download Caelvyr for Mac 2.10.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.10.0/Caelvyr-2.10.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 
@@ -67,7 +67,7 @@ Requires **macOS 13 or later**. The universal build supports Apple silicon and I
 
 ## Privacy
 
-- No model provider key is embedded; chat streams directly to the original NOVA V8 API. Supabase Auth and quota RPCs manage the optional profile and server-side usage ledger.
+- No provider key is embedded in the app. Caelvyr Cloud uses the V8 endpoint; BYOK and Ollama requests go directly to the selected endpoint, with hosted-provider keys stored in Keychain. Direct mode bypasses Cloud usage limits and Cloud-only agent plugins.
 - The Supabase publishable key is used for account authentication, usage checks and refill-code actions; access and refresh tokens are stored in macOS Keychain. Reading usage percentages does not consume usage; sending a chat request reserves weighted usage. The owner’s refill code is generated locally and only its SHA-256 hash is sent to Supabase.
 - Chat history stays on your Mac.
 - The document library stores folder access bookmarks on your Mac. Searching and text extraction run locally; only opted-in excerpts are included in that message to Caelvyr.

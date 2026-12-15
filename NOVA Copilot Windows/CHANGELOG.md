@@ -1,5 +1,12 @@
 # Windows Changelog
 
+## Unreleased
+
+- Adds provider selection for Caelvyr Cloud, OpenRouter, OpenAI-compatible custom endpoints, and local Ollama while keeping Caelvyr Cloud as the default.
+- Protects separate per-provider API keys with Windows DPAPI and sends BYOK/Ollama chat directly to the selected endpoint.
+- Adds OpenAI-compatible SSE streaming and a connection check; direct providers bypass Caelvyr Cloud quotas and refill credits.
+- Replaces the Cloud usage meter with a BYOK or Local badge and explains that Cloud-only agent plugins are unavailable on direct providers.
+
 ## 1.9.0
 
 - Adds model-weighted usage estimates for Rapid, Precision, Coding, Word Doc, and CS Agent modes.
