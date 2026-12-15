@@ -7,19 +7,41 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.10.0</title>
+      <pubDate>Tue, 15 Dec 2026 08:44:22 GMT</pubDate>
+      <sparkle:version>62</sparkle:version>
+      <sparkle:shortVersionString>2.10.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.10.0.md</sparkle:fullReleaseNotesLink>
+      <description sparkle:descriptionFormat="plain-text">
+Connect Caelvyr directly to the model provider you choose, or use a local Ollama server.
+
+• Keeps Caelvyr Cloud as the default, and adds OpenRouter, OpenAI-compatible custom endpoints, and Ollama (Local).
+• Sends direct-provider prompts to the selected endpoint rather than the Caelvyr V8 server. Cloud quotas and refill credits do not apply; hosted providers may charge your account.
+• Stores separate provider keys in macOS Keychain. Ollama works without a key, and custom endpoints must use HTTPS except localhost.
+• Streams OpenAI-compatible chat completions and adds Test Connection in Preferences.
+• Uses the selected model ID for Rapid, Precision and Agent. Caelvyr Cloud-only server plugins are unavailable in direct mode.
+• Shows a compact provider badge in place of the Cloud usage meter while a direct provider is selected.
+• Bumps the Mac marketing version to 2.10.0 and build number to 62.
+
+The app is ad-hoc signed and not notarized with an Apple Developer ID. macOS may ask you to approve it the first time you open it.
+      </description>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.10.0/Caelvyr-2.10.0.zip" length="6180664" type="application/octet-stream" sparkle:edSignature="vfv5t86cYmkmOwt7kZ9Ebuxw3KP8yavJcZslwk0yDmBf8FkZPnRTMIIvMdpxz8AgczKMW1oYA7nSZiv15FWBDQ=="></enclosure>
+    </item>
+    <item>
       <title>Version 2.9.0</title>
       <pubDate>Tue, 15 Dec 2026 06:48:13 GMT</pubDate>
       <sparkle:version>61</sparkle:version>
       <sparkle:shortVersionString>2.9.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.9.0.md</sparkle:fullReleaseNotesLink>
-      <description sparkle:descriptionFormat="plain-text"><![CDATA[
+      <description sparkle:descriptionFormat="plain-text">
 • Adds a ⌘K command palette for common actions from anywhere in the workspace.
 • Starts chats, switches between Rapid, Precision and Agent, and attaches files or images.
 • Prepares study notes from reviewed material and toggles Git status or My Documents for the next message.
 • Supports keyboard navigation with arrow keys, Return and Escape.
 • Bumps the Mac marketing version to 2.9.0 and build number to 61.
-      ]]></description>
+      </description>
       <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.9.0/Caelvyr-2.9.0.zip" length="6088856" type="application/octet-stream" sparkle:edSignature="Y/dMIXZ79TBBzwaqQouMqm/xmUspC5BXgwMlIauWow7abosbmR86R4EAZYLlZWiSCWOstMwMSh4Q0XzFudOSDw=="></enclosure>
     </item>
     <item>
@@ -29,13 +51,13 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
       <sparkle:shortVersionString>2.8.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.8.0.md</sparkle:fullReleaseNotesLink>
-      <description sparkle:descriptionFormat="plain-text"><![CDATA[
+      <description sparkle:descriptionFormat="plain-text">
 • Adds editable study guides from selected text, screenshots, PDFs, Word files and text documents.
 • Lets you review and edit a guide, choose its filename and save it as DOCX or PDF.
 • Formats headings, lists, emphasis and code blocks in both document formats.
 • Keeps the model mode you selected while preparing a guide.
 • Bumps the Mac marketing version to 2.8.0 and build number to 60.
-      ]]></description>
+      </description>
       <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.8.0/Caelvyr-2.8.0.zip" length="5979328" type="application/octet-stream" sparkle:edSignature="j4DB15Lb4VP7+9tpBdx6ivrhzE/OAW07bWssIQxyT8F8iPPbwvAXKbV51SC821yAAQZDyKMgIeaJFCtCop2gDQ=="></enclosure>
     </item>
     <item>
@@ -45,7 +67,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
       <sparkle:shortVersionString>2.7.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
       <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.7.0.md</sparkle:fullReleaseNotesLink>
-      <description sparkle:descriptionFormat="plain-text"><![CDATA[
+      <description sparkle:descriptionFormat="plain-text">
 • Adds Create study notes to the reviewed context preview for selected text, screenshots, PDFs, Word files and text documents.
 • Prepares a structured study prompt and queues the reviewed source. It does not send until you submit the message.
 • Adds owner-only refill-code generation with 10,000, 25,000, 50,000 and 100,000 token options, plus a copy button.
@@ -53,11 +75,11 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 • Connects usage checks to the deployed token-budget service and keeps the app’s usage meters percentage-based.
 • Keeps model weights at Rapid 1×, Precision 1.5× and Agent 2×.
 • Bumps the Mac marketing version to 2.7.0 and build number to 59.
-      ]]></description>
+      </description>
       <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.7.0/Caelvyr-2.7.0.zip" length="5966568" type="application/octet-stream" sparkle:edSignature="IVfmFqGYQofW1zzZsfvHqpK6E9sOUr0DvY2mdcw3zx77ox5LlsPTCjGZ2mSbVDAOb7E8VRZFfD60XFWuWX/FDQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: u/3Dt0oYiDczSwh+uQg8s+iWAcjMq7kgvHjVSJVKhfqfJf+zaKMwa17tI/WLejOT7Czs6FNMTLVXnEf+es/hAw==
-length: 4606
+edSignature: uwjqPy20AiY7cG7i4JQ7jzaOlSp1JVksN9qolnZiw/NElBdPKtY2u0q+vZH4Ax50pBzg2lAGnCtrbBu4NTrXAA==
+length: 6422
 -->
