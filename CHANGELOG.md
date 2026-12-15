@@ -1,3 +1,11 @@
+# Caelvyr for macOS Version 2.11.0 (2026-12-15)
+
+- Shows selected-text answers in a compact, animated speech bubble that streams beside the pointer without opening the main panel.
+- Adds **Ask Caelvyr** for copied text to the welcome card, app menu, overflow menu and ⌘K command palette.
+- Adds a built-in Quick Start Guide and first-run tip for selected text, copied text, shortcuts, providers and updates.
+- Keeps quick answers temporary and uses the active provider and response mode; copying an answer is explicit.
+- Bumps the Mac marketing version to 2.11.0 and build number to 63.
+
 # Caelvyr for macOS Version 2.10.0 (2026-12-15)
 
 - Adds provider selection for Caelvyr Cloud, OpenRouter, OpenAI-compatible custom endpoints, and local Ollama.

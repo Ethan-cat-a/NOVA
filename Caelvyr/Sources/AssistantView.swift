@@ -48,6 +48,8 @@ struct AssistantView: View {
     let onQuit: () -> Void
     let onCheckForUpdates: () -> Void
     let onShowPreferences: () -> Void
+    let onAskAboutText: (String) -> Void
+    let onShowGuide: () -> Void
     @ObservedObject var updateStatus: UpdaterStatus
 
     @FocusState private var inputFocused: Bool
@@ -354,6 +356,22 @@ struct AssistantView: View {
                     }
                     viewState.showsContextImporter = true
                 }
+            ),
+            AssistantPaletteCommand(
+                id: "ask-copied-text",
+                title: "Ask Caelvyr about copied text",
+                subtitle: "Show a streaming answer bubble for clipboard text",
+                symbol: "sparkles",
+                searchTerms: "selection clipboard copied text ask explain bubble",
+                action: askAboutCopiedText
+            ),
+            AssistantPaletteCommand(
+                id: "quick-start-guide",
+                title: "Open the Quick Start Guide",
+                subtitle: "Learn selected text, the answer bubble and shortcuts",
+                symbol: "questionmark.circle",
+                searchTerms: "help manual onboarding instructions services",
+                action: onShowGuide
             ),
             AssistantPaletteCommand(
                 id: "study-guide",
@@ -844,6 +862,9 @@ struct AssistantView: View {
                 }
                 .disabled(updateStatus.isChecking)
                 Divider()
+                Button(action: askAboutCopiedText) { Label("Ask Caelvyr about copied text", systemImage: "sparkles") }
+                Button(action: onShowGuide) { Label("Quick Start Guide", systemImage: "questionmark.circle") }
+                Divider()
                 Button { runClipboardQuickAction(.summarize) } label: { Label("Summarize copied text", systemImage: "text.alignleft") }
                 Button { runClipboardQuickAction(.rewrite) } label: { Label("Rewrite copied text", systemImage: "pencil.line") }
                 Button { Task { await model.checkConnection() } } label: { Label("Check Caelvyr connection", systemImage: "arrow.clockwise") }
@@ -1212,8 +1233,11 @@ struct AssistantView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "sparkles")
                         .foregroundStyle(accent)
-                    Text("Quick tip: ⌘⇧Space opens Caelvyr anywhere. Copied text is previewed before it’s sent.")
+                    Text("Select text in any app, then choose Services → Ask Caelvyr About Selection. A streaming answer bubble appears by your cursor.")
                         .fixedSize(horizontal: false, vertical: true)
+                    Button("Guide", action: onShowGuide)
+                        .buttonStyle(.borderless)
+                        .font(.system(size: 10, weight: .semibold))
                     Spacer(minLength: 0)
                     Button { viewState.dismissFirstRunTip() } label: {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
@@ -1249,7 +1273,12 @@ struct AssistantView: View {
             }
             HStack(spacing: 5) {
                 Image(systemName: "command.circle").font(.system(size: 11))
-                Text("Press ⌘⇧Space anywhere to open this panel")
+                Text("⌘⇧Space opens Caelvyr · ⌘K finds any action")
+                Spacer(minLength: 0)
+                Button("Quick Start Guide", action: onShowGuide)
+                    .buttonStyle(.borderless)
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(accent)
             }
             .font(.system(size: 10, weight: .medium))
             .foregroundStyle(muted.opacity(0.92))
@@ -1267,12 +1296,23 @@ struct AssistantView: View {
                     .tracking(0.9)
                     .foregroundStyle(muted)
                 Spacer()
-                Text("Preview before sending")
+                Text("Choose what to do")
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(muted.opacity(0.9))
             }
 
             HStack(spacing: 8) {
+                Button(action: askAboutCopiedText) {
+                    Label("Ask Caelvyr", systemImage: "sparkles")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(accent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+                }
+                .buttonStyle(.plain)
+                .help("Show a streaming answer bubble for copied text")
+
                 ForEach([ClipboardQuickAction.summarize, .rewrite]) { action in
                     Button { runClipboardQuickAction(action) } label: {
                         Label(action.title, systemImage: action.icon)
@@ -1331,6 +1371,14 @@ struct AssistantView: View {
         } else {
             showFeedback("No copied text found. Copy some text first, then try again.", isError: true)
         }
+    }
+
+    private func askAboutCopiedText() {
+        guard let snapshot = model.clipboardTextSnapshot() else {
+            showFeedback("Copy some text first, then choose Ask Caelvyr.", isError: true)
+            return
+        }
+        onAskAboutText(snapshot.text)
     }
 
     private func handleContextImport(_ result: Result<[URL], Error>) {

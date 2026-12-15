@@ -279,6 +279,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var isPanelAnimating = false
     private var preferencesWindow: NSWindow?
     private var standardWindow: NSWindow?
+    private var quickStartWindow: NSWindow?
+    private var selectionAnswerPanel: NSPanel?
+    private let selectionAnswerModel = SelectionAnswerModel()
     private let edgeHandleViewState = EdgeHandleViewState()
     private var edgeHandleScreen: NSScreen?
     private var drawerDragStartOrigin = NSPoint.zero
@@ -354,9 +357,115 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
         Task { @MainActor [weak self] in
             guard let self else { return }
-            self.panelState.receiveSelectedText(selectedText)
-            self.showPanel()
+            self.showSelectionAnswerBubble(for: selectedText)
         }
+    }
+
+    @objc private func askAboutCopiedText() {
+        guard let copiedText = NSPasteboard.general.string(forType: .string)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+              !copiedText.isEmpty else {
+            showQuickStartGuide()
+            return
+        }
+        showSelectionAnswerBubble(for: copiedText)
+    }
+
+    private func showSelectionAnswerBubble(for selectedText: String) {
+        let cleaned = selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else { return }
+
+        let pointer = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) })
+            ?? NSScreen.main
+            ?? NSScreen.screens.first
+        let width: CGFloat = 410
+        let height: CGFloat = 326
+        let visible = screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let tailOnLeft = pointer.x < visible.midX
+        let minimumX = visible.minX + 8
+        let maximumX = max(minimumX, visible.maxX - width - 8)
+        let proposedX = tailOnLeft ? pointer.x - 4 : pointer.x - width + 4
+        let minimumY = visible.minY + 8
+        let maximumY = max(minimumY, visible.maxY - height - 8)
+        let proposedY = pointer.y - height + 64
+        let origin = NSPoint(
+            x: min(max(proposedX, minimumX), maximumX),
+            y: min(max(proposedY, minimumY), maximumY)
+        )
+
+        if selectionAnswerPanel == nil {
+            let panel = NSPanel(
+                contentRect: NSRect(origin: origin, size: NSSize(width: width, height: height)),
+                styleMask: [.borderless, .nonactivatingPanel],
+                backing: .buffered,
+                defer: false
+            )
+            panel.title = "Caelvyr Answer"
+            panel.isFloatingPanel = true
+            panel.isReleasedWhenClosed = false
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.hasShadow = false
+            panel.hidesOnDeactivate = false
+            panel.level = .floating
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+            panel.contentView = NSHostingView(rootView: SelectionAnswerBubbleView(
+                model: selectionAnswerModel,
+                tailOnLeft: tailOnLeft,
+                onDismiss: { [weak self] in self?.dismissSelectionAnswerBubble() },
+                onCopy: { [weak self] in self?.copySelectionAnswer() }
+            ))
+            selectionAnswerPanel = panel
+        }
+
+        if let panel = selectionAnswerPanel {
+            panel.setFrame(NSRect(origin: origin, size: NSSize(width: width, height: height)), display: true)
+            if let hostingView = panel.contentView as? NSHostingView<SelectionAnswerBubbleView> {
+                hostingView.rootView = SelectionAnswerBubbleView(
+                    model: selectionAnswerModel,
+                    tailOnLeft: tailOnLeft,
+                    onDismiss: { [weak self] in self?.dismissSelectionAnswerBubble() },
+                    onCopy: { [weak self] in self?.copySelectionAnswer() }
+                )
+            }
+            selectionAnswerModel.ask(about: cleaned, mode: chatModel.currentMode)
+            panel.orderFrontRegardless()
+        }
+    }
+
+    private func dismissSelectionAnswerBubble() {
+        selectionAnswerModel.cancel()
+        selectionAnswerPanel?.orderOut(nil)
+    }
+
+    private func copySelectionAnswer() {
+        guard !selectionAnswerModel.response.isEmpty else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(selectionAnswerModel.response, forType: .string)
+    }
+
+    @objc private func showQuickStartGuide() {
+        if let quickStartWindow, quickStartWindow.isVisible {
+            NSApp.activate(ignoringOtherApps: true)
+            quickStartWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 560, height: 670),
+            styleMask: [.titled, .closable, .miniaturizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Caelvyr Quick Start"
+        window.isReleasedWhenClosed = false
+        window.backgroundColor = .windowBackgroundColor
+        window.contentView = NSHostingView(rootView: QuickStartGuideView())
+        window.center()
+        quickStartWindow = window
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -416,6 +525,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         )
         preferencesItem.target = self
         appMenu.addItem(preferencesItem)
+        appMenu.addItem(.separator())
+
+        let copiedTextItem = NSMenuItem(
+            title: "Ask Caelvyr About Copied Text…",
+            action: #selector(askAboutCopiedText),
+            keyEquivalent: ""
+        )
+        copiedTextItem.target = self
+        appMenu.addItem(copiedTextItem)
         appMenu.addItem(.separator())
 
         let hideItem = NSMenuItem(
@@ -482,6 +600,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         mainMenu.addItem(windowMenuItem)
         NSApp.windowsMenu = windowMenu
         NSApp.mainMenu = mainMenu
+
+        let helpMenuItem = NSMenuItem()
+        let helpMenu = NSMenu(title: "Help")
+        let guideItem = NSMenuItem(
+            title: "Caelvyr Quick Start Guide",
+            action: #selector(showQuickStartGuide),
+            keyEquivalent: ""
+        )
+        guideItem.target = self
+        helpMenu.addItem(guideItem)
+        helpMenuItem.title = "Help"
+        helpMenuItem.submenu = helpMenu
+        mainMenu.addItem(helpMenuItem)
+        NSApp.helpMenu = helpMenu
     }
 
     @objc private func showPanelFromMenu() { showPanel() }
@@ -846,6 +978,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             onQuit: { NSApp.terminate(nil) },
             onCheckForUpdates: { [weak self] in self?.checkForUpdates() },
             onShowPreferences: { [weak self] in self?.showPreferencesWindow() },
+            onAskAboutText: { [weak self] text in self?.showSelectionAnswerBubble(for: text) },
+            onShowGuide: { [weak self] in self?.showQuickStartGuide() },
             updateStatus: updateStatus
         )
     }

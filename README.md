@@ -98,6 +98,8 @@
 
 ### Unreleased source features
 
+The **2.11.0 Mac update is in development**: selected text will open a small streaming answer bubble without switching to the main panel, with copied-text actions and a built-in quick-start guide. See the [2.11.0 notes](Caelvyr/RELEASE_NOTES_v2.11.0.md) and [Mac user guide](Caelvyr/USER_GUIDE.md). It is not available as a release yet.
+
 The 2.10.0 Mac DMG adds direct OpenRouter, OpenAI-compatible and Ollama providers. Windows source also includes provider settings and DPAPI key storage, but the published 1.9.0 Windows executable does not include those changes yet.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.

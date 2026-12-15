@@ -6,6 +6,7 @@
   <p>Caelvyr 2.10.0 adds direct OpenRouter, OpenAI-compatible and local Ollama providers.</p>
   <p><a href="RELEASE_NOTES_v2.10.0.md">Read the Caelvyr 2.10.0 release notes</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.10.0/Caelvyr-2.10.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.10.0 DMG</strong></a></p>
+  <p><strong>In development: Caelvyr 2.11.0</strong> adds a streaming selected-text answer bubble, copied-text shortcuts and an in-app quick-start guide. <a href="RELEASE_NOTES_v2.11.0.md">Preview the update notes</a> · <a href="USER_GUIDE.md">Read the user guide</a>.</p>
 </div>
 
 ---
@@ -25,6 +26,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - Retry a failed reply without losing the next message draft you’re writing.
 - Copy confirmations are brief, so they don’t crowd the panel.
 - Highlight text in a compatible app and choose **Services → Ask Caelvyr About Selection** to prepare a study prompt. Review the excerpt before adding it to your message; the system never sends it automatically.
+- The upcoming 2.11.0 update turns that Service into a streaming answer bubble beside the pointer; the same feature is available from copied text in the main app.
 - Choose **Create study notes** after reviewing selected text, screenshots, PDFs or documents. Caelvyr prepares the prompt and attaches only the reviewed source; it waits for you to submit.
 - Recent conversations to pick up where you left off.
 - Search local conversation titles and messages, rename useful chats, and delete old ones.

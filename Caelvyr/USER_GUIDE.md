@@ -1,0 +1,55 @@
+# Caelvyr for macOS — User Guide
+
+**Current guide: Caelvyr 2.11.0 · macOS 13 or later**
+This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
+
+## Start Caelvyr
+
+- Click the Caelvyr icon in the menu bar, or press **⌘⇧Space** to open the side drawer.
+- Press **⌘K** to find chats, modes, attachments, study notes, and other actions.
+- Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
+
+## Ask about text in another app
+
+1. Select the text you want explained.
+2. Open that app’s menu bar menu and choose **Services → Ask Caelvyr About Selection**. Some apps also show this under the right-click **Services** menu.
+3. A small Caelvyr speech bubble appears near your pointer. The answer streams into the bubble; the main Caelvyr panel does not open.
+4. Use **Copy** to copy the answer, or close the bubble when you’re done.
+
+Choosing the Service sends the selected text to your active provider. Caelvyr does not monitor your screen or clipboard. Some apps do not expose their selected text to macOS Services; use the copied-text option below in those apps.
+
+## Ask from the main panel
+
+1. Copy the text you want help with.
+2. Choose **Ask Caelvyr About Copied Text** from the Caelvyr menu, or open **⌘K** and search for **Ask Caelvyr**. On the welcome screen, you can also use the **Copied Text** card.
+3. The same streaming answer bubble appears without changing your current chat.
+
+The **…** menu also has this action. **Summarize** and **Rewrite** remain available when you want to review a clipboard action before sending it.
+
+## Choose a response mode
+
+- **Caelvyr Rapid** gives quick, direct replies.
+- **Caelvyr Precision** takes more care with complex questions.
+- **Caelvyr Agent** is for coding, documents, and tools in the main chat.
+
+The selected mode also guides quick answers in the speech bubble. The bubble has no computer tools; it uses only the text you selected or copied.
+
+## Choose an AI provider
+
+Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. You can also set up OpenRouter, an OpenAI-compatible endpoint, or local Ollama. Hosted providers may bill you for their API usage. Provider keys are stored in macOS Keychain, and direct requests go to the provider you configured.
+
+## Documents and study notes
+
+- Use the paperclip to attach a PDF, Word document, image, or supported text file. Review extracted text before sending it.
+- Enable **My Documents** only for a message when you want Caelvyr to search folders you selected.
+- Use **Create study notes** to make an editable guide, then save it as `.docx` or `.pdf`.
+
+## Updates and help
+
+- Choose **Caelvyr → Check for Updates…** to check immediately. Caelvyr also checks automatically.
+- The update prompt includes release information before you choose to install.
+- Open this guide from **Help → Caelvyr Quick Start Guide** or the first-run tip. Version-specific changes are listed in the [release notes](https://github.com/Ethan-cat-a/NOVA/releases).
+
+## Privacy and control
+
+Caelvyr sends selected or copied text only after you choose the corresponding action. The text goes to Caelvyr Cloud, your configured hosted provider, or your local Ollama endpoint. The answer bubble is temporary and does not add the request to your saved chat history. The bubble can copy its answer to your clipboard when you choose **Copy**.

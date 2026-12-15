@@ -59,7 +59,7 @@
 				<string>NSStringPboardType</string>
 			</array>
 			<key>NSServiceDescription</key>
-			<string>Preview selected text in Caelvyr before asking a study question.</string>
+			<string>Show a streaming Caelvyr answer bubble for selected text without opening the main panel.</string>
 		</dict>
 	</array>
 	<key>NSHighResolutionCapable</key>
