@@ -3733,4 +3733,5 @@ def main() -> None:
             print(f"{APP_NAME} startup error: {exc}", file=sys.stderr)
 
 
-if __name__ == "__
+if __name__ == "__main__":
+    main()
