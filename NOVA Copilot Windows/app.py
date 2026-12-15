@@ -2910,8 +2910,9 @@ class NovaCopilotApp:
         request_control: ActiveRequest,
         usage_model_id: str,
         reserved_output_tokens: int,
-        provider_config: dict[str, str],
+        provider_config: dict[str, str] | None = None,
     ) -> None:
+        provider_config = provider_config or {}
         if provider_config.get("provider", AI_PROVIDER_CLOUD) != AI_PROVIDER_CLOUD:
             self._stream_openai_compatible_reply(thread_id, message_id, messages, request_control, provider_config)
             return
@@ -3732,5 +3733,4 @@ def main() -> None:
             print(f"{APP_NAME} startup error: {exc}", file=sys.stderr)
 
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__
