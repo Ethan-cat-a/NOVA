@@ -41,7 +41,7 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 - An optional Diagnostics panel could show measured connection reuse, first-token latency, and memory usage. Avoid fixed promotional numbers: latency and memory vary by machine, model, and network.
 - Keep diagnostics out of the normal chat header so the study UI remains uncluttered.
 
-### Bring Your Own Key and local Ollama — Mac shipped in 2.10.0; Windows 2.0.0 prepared
+### Bring Your Own Key and local Ollama — Mac shipped in 2.10.0; Windows shipped in 2.0.0
 
 - Add provider settings for Caelvyr Cloud, OpenRouter, OpenAI-compatible custom endpoints, and local Ollama on macOS and Windows.
 - Store keys in macOS Keychain or Windows DPAPI and send direct-provider requests straight to the selected endpoint. Hosted providers may charge the user; local Ollama needs a compatible model and sufficient hardware.
