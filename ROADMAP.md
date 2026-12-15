@@ -41,21 +41,21 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 - An optional Diagnostics panel could show measured connection reuse, first-token latency, and memory usage. Avoid fixed promotional numbers: latency and memory vary by machine, model, and network.
 - Keep diagnostics out of the normal chat header so the study UI remains uncluttered.
 
-### Bring Your Own Key and local Ollama — Mac shipped in 2.10.0; Windows source in development
+### Bring Your Own Key and local Ollama — Mac shipped in 2.10.0; Windows 2.0.0 prepared
 
 - Add provider settings for Caelvyr Cloud, OpenRouter, OpenAI-compatible custom endpoints, and local Ollama on macOS and Windows.
 - Store keys in macOS Keychain or Windows DPAPI and send direct-provider requests straight to the selected endpoint. Hosted providers may charge the user; local Ollama needs a compatible model and sufficient hardware.
 - Keep Caelvyr Cloud as the default and separate its shared quota from direct-provider usage. Cloud-only agent plugins stay unavailable in direct mode; local tools remain explicit app actions.
+- Windows 2.0.0 includes the same direct-provider options, DPAPI key storage, connection test and SSE streaming in the standalone EXE.
 
 ## Next update candidates from the latest brainstorm
 
-These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 2.10.0; the current Windows executable is still 1.9.0.
+These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 2.10.0; Windows 2.0.0 brings direct providers to the standalone Windows app.
 
-1. **Windows 2.0.0 BYOK/Ollama release:** build and publish the standalone Windows app with provider support, then split `app.py` into smaller modules as a separate club contribution.
-2. **Ollama model discovery:** query `http://localhost:11434/api/tags` when Ollama is selected and offer installed models in a dropdown instead of requiring a manually typed ID.
-3. **Per-mode direct-provider models:** let users choose separate models for Rapid, Precision and Agent to balance speed, capability and hosted API cost.
-4. **Local Agent tools for BYOK/Ollama:** move safe tools such as arithmetic and opted-in local document search into the clients so those providers retain useful Agent features offline. Keep permissions and file scope explicit.
-5. **README demo GIF:** add a short real workflow showing the menu-bar shortcut, Ollama and reviewed patch flow. Keep release/install instructions and Gatekeeper details accurate.
+1. **Ollama model discovery:** query `http://localhost:11434/api/tags` when Ollama is selected and offer installed models in a dropdown instead of requiring a manually typed ID.
+2. **Per-mode direct-provider models:** let users choose separate models for Rapid, Precision and Agent to balance speed, capability and hosted API cost.
+3. **Local Agent tools for BYOK/Ollama:** move safe tools such as arithmetic and opted-in local document search into the clients so those providers retain useful Agent features offline. Keep permissions and file scope explicit.
+4. **README demo GIF:** add a short real workflow showing the menu-bar shortcut, Ollama and reviewed patch flow. Keep release/install instructions and Gatekeeper details accurate.
 
 ### Selection-to-diff anywhere
 
@@ -78,6 +78,6 @@ These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 
 
 ## Suggested order
 
-1. Bring the Windows standalone release up to date, then add Ollama model discovery.
-2. Add per-mode model routing, followed by safe client-side Agent tools for direct providers.
+1. Add Ollama model discovery, then per-mode model routing.
+2. Add safe client-side Agent tools for direct providers.
 3. Add the README demo GIF and continue with optional subject profiles, Socratic quizzes and usage-reset details.

@@ -1,5 +1,5 @@
 Caelvyr for Windows
-Version: 1.9.0
+Version: 2.0.0
 Target: Windows 10 / Windows 11
 Backend: https://nova-v8.vercel.app/api/chat
 Shortcut: Ctrl+Shift+Space
