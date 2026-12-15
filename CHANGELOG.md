@@ -1,3 +1,10 @@
+# Caelvyr for macOS Version 2.8.0 (2026-12-15)
+
+- Adds a reviewed study-guide flow for selected text, screenshots, PDFs, Word files and text documents; sending remains an explicit user action.
+- Lets users edit the generated guide, choose a filename and export a formatted `.docx` or `.pdf`.
+- Formats Markdown headings, lists, emphasis and code blocks in both document formats.
+- Bumps the Mac marketing version to 2.8.0 and build number to 60.
+
 # Caelvyr for macOS Version 2.7.0 (2026-12-15)
 
 - Adds **Create study notes** to the reviewed context preview for selected text, screenshots, PDFs, Word files and text documents.

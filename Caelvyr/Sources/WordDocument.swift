@@ -6,6 +6,8 @@ enum WordDocument {
         UTType(filenameExtension: "docx") ?? UTType(importedAs: "org.openxmlformats.wordprocessingml.document")
     }
 
+    static var pdfType: UTType { .pdf }
+
     static var importTypes: [UTType] {
         [docxType, UTType(filenameExtension: "doc")].compactMap { $0 }
     }
@@ -39,6 +41,75 @@ enum WordDocument {
             from: NSRange(location: 0, length: document.length),
             documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML]
         )
+    }
+
+    @MainActor
+    static func writePDF(text: String, to url: URL) throws {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw WordDocumentError.emptyDraft
+        }
+
+        let paperSize = NSSize(width: 612, height: 792)
+        let margin: CGFloat = 54
+        let contentWidth = paperSize.width - margin * 2
+        let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: contentWidth, height: 1))
+        textView.isEditable = false
+        textView.drawsBackground = false
+        textView.textContainerInset = .zero
+        textView.textStorage?.setAttributedString(formattedDocument(from: text))
+
+        guard let textContainer = textView.textContainer,
+              let layoutManager = textView.layoutManager else {
+            throw WordDocumentError.pdfExportFailed
+        }
+        textContainer.lineFragmentPadding = 0
+        textContainer.containerSize = NSSize(width: contentWidth, height: .greatestFiniteMagnitude)
+        textContainer.widthTracksTextView = false
+        layoutManager.ensureLayout(for: textContainer)
+        let contentHeight = ceil(layoutManager.usedRect(for: textContainer).height)
+        textView.setFrameSize(NSSize(width: contentWidth, height: max(contentHeight, paperSize.height - margin * 2)))
+
+        let printInfo = NSPrintInfo()
+        printInfo.paperSize = paperSize
+        printInfo.topMargin = margin
+        printInfo.bottomMargin = margin
+        printInfo.leftMargin = margin
+        printInfo.rightMargin = margin
+        printInfo.horizontalPagination = .fit
+        printInfo.verticalPagination = .automatic
+        printInfo.isHorizontallyCentered = false
+        printInfo.isVerticallyCentered = false
+        printInfo.jobDisposition = .save
+        printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingURL] = url as NSURL
+        printInfo.dictionary()[NSPrintInfo.AttributeKey.jobSavingFileNameExtensionHidden] = false
+
+        let operation = NSPrintOperation(view: textView, printInfo: printInfo)
+        operation.jobTitle = "Caelvyr Study Guide"
+        operation.showsPrintPanel = false
+        operation.showsProgressPanel = false
+        guard operation.run(),
+              let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              (attributes[.size] as? NSNumber)?.intValue ?? 0 > 0 else {
+            throw WordDocumentError.pdfExportFailed
+        }
+    }
+
+    static func suggestedFilenameStem(from text: String) -> String {
+        let heading = text.components(separatedBy: .newlines).first { line in
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            let hashes = trimmed.prefix(while: { $0 == "#" }).count
+            return (1...6).contains(hashes) && trimmed.dropFirst(hashes).first == " "
+        }
+        let source = heading.map { line in
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            let hashes = trimmed.prefix(while: { $0 == "#" }).count
+            return String(trimmed.dropFirst(hashes + 1))
+        } ?? "Caelvyr Study Guide"
+        let safe = source
+            .replacingOccurrences(of: #"[/:\\]+"#, with: "-", options: .regularExpression)
+            .replacingOccurrences(of: #"[[:cntrl:]]"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: " .-"))
+        return String((safe.isEmpty ? "Caelvyr Study Guide" : safe).prefix(80))
     }
 
     private static func formattedDocument(from markdown: String) -> NSAttributedString {
@@ -153,6 +224,7 @@ enum WordDocument {
 enum WordDocumentError: LocalizedError {
     case unreadable
     case emptyDraft
+    case pdfExportFailed
 
     var errorDescription: String? {
         switch self {
@@ -160,6 +232,8 @@ enum WordDocumentError: LocalizedError {
             return "Caelvyr couldn’t read that Word document. Try an unprotected .docx file."
         case .emptyDraft:
             return "Add some text before saving your Word document."
+        case .pdfExportFailed:
+            return "Caelvyr couldn’t create the PDF. Try saving the document again."
         }
     }
 }

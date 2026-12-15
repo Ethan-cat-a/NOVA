@@ -2,10 +2,10 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.7.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.7.0 turns reviewed documents into study notes and adds shareable usage refills.</p>
-  <p><a href="RELEASE_NOTES_v2.7.0.md">Read the Caelvyr 2.7.0 release notes</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.7.0/Caelvyr-2.7.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.7.0 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.8.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 2.8.0 adds editable study guides with DOCX and PDF export.</p>
+  <p><a href="RELEASE_NOTES_v2.8.0.md">Read the Caelvyr 2.8.0 release notes</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.8.0/Caelvyr-2.8.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.8.0 DMG</strong></a></p>
 </div>
 
 ---
@@ -46,7 +46,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - Without the per-message **My Documents** option, no text from the saved folders is sent. Document contents are not added to saved chat history.
 - In project-patch mode, only the checked source files are sent to Caelvyr. Local backups are stored in Application Support before the separately confirmed patch is applied.
 - Screen and window capture uses the macOS 14+ system picker; image and PDF import works on macOS 13+.
-- Import `.docx` or `.doc` files for text context. In CS Agent, choose **Make next reply a Word file** to create or fill a document, then review, edit and save the result as `.docx`.
+- Import `.docx` or `.doc` files for text context. In CS Agent, choose **Make next reply a Word file** to create or fill a document, then review, edit and save the result as `.docx` or `.pdf`.
 - New Word exports format headings, lists, bold, italics and code blocks. Existing page layouts, tables and images are not retained. One Word source and up to four reference files can be used per request.
 - Completed-answer actions appear on hover; Copy remains available to assistive technologies.
 - The panel follows macOS light and dark appearance.
@@ -55,7 +55,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 ## Install
 
-1. [Download Caelvyr for Mac 2.7.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.7.0/Caelvyr-2.7.0.dmg).
+1. [Download Caelvyr for Mac 2.8.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.8.0/Caelvyr-2.8.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 

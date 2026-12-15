@@ -6,23 +6,20 @@ Collected December 14, 2026. This is a brainstorm backlog, not a committed relea
 
 Make Caelvyr useful from the material a person is already reading: select text, ask a question, and keep learning without switching apps.
 
-**Current status:** The first slice shipped in Caelvyr 2.6.0. Caelvyr 2.7.0 adds reviewed study-note preparation from selected text, screenshots, PDFs and documents. Users can still choose the existing Word export mode for a document file; a direct study-guide export action remains a follow-up. GitHub Actions builds the universal DMG and Sparkle ZIP; the Services menu action has not been exercised locally because this Mac does not have the full Xcode app selected.
+**Current status:** The first slice shipped in Caelvyr 2.6.0. Caelvyr 2.7.0 adds reviewed study-note preparation from selected text, screenshots, PDFs and documents. Caelvyr 2.8.0 adds an editable review editor with `.docx` and `.pdf` export. GitHub Actions builds the universal DMG and Sparkle ZIP; the Services menu action has not been exercised locally because this Mac does not have the full Xcode app selected.
 
-### 1. Ask Caelvyr about selected text
+### 1. Ask Caelvyr about selected text — shipped in 2.6.0
 
-- Add an **Ask Caelvyr** macOS Service for selected text, with a compact prompt composer and a preview of what will be sent.
-- Offer focused actions: **Explain**, **Simplify**, **Quiz me**, **Make flashcards**, **Define key terms**, and **Give an example**.
-- Keep the current global shortcut and add selection-aware behavior only when invoked. Never watch the screen or clipboard continuously.
-- Start with macOS Services, which pass selected content through the system pasteboard in apps that expose the service. Some apps may not provide compatible selection data. [Apple: `NSPasteboard`](https://developer.apple.com/documentation/appkit/nspasteboard)
-- Consider an optional Accessibility API fallback for more apps. It can read an accessible element’s selected text, but Caelvyr must be trusted as an accessibility client; support varies by app. [Apple: selected-text attribute](https://developer.apple.com/documentation/applicationservices/kaxselectedtextattribute) · [Apple: accessibility trust](https://developer.apple.com/documentation/applicationservices/1460720-axisprocesstrusted)
-- For text inside images or nonselectable regions, consider an explicit region-capture and local OCR fallback. Screen capture requires user permission. [Apple: ScreenCaptureKit](https://developer.apple.com/documentation/screencapturekit)
+- The **Ask Caelvyr** macOS Service sends selected text into a reviewed prompt composer.
+- Selection is read only when invoked; Caelvyr does not monitor the screen or clipboard continuously.
+- Service availability depends on whether the source app exposes selected text. Optional Accessibility support or region capture can be explored later if users need broader compatibility.
 
-### 2. Page or PDF to study notes
+### 2. Page or PDF to study notes — shipped in 2.7.0
 
-- Let the user explicitly share a Chrome page, select a PDF, or attach a document, then preview extracted text before sending it.
-- Generate structured notes, definitions, formulas, quiz questions, flashcards, or a DOCX study guide.
-- Reuse Caelvyr’s existing document extraction, local OCR, page-sharing, and Word export capabilities.
-- Keep the source visible and let the user review the result before saving or sending it elsewhere.
+- Share a page or attach a PDF or document, preview the extracted content, and explicitly send it with a study prompt.
+- Generate structured notes, definitions, formulas, examples and self-test questions from user-provided material.
+- The current working tree adds an editable guide and DOCX/PDF save actions; this follow-up is not in the published 2.7.0 release yet.
+- Keep source names and available PDF page details visible, and retain the review steps before sending or saving.
 
 ### 3. Study context and memory
 
@@ -56,10 +53,11 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 - Keep the diff preview and per-file approval. Do not attempt to edit arbitrary external apps or apply changes without review.
 - Scope the first version to text and code selections exposed through Services; add Accessibility support only as an opt-in fallback.
 
-### Page/PDF to DOCX study notes
+### Page/PDF study guide export — implemented in Caelvyr 2.8.0
 
-- This is the strongest near-term follow-up: combine selected text, shared browser pages, PDF/OCR extraction, and existing DOCX export.
-- Include a preview, source names, and a separate save action. Do not add paid web search; work from content the user selected or provided.
+- Combines selected text, shared browser pages, PDF/OCR extraction and provided documents in the reviewed study-note flow.
+- Offers a separate editor and save action for DOCX or PDF, preserving source names and PDF page details when present.
+- Keep generated notes editable and retain explicit review/send/save steps. No paid web search is involved.
 
 ## Small polish ideas
 
@@ -71,7 +69,6 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 ## Suggested order
 
 1. Ask Caelvyr about selected text with preview and study actions.
-2. Turn a selected passage, shared page, or PDF into reviewed study notes and DOCX.
-3. Add local subject profiles and optional Socratic quizzes.
-4. Add the command menu and usage reset details as lightweight polish.
-5. Consider terminal workflows, BYOK/Ollama, and performance diagnostics as separate advanced work.
+2. Add local subject profiles and optional Socratic quizzes.
+3. Add the command menu and usage reset details as lightweight polish.
+4. Consider terminal workflows, BYOK/Ollama, and performance diagnostics as separate advanced work.

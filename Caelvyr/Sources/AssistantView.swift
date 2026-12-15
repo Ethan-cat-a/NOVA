@@ -1161,7 +1161,7 @@ struct AssistantView: View {
         }
 
         let studyPrompt = """
-            Create clear, concise study notes from the attached source. Organize them with a short overview, key ideas and definitions, important steps, formulas or dates when present, and brief examples where useful. Finish with five self-test questions and a separate answer key. Base the notes on the source, mark anything uncertain, and mention if the source text is incomplete.
+            Create a polished study guide from the supplied source material. Begin with a descriptive Markdown title, then include a short overview, key ideas and definitions, important steps or formulas when present, and brief examples grounded in the source. Add a Sources section with the exact supplied file names and PDF page numbers when available. Finish with five self-test questions and a separate answer key. Do not invent facts, formulas, dates, page numbers, or citations. Mark uncertainty and mention if the extracted source is incomplete. Return only the complete guide, with no conversational preface or closing.
             """
         let existingDraft = model.input.trimmingCharacters(in: .whitespacesAndNewlines)
         if existingDraft.isEmpty || existingDraft == selectedTextDefaultPrompt {
@@ -1170,9 +1170,10 @@ struct AssistantView: View {
             model.input = "\(existingDraft)\n\n\(studyPrompt)"
         }
         viewState.contextAttachments.append(attachment)
+        viewState.makeWordDocument = true
         viewState.contextReview = nil
         inputFocused = true
-        showFeedback("Study notes are ready. Review the prompt, then send when you’re ready.")
+        showFeedback("Study guide prompt ready. Review and send it; then export the response as DOCX or PDF.")
     }
 
     private func consumePendingSelectedTextRequest() {
@@ -2166,44 +2167,73 @@ private struct ContextReviewPopover: View {
 private struct WordDraftReview: Identifiable {
     let id = UUID()
     let text: String
+
+    var fileNameStem: String { WordDocument.suggestedFilenameStem(from: text) }
+}
+
+private enum DocumentExportFormat {
+    case docx
+    case pdf
+
+    var fileExtension: String {
+        switch self {
+        case .docx: return "docx"
+        case .pdf: return "pdf"
+        }
+    }
+
+    var contentType: UTType {
+        switch self {
+        case .docx: return WordDocument.docxType
+        case .pdf: return WordDocument.pdfType
+        }
+    }
 }
 
 @MainActor
 private struct WordDocumentEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text: String
+    @State private var fileNameStem: String
     @State private var saveError: String?
+    @State private var isExporting = false
 
     init(draft: WordDraftReview) {
         _text = State(initialValue: draft.text)
+        _fileNameStem = State(initialValue: draft.fileNameStem)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Review your Word document")
+            Text("Review your document")
                 .font(.system(size: 17, weight: .semibold))
-            Text("Use # for headings, - for bullets, and **bold** or *italic*; these are formatted when saved. Existing page layouts, tables and images aren’t retained.")
+            Text("Edit the Markdown text before saving. Headings, lists, emphasis and code blocks are formatted in both exports.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            TextField("File name", text: $fileNameStem)
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel("Export file name")
             TextEditor(text: $text)
                 .font(.system(size: 12))
-                .accessibilityLabel("Word document text")
-                .frame(minHeight: 250)
+                .accessibilityLabel("Document text")
+                .frame(minHeight: 230)
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.gray.opacity(0.25)))
             HStack {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Save Word…", action: saveDocument)
+                Button("Save PDF…") { saveDocument(as: .pdf) }
+                    .disabled(isExporting || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Save DOCX…") { saveDocument(as: .docx) }
                     .buttonStyle(.borderedProminent)
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(isExporting || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .keyboardShortcut(.defaultAction)
             }
         }
         .padding(18)
-        .frame(minWidth: 460, minHeight: 370)
-        .alert("Couldn’t save the Word document", isPresented: Binding(
+        .frame(minWidth: 500, minHeight: 420)
+        .alert("Couldn’t save the document", isPresented: Binding(
             get: { saveError != nil },
             set: { if !$0 { saveError = nil } }
         )) {
@@ -2213,24 +2243,37 @@ private struct WordDocumentEditor: View {
         }
     }
 
-    private func saveDocument() {
+    private func saveDocument(as format: DocumentExportFormat) {
         let draftText = text
+        let cleanStem = fileNameStem
+            .replacingOccurrences(of: #"[/\\:]"#, with: "-", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet(charactersIn: " .-"))
+        let safeStem = String((cleanStem.isEmpty ? "Caelvyr Study Guide" : cleanStem).prefix(80))
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [WordDocument.docxType]
-        panel.nameFieldStringValue = "Caelvyr Document.docx"
+        panel.allowedContentTypes = [format.contentType]
+        panel.nameFieldStringValue = "\(safeStem).\(format.fileExtension)"
         panel.canCreateDirectories = true
+        isExporting = true
         panel.begin { response in
-            guard response == .OK, let url = panel.url else { return }
+            guard response == .OK, let url = panel.url else {
+                isExporting = false
+                return
+            }
             Task { @MainActor in
                 let didStartAccess = url.startAccessingSecurityScopedResource()
                 defer { if didStartAccess { url.stopAccessingSecurityScopedResource() } }
                 do {
-                    let data = try WordDocument.makeData(text: draftText)
-                    try data.write(to: url)
+                    switch format {
+                    case .docx:
+                        try WordDocument.makeData(text: draftText).write(to: url)
+                    case .pdf:
+                        try WordDocument.writePDF(text: draftText, to: url)
+                    }
                     dismiss()
                 } catch {
                     saveError = error.localizedDescription
                 }
+                isExporting = false
             }
         }
     }
@@ -2610,9 +2653,9 @@ private struct MessageBubble: View {
 
                         if message.isWordDocumentDraft == true {
                             Button(action: onSaveWord) {
-                                Label("Review & Save Word…", systemImage: "square.and.arrow.down")
+                                Label("Review & Export…", systemImage: "square.and.arrow.down")
                             }
-                            .help("Review and save this response as a Word document")
+                            .help("Review and export this response as DOCX or PDF")
                         }
 
                         if message.projectPatchContext != nil {
