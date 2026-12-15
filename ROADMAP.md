@@ -61,7 +61,7 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 
 ## Small polish ideas
 
-- A compact keyboard command menu for new chat, mode changes, attachments, and study actions.
+- **⌘K command palette** for new chats, modes, attachments, study notes, and context options — implemented in unreleased Caelvyr 2.9.0.
 - Click a usage meter to see rolling reset times without adding more permanent header content.
 - Add small hover actions for **Continue**, **Shorten**, and **Make a task list**.
 - Show a concise release summary before update approval.
@@ -70,5 +70,5 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 
 1. Ask Caelvyr about selected text with preview and study actions.
 2. Add local subject profiles and optional Socratic quizzes.
-3. Add the command menu and usage reset details as lightweight polish.
+3. Add usage reset details as lightweight polish.
 4. Consider terminal workflows, BYOK/Ollama, and performance diagnostics as separate advanced work.

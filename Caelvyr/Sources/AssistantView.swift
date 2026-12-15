@@ -59,6 +59,7 @@ struct AssistantView: View {
     @State private var conversationContentBottomY: CGFloat = .infinity
     @StateObject private var streamingAutoScroll = StreamingAutoScrollScheduler()
     @State private var showsUpdateNotes = false
+    @State private var showsCommandPalette = false
     @State private var showsChatHistory = false
     @State private var showsDocumentLibrary = false
     @State private var historySearchText = ""
@@ -75,6 +76,9 @@ struct AssistantView: View {
     private let ink = Color.primary
     private let muted = Color.secondary
     private let selectedTextDefaultPrompt = "Explain this selected text in plain language, define key terms, and give one short example."
+    private let studyGuidePrompt = """
+        Create a polished study guide from the supplied source material. Begin with a descriptive Markdown title, then include a short overview, key ideas and definitions, important steps or formulas when present, and brief examples grounded in the source. Add a Sources section with the exact supplied file names and PDF page numbers when available. Finish with five self-test questions and a separate answer key. Do not invent facts, formulas, dates, page numbers, or citations. Mark uncertainty and mention if the extracted source is incomplete. Return only the complete guide, with no conversational preface or closing.
+        """
 
     var body: some View {
         HStack(spacing: 0) {
@@ -137,6 +141,36 @@ struct AssistantView: View {
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(nsColor: .windowBackgroundColor))
+        .overlay {
+            if showsCommandPalette {
+                ZStack {
+                    Color.black.opacity(0.19)
+                        .ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            showsCommandPalette = false
+                            inputFocused = true
+                        }
+
+                    AssistantCommandPalette(
+                        commands: commandPaletteCommands,
+                        accent: accent,
+                        width: isWindowPresentation ? 460 : 340,
+                        onDismiss: {
+                            showsCommandPalette = false
+                            inputFocused = true
+                        },
+                        onRun: { command in
+                            showsCommandPalette = false
+                            DispatchQueue.main.async(execute: command.action)
+                        }
+                    )
+                    .transition(.scale(scale: 0.97).combined(with: .opacity))
+                }
+                .zIndex(20)
+            }
+        }
+        .animation(.easeOut(duration: 0.16), value: showsCommandPalette)
         .onExitCommand(perform: onHide)
         .onDisappear { streamingAutoScroll.cancel() }
         .fileImporter(
@@ -256,6 +290,160 @@ struct AssistantView: View {
                     (message.displayContent ?? message.content).localizedCaseInsensitiveContains(query)
                 }
         }
+    }
+
+    private var commandPaletteCommands: [AssistantPaletteCommand] {
+        [
+            AssistantPaletteCommand(
+                id: "new-chat",
+                title: "New chat",
+                subtitle: "Start a fresh conversation",
+                symbol: "square.and.pencil",
+                searchTerms: "conversation start",
+                action: {
+                    model.newChat()
+                    inputFocused = true
+                }
+            ),
+            AssistantPaletteCommand(
+                id: "mode-rapid",
+                title: "Caelvyr Rapid",
+                subtitle: "Fast, direct answers",
+                symbol: NovaMode.fast.symbol,
+                searchTerms: "mode model fast",
+                isSelected: model.currentMode == .fast,
+                action: {
+                    model.setMode(.fast)
+                    inputFocused = true
+                }
+            ),
+            AssistantPaletteCommand(
+                id: "mode-precision",
+                title: "Caelvyr Precision",
+                subtitle: "Careful reasoning for complex questions",
+                symbol: NovaMode.thinker.symbol,
+                searchTerms: "mode model think",
+                isSelected: model.currentMode == .thinker,
+                action: {
+                    model.setMode(.thinker)
+                    inputFocused = true
+                }
+            ),
+            AssistantPaletteCommand(
+                id: "mode-agent",
+                title: "Caelvyr Agent",
+                subtitle: "Coding, documents and tools",
+                symbol: NovaMode.csAgent.symbol,
+                searchTerms: "mode model cs code agent",
+                isSelected: model.currentMode == .csAgent,
+                action: {
+                    model.setMode(.csAgent)
+                    inputFocused = true
+                }
+            ),
+            AssistantPaletteCommand(
+                id: "attach-context",
+                title: "Attach a file or image…",
+                subtitle: "Review source material before sending",
+                symbol: "paperclip",
+                searchTerms: "attachment document pdf word screenshot photo import",
+                action: {
+                    guard !model.isSending else {
+                        showFeedback("Wait for the current reply to finish before adding context.", isError: true)
+                        return
+                    }
+                    viewState.showsContextImporter = true
+                }
+            ),
+            AssistantPaletteCommand(
+                id: "study-guide",
+                title: "Create study notes",
+                subtitle: "Use reviewed material or attach a source",
+                symbol: "text.book.closed",
+                searchTerms: "study guide notes quiz questions document",
+                action: startStudyNotesFromPalette
+            ),
+            AssistantPaletteCommand(
+                id: "git-status",
+                title: viewState.useGitContext ? "Remove Git status from next message" : "Include Git status for next message",
+                subtitle: documentLibrary.folders.isEmpty
+                    ? "Choose a project folder first"
+                    : "Add a read-only repository summary once",
+                symbol: "arrow.triangle.branch",
+                searchTerms: "git repository branch changes status",
+                isSelected: viewState.useGitContext,
+                isEnabled: !model.isSending,
+                action: toggleGitStatusFromPalette
+            ),
+            AssistantPaletteCommand(
+                id: "my-documents",
+                title: viewState.useDocumentLibrary ? "Turn off My Documents for next message" : "Use My Documents for next message",
+                subtitle: "Search chosen folders only for one request",
+                symbol: "books.vertical",
+                searchTerms: "documents folder files search library",
+                isSelected: viewState.useDocumentLibrary,
+                isEnabled: !model.isSending,
+                action: toggleDocumentSearchFromPalette
+            ),
+            AssistantPaletteCommand(
+                id: "manage-documents",
+                title: "Manage document folders…",
+                subtitle: "Choose folders for optional local search and Git status",
+                symbol: "folder.badge.gearshape",
+                searchTerms: "manage files folders settings",
+                action: { showsDocumentLibrary = true }
+            )
+        ]
+    }
+
+    private func startStudyNotesFromPalette() {
+        guard !model.isSending else {
+            showFeedback("Wait for the current reply to finish before preparing study notes.", isError: true)
+            return
+        }
+        if let attachment = viewState.contextReview {
+            prepareStudyNotes(using: attachment)
+        } else if !viewState.contextAttachments.isEmpty {
+            prepareStudyNotesFromReviewedAttachments()
+        } else {
+            viewState.showsContextImporter = true
+            showFeedback("Choose a source and select Create study notes in its preview.")
+        }
+    }
+
+    private func prepareStudyNotesFromReviewedAttachments() {
+        guard !viewState.contextAttachments.isEmpty else { return }
+        let existingDraft = model.input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if existingDraft.isEmpty || existingDraft == selectedTextDefaultPrompt {
+            model.input = studyGuidePrompt
+        } else {
+            model.input = "\(existingDraft)\n\n\(studyGuidePrompt)"
+        }
+        viewState.makeWordDocument = true
+        inputFocused = true
+        showFeedback("Study guide prompt ready. Review and send it; then export the response as DOCX or PDF.")
+    }
+
+    private func toggleGitStatusFromPalette() {
+        guard !documentLibrary.folders.isEmpty else {
+            showsDocumentLibrary = true
+            showFeedback("Choose a project folder in My Documents first to include Git status.")
+            return
+        }
+        inputFocused = true
+        viewState.useGitContext.toggle()
+        showFeedback(viewState.useGitContext ? "Git status will be included with your next message." : "Git status removed from your next message.")
+    }
+
+    private func toggleDocumentSearchFromPalette() {
+        guard !documentLibrary.folders.isEmpty else {
+            showsDocumentLibrary = true
+            showFeedback("Choose document folders before enabling My Documents.")
+            return
+        }
+        inputFocused = true
+        viewState.useDocumentLibrary.toggle()
+        showFeedback(viewState.useDocumentLibrary ? "My Documents is on for your next message." : "My Documents is off for your next message.")
     }
 
     private var workspaceSidebar: some View {
@@ -627,6 +815,10 @@ struct AssistantView: View {
 
             Menu {
                 Button { model.newChat() } label: { Label("New chat", systemImage: "plus.message") }
+                Button { showsCommandPalette = true } label: {
+                    Label("Command palette…", systemImage: "command")
+                }
+                .keyboardShortcut("k", modifiers: .command)
                 Divider()
                 Text("RECENT CHATS").font(.caption2)
                 ForEach(model.threads.prefix(12)) { thread in
@@ -1160,20 +1352,9 @@ struct AssistantView: View {
             return
         }
 
-        let studyPrompt = """
-            Create a polished study guide from the supplied source material. Begin with a descriptive Markdown title, then include a short overview, key ideas and definitions, important steps or formulas when present, and brief examples grounded in the source. Add a Sources section with the exact supplied file names and PDF page numbers when available. Finish with five self-test questions and a separate answer key. Do not invent facts, formulas, dates, page numbers, or citations. Mark uncertainty and mention if the extracted source is incomplete. Return only the complete guide, with no conversational preface or closing.
-            """
-        let existingDraft = model.input.trimmingCharacters(in: .whitespacesAndNewlines)
-        if existingDraft.isEmpty || existingDraft == selectedTextDefaultPrompt {
-            model.input = studyPrompt
-        } else {
-            model.input = "\(existingDraft)\n\n\(studyPrompt)"
-        }
         viewState.contextAttachments.append(attachment)
-        viewState.makeWordDocument = true
         viewState.contextReview = nil
-        inputFocused = true
-        showFeedback("Study guide prompt ready. Review and send it; then export the response as DOCX or PDF.")
+        prepareStudyNotesFromReviewedAttachments()
     }
 
     private func consumePendingSelectedTextRequest() {
@@ -2161,6 +2342,199 @@ private struct ContextReviewPopover: View {
         }
         .padding(14)
         .frame(width: 390)
+    }
+}
+
+private struct AssistantPaletteCommand: Identifiable {
+    let id: String
+    let title: String
+    let subtitle: String
+    let symbol: String
+    let searchTerms: String
+    let isSelected: Bool
+    let isEnabled: Bool
+    let action: () -> Void
+
+    init(
+        id: String,
+        title: String,
+        subtitle: String,
+        symbol: String,
+        searchTerms: String,
+        isSelected: Bool = false,
+        isEnabled: Bool = true,
+        action: @escaping () -> Void
+    ) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.symbol = symbol
+        self.searchTerms = searchTerms
+        self.isSelected = isSelected
+        self.isEnabled = isEnabled
+        self.action = action
+    }
+
+    var searchableText: String { "\(title) \(subtitle) \(searchTerms)" }
+}
+
+private struct AssistantCommandPalette: View {
+    let commands: [AssistantPaletteCommand]
+    let accent: Color
+    let width: CGFloat
+    let onDismiss: () -> Void
+    let onRun: (AssistantPaletteCommand) -> Void
+
+    @State private var searchText = ""
+    @State private var selectedIndex = 0
+    @FocusState private var searchFocused: Bool
+
+    private var filteredCommands: [AssistantPaletteCommand] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return commands }
+        return commands.filter { $0.searchableText.localizedCaseInsensitiveContains(query) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(accent)
+                TextField("Search commands", text: $searchText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 14))
+                    .focused($searchFocused)
+                    .accessibilityLabel("Search command palette")
+                    .onSubmit(runSelectedCommand)
+                Text("⌘K")
+                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 5))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 13)
+
+            Divider()
+
+            if filteredCommands.isEmpty {
+                VStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                    Text("No matching commands")
+                        .font(.system(size: 12, weight: .medium))
+                    Text("Try a mode, file, study or Git command.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 150)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 3) {
+                            ForEach(filteredCommands.indices, id: \.self) { index in
+                                let command = filteredCommands[index]
+                                Button {
+                                    guard command.isEnabled else { return }
+                                    onRun(command)
+                                } label: {
+                                    HStack(spacing: 11) {
+                                        Image(systemName: command.symbol)
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundStyle(command.isEnabled ? accent : Color.secondary)
+                                            .frame(width: 20)
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(command.title)
+                                                .font(.system(size: 11.5, weight: .semibold))
+                                                .foregroundStyle(.primary)
+                                                .lineLimit(1)
+                                            Text(command.subtitle)
+                                                .font(.system(size: 9.5))
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                        }
+                                        Spacer(minLength: 5)
+                                        if command.isSelected {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 10, weight: .bold))
+                                                .foregroundStyle(accent)
+                                        } else if index == selectedIndex {
+                                            Image(systemName: "return")
+                                                .font(.system(size: 9, weight: .medium))
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 8)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(RoundedRectangle(cornerRadius: 8))
+                                    .background(
+                                        index == selectedIndex ? accent.opacity(0.10) : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: 8)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(!command.isEnabled)
+                                .opacity(command.isEnabled ? 1 : 0.55)
+                                .id(command.id)
+                                .onHover { hovering in
+                                    if hovering { selectedIndex = index }
+                                }
+                                .accessibilityLabel("\(command.title). \(command.subtitle)")
+                            }
+                        }
+                        .padding(7)
+                    }
+                    .frame(maxHeight: 340)
+                    .onChange(of: selectedIndex) { index in
+                        guard filteredCommands.indices.contains(index) else { return }
+                        proxy.scrollTo(filteredCommands[index].id, anchor: .center)
+                    }
+                }
+                .onMoveCommand { direction in
+                    guard !filteredCommands.isEmpty else { return }
+                    switch direction {
+                    case .down:
+                        selectedIndex = (selectedIndex + 1) % filteredCommands.count
+                    case .up:
+                        selectedIndex = (selectedIndex - 1 + filteredCommands.count) % filteredCommands.count
+                    default:
+                        break
+                    }
+                }
+            }
+
+            Divider()
+
+            HStack(spacing: 12) {
+                Label("Navigate", systemImage: "arrow.up.arrow.down")
+                Label("Run", systemImage: "return")
+                Spacer(minLength: 0)
+                Text("Esc to close")
+            }
+            .font(.system(size: 9, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+        }
+        .frame(width: width)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(nsColor: .separatorColor).opacity(0.7), lineWidth: 1))
+        .shadow(color: .black.opacity(0.18), radius: 26, y: 12)
+        .onChange(of: searchText) { _ in selectedIndex = 0 }
+        .onAppear { searchFocused = true }
+        .onExitCommand(perform: onDismiss)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Caelvyr command palette")
+    }
+
+    private func runSelectedCommand() {
+        guard filteredCommands.indices.contains(selectedIndex) else { return }
+        let command = filteredCommands[selectedIndex]
+        guard command.isEnabled else { return }
+        onRun(command)
     }
 }
 

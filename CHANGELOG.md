@@ -1,3 +1,9 @@
+# Caelvyr for macOS Version 2.9.0 (unreleased)
+
+- Adds a searchable **⌘K command palette** for starting chats, switching modes, attaching sources, preparing study notes, and enabling Git or document context.
+- Supports keyboard navigation, Return to run a command, Escape to close, and a compact overlay that does not add permanent controls.
+- Bumps the Mac marketing version to 2.9.0 and build number to 61.
+
 # Caelvyr for macOS Version 2.8.0 (2026-12-15)
 
 - Adds a reviewed study-guide flow for selected text, screenshots, PDFs, Word files and text documents; sending remains an explicit user action.
