@@ -7,6 +7,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
+      <title>Version 2.8.0</title>
+      <pubDate>Tue, 15 Dec 2026 05:11:30 GMT</pubDate>
+      <sparkle:version>60</sparkle:version>
+      <sparkle:shortVersionString>2.8.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.8.0.md</sparkle:fullReleaseNotesLink>
+      <description sparkle:descriptionFormat="plain-text"><![CDATA[
+• Adds editable study guides from selected text, screenshots, PDFs, Word files and text documents.
+• Lets you review and edit a guide, choose its filename and save it as DOCX or PDF.
+• Formats headings, lists, emphasis and code blocks in both document formats.
+• Keeps the model mode you selected while preparing a guide.
+• Bumps the Mac marketing version to 2.8.0 and build number to 60.
+      ]]></description>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.8.0/Caelvyr-2.8.0.zip" length="5979328" type="application/octet-stream" sparkle:edSignature="j4DB15Lb4VP7+9tpBdx6ivrhzE/OAW07bWssIQxyT8F8iPPbwvAXKbV51SC821yAAQZDyKMgIeaJFCtCop2gDQ=="></enclosure>
+    </item>
+    <item>
       <title>Version 2.7.0</title>
       <pubDate>Tue, 15 Dec 2026 03:11:34 GMT</pubDate>
       <sparkle:version>59</sparkle:version>
@@ -26,6 +42,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: CDT+GcclUzOAjXXTOAtudU6mjx6wrFfWVSqWPRkT7m1xAY8Q1RWFOiC7Yrhl6oH8TEz3o0xvwNATtuhgv4hxAg==
-length: 2164
+edSignature: UbldFlmKhg41eLPmZjkt5W6WGMc5qZtBtEN/uE62tSmylAygTTqv7io4KWd6JrKzIX9mfmzdtClU/UTfOAmCCg==
+length: 3373
 -->
