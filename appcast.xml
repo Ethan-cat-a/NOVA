@@ -7,23 +7,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.6.0</title>
-      <pubDate>Mon, 14 Dec 2026 23:51:19 GMT</pubDate>
-      <sparkle:version>58</sparkle:version>
-      <sparkle:shortVersionString>2.6.0</sparkle:shortVersionString>
+      <title>Version 2.7.0</title>
+      <pubDate>Tue, 15 Dec 2026 03:11:34 GMT</pubDate>
+      <sparkle:version>59</sparkle:version>
+      <sparkle:shortVersionString>2.7.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.6.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.7.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Adds Ask Caelvyr About Selection to macOS Services for selected text in compatible apps.
-• Opens Caelvyr with a study prompt and a text preview. Nothing is sent until you add the selection to your message and submit it.
-• Caps selected text at 15,000 characters and requires no Accessibility or screen-recording permission.
-
-Select text in a compatible Mac app, then choose Services → Ask Caelvyr About Selection. Review the excerpt, add it to your message, and send your question.
+• Adds Create study notes to the reviewed context preview for selected text, screenshots, PDFs, Word files and text documents.
+• Prepares a structured study prompt and queues the reviewed source. It does not send until you submit the message.
+• Adds owner-only refill-code generation with 10,000, 25,000, 50,000 and 100,000 token options, plus a copy button.
+• Adds refill-code entry for guests and signed-in profiles. Refill tokens are used automatically when a five-hour or weekly usage limit would block a request.
+• Connects usage checks to the deployed token-budget service and keeps the app’s usage meters percentage-based.
+• Keeps model weights at Rapid 1×, Precision 1.5× and Agent 2×.
+• Bumps the Mac marketing version to 2.7.0 and build number to 59.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.6.0/Caelvyr-2.6.0.zip" length="5900629" type="application/octet-stream" sparkle:edSignature="UnWu9pbNJm9NMC+F1NPlPeRw3Xqra5SDxOnBCCiFot9n1V7MHio3a9KzyrgUpC9IQLLL7Y0P4lIf5IY5LVOACQ=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.7.0/Caelvyr-2.7.0.zip" length="5966568" type="application/octet-stream" sparkle:edSignature="IVfmFqGYQofW1zzZsfvHqpK6E9sOUr0DvY2mdcw3zx77ox5LlsPTCjGZ2mSbVDAOb7E8VRZFfD60XFWuWX/FDQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 3FuTr+HJihRp8jOEExEk3c64A/Hj4mylKvwZiLiR5WJcMyCHeQM6+vAhB242gxAK3Ro2p6YLBkQrKg0ArqXhAA==
-length: 1876
+edSignature: CDT+GcclUzOAjXXTOAtudU6mjx6wrFfWVSqWPRkT7m1xAY8Q1RWFOiC7Yrhl6oH8TEz3o0xvwNATtuhgv4hxAg==
+length: 2164
 -->
