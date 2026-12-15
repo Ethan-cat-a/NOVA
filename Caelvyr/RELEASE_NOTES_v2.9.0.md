@@ -8,4 +8,4 @@ Find common actions from anywhere in the workspace with the new command palette.
 - Navigate with the arrow keys, press Return to run a command, or Escape to close.
 - Keeps the workspace uncluttered with a compact overlay instead of more permanent toolbar buttons.
 
-This is an unreleased draft. The published version remains Caelvyr 2.8.0.
+Build 61 is available in the [GitHub release](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.9.0).
