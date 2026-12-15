@@ -6,14 +6,14 @@ Collected December 14, 2026. This is a brainstorm backlog, not a committed relea
 
 Make Caelvyr useful from the material a person is already reading: select text, ask a question, and keep learning without switching apps.
 
-**Current status:** The selected-text Service shipped in 2.6.0, reviewed study-note preparation in 2.7.0, editable DOCX/PDF export in 2.8.0, and the command palette in 2.9.0. The 2.11.0 development branch adds a streaming answer bubble, copied-text entry points in the main app, and a built-in quick-start guide. That work is not released yet.
+**Current status:** The selected-text Service shipped in 2.6.0, reviewed study-note preparation in 2.7.0, editable DOCX/PDF export in 2.8.0, and the command palette in 2.9.0. Caelvyr 2.11.0 now adds a streaming answer bubble, copied-text entry points in the main app, and a built-in quick-start guide.
 
 ### 1. Ask Caelvyr about selected text — shipped in 2.6.0
 
 - The **Ask Caelvyr** macOS Service sends selected text into a reviewed prompt composer.
 - Selection is read only when invoked; Caelvyr does not monitor the screen or clipboard continuously.
 - Service availability depends on whether the source app exposes selected text. Optional Accessibility support or region capture can be explored later if users need broader compatibility.
-- **In progress for 2.11.0:** show the answer in a compact streaming bubble beside the pointer instead of switching to the main panel. A copied-text action in the app offers the same bubble when a source app does not expose Services.
+- The 2.11.0 answer bubble streams beside the pointer without switching to the main panel. A copied-text action offers the same bubble when a source app does not expose Services.
 
 ### 2. Page or PDF to study notes — shipped in 2.7.0
 
@@ -78,7 +78,6 @@ These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 
 
 ## Suggested order
 
-1. Finish and release the selected-text answer bubble, copied-text entry points and quick-start guide.
-2. Bring the Windows standalone release up to date, then add Ollama model discovery.
-3. Add per-mode model routing, followed by safe client-side Agent tools for direct providers.
-4. Add the README demo GIF and continue with optional subject profiles, Socratic quizzes and usage-reset details.
+1. Bring the Windows standalone release up to date, then add Ollama model discovery.
+2. Add per-mode model routing, followed by safe client-side Agent tools for direct providers.
+3. Add the README demo GIF and continue with optional subject profiles, Socratic quizzes and usage-reset details.

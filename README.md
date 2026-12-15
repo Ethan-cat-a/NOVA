@@ -3,16 +3,16 @@
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 2.10.0 adds OpenRouter, OpenAI-compatible and local Ollama providers on Mac.</strong></p>
+  <p><strong>Caelvyr 2.11.0 brings selected-text answers into a streaming bubble and adds a built-in first-run guide.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.10.0/Caelvyr-2.10.0.dmg"><strong>Download Caelvyr for macOS · 2.10.0 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.11.0/Caelvyr-2.11.0.dmg"><strong>Download Caelvyr for macOS · 2.11.0 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v1.9.0/Caelvyr-Windows-1.9.0.exe"><strong>Download Caelvyr for Windows · 1.9.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-2.10.0-263C63?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-2.11.0-263C63?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-1.9.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -26,7 +26,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 2.10.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 2.11.0 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -42,7 +42,8 @@
         <li>Readable formatted answers with hover-to-copy code blocks</li>
         <li>Daily and manual update checks with version details and release notes before approval</li>
         <li>One-click summarize and rewrite actions for copied text</li>
-        <li>Highlight text in compatible Mac apps and open Ask Caelvyr About Selection from Services; preview before sending</li>
+        <li>Highlight text in compatible Mac apps and choose Services → Ask Caelvyr About Selection to get a streaming answer bubble without opening the main panel</li>
+        <li>Ask about copied text from the welcome card, app menu, overflow menu, or ⌘K; use the built-in Quick Start Guide to find the feature</li>
         <li>Turn reviewed selections, PDFs, screenshots and documents into editable study guides; export them as DOCX or PDF</li>
         <li>Owner-generated one-use refill codes; friends can redeem them from guest or signed-in profiles</li>
         <li>Refill balances are applied automatically after a five-hour or weekly usage limit is reached</li>
@@ -62,9 +63,9 @@
         <li>Answer actions appear on hover, with Copy, Try again and DOCX/PDF export for document drafts</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.10.0/Caelvyr-2.10.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.10.0 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.11.0/Caelvyr-2.11.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.11.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v2.10.0.md">Caelvyr 2.10.0 release notes</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v2.11.0.md">Caelvyr 2.11.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -92,15 +93,13 @@
   </tr>
 </table>
 
-> Current versions: Caelvyr 2.10.0 for macOS and Caelvyr 1.9.0 for Windows.
+> Current versions: Caelvyr 2.11.0 for macOS and Caelvyr 1.9.0 for Windows.
 
-> **Mac install:** The 2.10.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+> **Mac install:** The 2.11.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
-### Unreleased source features
+### Platform release status
 
-The **2.11.0 Mac update is in development**: selected text will open a small streaming answer bubble without switching to the main panel, with copied-text actions and a built-in quick-start guide. See the [2.11.0 notes](Caelvyr/RELEASE_NOTES_v2.11.0.md) and [Mac user guide](Caelvyr/USER_GUIDE.md). It is not available as a release yet.
-
-The 2.10.0 Mac DMG adds direct OpenRouter, OpenAI-compatible and Ollama providers. Windows source also includes provider settings and DPAPI key storage, but the published 1.9.0 Windows executable does not include those changes yet.
+The Mac 2.11.0 release includes direct OpenRouter, OpenAI-compatible and Ollama providers plus the selected-text answer bubble. Windows source also includes provider settings and DPAPI key storage, but the published 1.9.0 Windows executable does not include those changes yet.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 
