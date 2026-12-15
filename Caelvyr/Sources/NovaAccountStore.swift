@@ -28,6 +28,7 @@ final class NovaAccountStore: ObservableObject {
     @Published private(set) var hasVerifiedCreditBalance = false
     @Published private(set) var isRefreshingCreditBalance = false
     @Published private(set) var creditServiceUnavailable = false
+    @Published private(set) var hasRefillBalance = false
 
     private let supabaseURL = URL(string: "https://nhzpodixkjhynvcwnzok.supabase.co")!
     private let publishableKey = "sb_publishable_LqyBAJMOMir72jmLcziX_A_wArHa_L0"
@@ -93,8 +94,8 @@ final class NovaAccountStore: ObservableObject {
 
         do {
             let token = try await accessTokenForRequest()
-            let data = try await rpc(path: "/rest/v1/rpc/nova_copilot_credit_status", body: [:], token: token)
-            let status = try JSONDecoder().decode(CreditStatusResponse.self, from: data)
+            let data = try await rpc(path: "/rest/v1/rpc/nova_copilot_token_status", body: [:], token: token)
+            let status = try JSONDecoder().decode(TokenStatusResponse.self, from: data)
             applyUsageStatus(status)
         } catch {
             creditServiceUnavailable = true
@@ -109,17 +110,19 @@ final class NovaAccountStore: ObservableObject {
         let accessToken = try await accessTokenForRequest()
         let requestID = UUID()
         let estimatedTotal = max(1, estimatedInputTokens + reservedOutputTokens)
-        guard estimatedTotal <= 250_000 else {
+        let multiplier = Self.modelMultiplier(for: modelID)
+        let reservedTokens = Int(ceil(Double(estimatedTotal) * multiplier))
+        guard reservedTokens <= 260_000 else {
             throw NovaAccountError.message("This chat contains too much text to reserve usage safely. Shorten the prompt or remove some attached content and try again.")
         }
         let data: Data
         do {
             data = try await rpc(
-                path: "/rest/v1/rpc/nova_copilot_authorize_chat",
+                path: "/rest/v1/rpc/nova_copilot_reserve_tokens",
                 body: [
                     "p_request_id": requestID.uuidString,
-                    "p_model_id": modelID,
-                    "p_estimated_tokens": estimatedTotal
+                    "p_reserved_tokens": reservedTokens,
+                    "p_mode": modelID
                 ],
                 token: accessToken
             )
@@ -131,9 +134,9 @@ final class NovaAccountStore: ObservableObject {
         guard result.allowed == true else {
             switch result.reason ?? "" {
             case "five_hour_limit":
-                throw NovaAccountError.message("You’ve reached the 5-hour usage limit. Usage becomes available again gradually as older requests expire.")
+                throw NovaAccountError.message("You’ve reached the 5-hour limit. Wait for the window to reset or redeem a refill code.")
             case "weekly_limit":
-                throw NovaAccountError.message("You’ve reached the weekly usage limit. Usage becomes available again gradually as older requests expire.")
+                throw NovaAccountError.message("You’ve reached the weekly limit. Wait for the window to reset or redeem a refill code.")
             case "rate_limit":
                 let seconds = max(1, result.retryAfterSeconds ?? 60)
                 throw NovaAccountError.message("You’re sending messages too quickly. Try again in \(seconds) seconds.")
@@ -143,7 +146,7 @@ final class NovaAccountStore: ObservableObject {
                 throw NovaAccountError.message("Your usage profile couldn’t be verified. Please try again.")
             }
         }
-        return NovaUsageReservation(requestID: requestID, accessToken: accessToken)
+        return NovaUsageReservation(requestID: requestID, accessToken: accessToken, modelMultiplier: multiplier)
     }
 
     func settleChatRequest(
@@ -154,35 +157,48 @@ final class NovaAccountStore: ObservableObject {
         usageIsEstimated: Bool = true
     ) async throws {
         let token = try await accessTokenForRequest()
-        let data = try await rpc(
-            path: "/rest/v1/rpc/nova_copilot_settle_chat",
-            body: [
-                "p_request_id": reservation.requestID.uuidString,
-                "p_succeeded": succeeded,
-                "p_input_tokens": min(1_000_000, max(0, inputTokens)),
-                "p_output_tokens": min(1_000_000, max(0, outputTokens)),
-                "p_usage_is_estimated": usageIsEstimated
-            ],
-            token: token
-        )
-        let result = try JSONDecoder().decode(ChatSettlementResponse.self, from: data)
-        guard result.settled == true else {
+        let data: Data
+        if succeeded {
+            let weightedInput = Int(ceil(Double(max(0, inputTokens)) * reservation.modelMultiplier))
+            let weightedOutput = Int(ceil(Double(max(0, outputTokens)) * reservation.modelMultiplier))
+            data = try await rpc(
+                path: "/rest/v1/rpc/nova_copilot_settle_tokens",
+                body: [
+                    "p_request_id": reservation.requestID.uuidString,
+                    "p_total_tokens": min(1_000_000, weightedInput + weightedOutput),
+                    "p_prompt_tokens": min(1_000_000, weightedInput),
+                    "p_completion_tokens": min(1_000_000, weightedOutput),
+                    "p_estimated": usageIsEstimated
+                ],
+                token: token
+            )
+        } else {
+            data = try await rpc(
+                path: "/rest/v1/rpc/nova_copilot_cancel_token_reservation",
+                body: ["p_request_id": reservation.requestID.uuidString],
+                token: token
+            )
+        }
+        let result = try JSONDecoder().decode(TokenOperationResponse.self, from: data)
+        guard result.ok == true else {
             throw NovaAccountError.message("Usage could not be updated yet.")
         }
     }
 
-    private func applyUsageStatus(_ status: CreditStatusResponse) {
+    private func applyUsageStatus(_ status: TokenStatusResponse) {
         if let isOwner = status.isOwner { self.isOwner = isOwner }
         if status.isOwner == true {
             fiveHourUsagePercent = 0
             weeklyUsagePercent = 0
             fiveHourResetAt = nil
             weeklyResetAt = nil
+            hasRefillBalance = false
         } else {
-            if let percent = status.fiveHourPercent { fiveHourUsagePercent = min(100, max(0, percent)) }
-            if let percent = status.weeklyPercent { weeklyUsagePercent = min(100, max(0, percent)) }
-            fiveHourResetAt = Self.parseServerDate(status.fiveHourResetsAt)
-            weeklyResetAt = Self.parseServerDate(status.weeklyResetsAt)
+            fiveHourUsagePercent = Self.usagePercentage(used: status.used5h, limit: status.limit5h)
+            weeklyUsagePercent = Self.usagePercentage(used: status.used7d, limit: status.limit7d)
+            fiveHourResetAt = Self.parseServerDate(status.reset5hAt)
+            weeklyResetAt = Self.parseServerDate(status.reset7dAt)
+            hasRefillBalance = (status.refillTokens ?? 0) > 0
         }
         hasVerifiedCreditBalance = true
         creditServiceUnavailable = false
@@ -193,6 +209,20 @@ final class NovaAccountStore: ObservableObject {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter.date(from: value) ?? ISO8601DateFormatter().date(from: value)
+    }
+
+    private static func usagePercentage(used: Int?, limit: Int?) -> Int {
+        guard let used, let limit, limit > 0 else { return 0 }
+        return min(100, max(0, Int(ceil(Double(used) * 100 / Double(limit)))))
+    }
+
+    private static func modelMultiplier(for modelID: String) -> Double {
+        switch modelID {
+        case "caelvyr/rapid": return 1.0
+        case "caelvyr/precision": return 1.5
+        case "caelvyr/agent": return 2.0
+        default: return 2.0
+        }
     }
 
     func redeemOwnerCode(_ code: String) async throws {
@@ -212,6 +242,53 @@ final class NovaAccountStore: ObservableObject {
         }
         isOwner = true
         statusMessage = "Owner profile activated. Your messages are unlimited."
+    }
+
+    func createRefillCode(tokenAmount: Int) async throws -> String {
+        guard isOwner else {
+            throw NovaAccountError.message("Only the Caelvyr owner can generate refill codes.")
+        }
+        guard [10_000, 25_000, 50_000, 100_000].contains(tokenAmount) else {
+            throw NovaAccountError.message("Choose one of the available refill sizes.")
+        }
+        var randomBytes = [UInt8](repeating: 0, count: 16)
+        guard SecRandomCopyBytes(kSecRandomDefault, randomBytes.count, &randomBytes) == errSecSuccess else {
+            throw NovaAccountError.message("Caelvyr couldn’t generate a secure refill code. Try again.")
+        }
+        let code = "CVR-" + randomBytes.map { String(format: "%02X", $0) }.joined()
+        let codeHash = SHA256.hash(data: Data(code.utf8)).map { String(format: "%02x", $0) }.joined()
+        let token = try await accessTokenForRequest()
+        let data = try await rpc(
+            path: "/rest/v1/rpc/nova_copilot_generate_refill_code",
+            body: ["p_code_hash": codeHash, "p_tokens": tokenAmount],
+            token: token,
+            failureMessage: "Caelvyr couldn’t create the refill code"
+        )
+        let result = try JSONDecoder().decode(RefillCodeResponse.self, from: data)
+        guard result.ok == true else {
+            throw NovaAccountError.message("The refill code couldn’t be created. Confirm your owner profile and try again.")
+        }
+        return code
+    }
+
+    func redeemRefillCode(_ code: String) async throws {
+        let cleaned = code.uppercased().filter { !$0.isWhitespace }
+        guard cleaned.range(of: "^CVR-[A-F0-9]{32}$", options: .regularExpression) != nil else {
+            throw NovaAccountError.message("Enter a complete Caelvyr refill code.")
+        }
+        let token = try await accessTokenForRequest()
+        let data = try await rpc(
+            path: "/rest/v1/rpc/nova_copilot_redeem_refill_code",
+            body: ["p_code": cleaned],
+            token: token,
+            failureMessage: "Caelvyr couldn’t redeem that refill code"
+        )
+        let result = try JSONDecoder().decode(RefillCodeResponse.self, from: data)
+        guard result.ok == true else {
+            throw NovaAccountError.message("That refill code is invalid or already used.")
+        }
+        statusMessage = "Refill added. It will be used if you reach a usage limit."
+        await refreshCreditBalance()
     }
 
     func beginGoogleSignIn() throws {
@@ -379,7 +456,12 @@ final class NovaAccountStore: ObservableObject {
         saveSession(newSession)
     }
 
-    private func rpc(path: String, body: [String: Any], token: String) async throws -> Data {
+    private func rpc(
+        path: String,
+        body: [String: Any],
+        token: String,
+        failureMessage: String = "Caelvyr couldn’t complete the account request"
+    ) async throws -> Data {
         var request = URLRequest(url: endpoint(path))
         request.httpMethod = "POST"
         request.setValue(publishableKey, forHTTPHeaderField: "apikey")
@@ -389,10 +471,10 @@ final class NovaAccountStore: ObservableObject {
         request.timeoutInterval = 25
         let (data, response) = try await NovaNetworkSession.shared.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
-            throw NovaAccountError.message("The owner profile service returned an invalid response.")
+            throw NovaAccountError.message("The Caelvyr account service returned an invalid response.")
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
-            throw NovaAccountError.message("Caelvyr couldn’t verify that owner code. Try again.")
+            throw NovaAccountError.message("\(failureMessage) (HTTP \(httpResponse.statusCode)).")
         }
         return data
     }
@@ -410,6 +492,7 @@ final class NovaAccountStore: ObservableObject {
         weeklyResetAt = nil
         hasVerifiedCreditBalance = false
         creditServiceUnavailable = false
+        hasRefillBalance = false
         statusMessage = nil
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -493,25 +576,40 @@ private struct OwnerCodeResponse: Decodable {
     }
 }
 
-private struct CreditStatusResponse: Decodable {
+private struct RefillCodeResponse: Decodable {
+    let ok: Bool?
+}
+
+private struct TokenStatusResponse: Decodable {
     let isOwner: Bool?
-    let fiveHourPercent: Int?
-    let weeklyPercent: Int?
-    let fiveHourResetsAt: String?
-    let weeklyResetsAt: String?
+    let used5h: Int?
+    let limit5h: Int?
+    let reset5hAt: String?
+    let used7d: Int?
+    let limit7d: Int?
+    let reset7dAt: String?
+    let refillTokens: Int?
 
     enum CodingKeys: String, CodingKey {
         case isOwner = "is_owner"
-        case fiveHourPercent = "five_hour_percent"
-        case weeklyPercent = "weekly_percent"
-        case fiveHourResetsAt = "five_hour_resets_at"
-        case weeklyResetsAt = "weekly_resets_at"
+        case used5h = "used_5h"
+        case limit5h = "limit_5h"
+        case reset5hAt = "reset_5h_at"
+        case used7d = "used_7d"
+        case limit7d = "limit_7d"
+        case reset7dAt = "reset_7d_at"
+        case refillTokens = "refill_tokens"
     }
+}
+
+private struct TokenOperationResponse: Decodable {
+    let ok: Bool?
 }
 
 struct NovaUsageReservation: Sendable {
     let requestID: UUID
     let accessToken: String
+    let modelMultiplier: Double
 }
 
 private struct ChatAuthorizationResponse: Decodable {
@@ -526,9 +624,6 @@ private struct ChatAuthorizationResponse: Decodable {
     }
 }
 
-private struct ChatSettlementResponse: Decodable {
-    let settled: Bool?
-}
 
 private struct AuthErrorResponse: Decodable {
     let message: String?

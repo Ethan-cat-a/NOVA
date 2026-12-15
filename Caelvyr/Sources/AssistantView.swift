@@ -74,6 +74,7 @@ struct AssistantView: View {
     private let accent = Color(red: 0.15, green: 0.34, blue: 0.77)
     private let ink = Color.primary
     private let muted = Color.secondary
+    private let selectedTextDefaultPrompt = "Explain this selected text in plain language, define key terms, and give one short example."
 
     var body: some View {
         HStack(spacing: 0) {
@@ -225,6 +226,9 @@ struct AssistantView: View {
                     viewState.contextAttachments.append(attachment)
                     viewState.contextReview = nil
                     inputFocused = true
+                },
+                onCreateStudyNotes: {
+                    prepareStudyNotes(using: attachment)
                 }
             )
         }
@@ -790,7 +794,7 @@ struct AssistantView: View {
         .accessibilityLabel(accountStore.isOwner
             ? "Unlimited owner usage"
             : accountStore.hasVerifiedCreditBalance
-                ? "Usage: \(accountStore.fiveHourUsagePercent)% of the 5-hour limit and \(accountStore.weeklyUsagePercent)% of the weekly limit used"
+                ? "Usage: \(accountStore.fiveHourUsagePercent)% of the 5-hour limit and \(accountStore.weeklyUsagePercent)% of the weekly limit used\(accountStore.hasRefillBalance ? ", refill balance available" : "")"
                 : "Usage status unavailable")
         .help(creditMeterHelp)
     }
@@ -824,6 +828,9 @@ struct AssistantView: View {
     private var creditMeterHelp: String {
         if accountStore.isOwner { return "Owner profile · unlimited usage" }
         if accountStore.creditServiceUnavailable { return "Usage status is temporarily unavailable. The server checks limits when you send a request." }
+        if accountStore.hasRefillBalance {
+            return "5-hour usage: \(accountStore.fiveHourUsagePercent)% · weekly usage: \(accountStore.weeklyUsagePercent)%. Refill balance available and used automatically when a limit is reached."
+        }
         return "5-hour usage: \(accountStore.fiveHourUsagePercent)% · weekly usage: \(accountStore.weeklyUsagePercent)%. Click to see when usage becomes available again."
     }
 
@@ -1137,10 +1144,35 @@ struct AssistantView: View {
         )
 
         if model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            model.input = "Explain this selected text in plain language, define key terms, and give one short example."
+            model.input = selectedTextDefaultPrompt
         }
         viewState.contextReview = attachment
         inputFocused = true
+    }
+
+    private func prepareStudyNotes(using attachment: ContextAttachment) {
+        guard !model.isSending else {
+            showFeedback("Wait for the current reply to finish before preparing study notes.", isError: true)
+            return
+        }
+        guard viewState.contextAttachments.count < 5 else {
+            showFeedback("You can add up to 5 files to one message. Remove a file to add this source.", isError: true)
+            return
+        }
+
+        let studyPrompt = """
+            Create clear, concise study notes from the attached source. Organize them with a short overview, key ideas and definitions, important steps, formulas or dates when present, and brief examples where useful. Finish with five self-test questions and a separate answer key. Base the notes on the source, mark anything uncertain, and mention if the source text is incomplete.
+            """
+        let existingDraft = model.input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if existingDraft.isEmpty || existingDraft == selectedTextDefaultPrompt {
+            model.input = studyPrompt
+        } else {
+            model.input = "\(existingDraft)\n\n\(studyPrompt)"
+        }
+        viewState.contextAttachments.append(attachment)
+        viewState.contextReview = nil
+        inputFocused = true
+        showFeedback("Study notes are ready. Review the prompt, then send when you’re ready.")
     }
 
     private func consumePendingSelectedTextRequest() {
@@ -2057,6 +2089,7 @@ private struct ContextReviewPopover: View {
     let attachment: ContextAttachment
     let onCancel: () -> Void
     let onUse: () -> Void
+    let onCreateStudyNotes: () -> Void
 
     private let ink = Color.primary
     private let muted = Color.secondary
@@ -2089,7 +2122,7 @@ private struct ContextReviewPopover: View {
                 }
             }
 
-            Text("Review the text below. Caelvyr won’t send it until you add it to your message and submit your question.")
+            Text("Review the text below. Add it to your message or prepare study notes; Caelvyr sends it only when you submit.")
                 .font(.system(size: 10.5))
                 .foregroundStyle(muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -2119,13 +2152,14 @@ private struct ContextReviewPopover: View {
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button("Add to message", action: onUse)
+                Button("Create study notes", action: onCreateStudyNotes)
                     .buttonStyle(.borderedProminent)
                     .tint(accent)
                     .keyboardShortcut(.defaultAction)
             }
         }
         .padding(14)
-        .frame(width: 350)
+        .frame(width: 390)
     }
 }
 

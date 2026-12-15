@@ -1,3 +1,12 @@
+# Caelvyr for macOS Version 2.7.0 (2026-12-15)
+
+- Adds **Create study notes** to the reviewed context preview for selected text, screenshots, PDFs, Word files and text documents.
+- Prepares a structured study prompt and queues the reviewed source; nothing is sent until the user submits the message.
+- Lets the owner generate single-use refill codes in four sizes and copy them to share with friends.
+- Lets guest and signed-in profiles redeem a code; refill tokens are used automatically when the five-hour or weekly quota is reached.
+- Connects the Mac app to the deployed token-budget and refill RPCs while keeping usage displays percentage-based.
+- Bumps the Mac marketing version to 2.7.0 and build number to 59.
+
 # Caelvyr for macOS Version 2.6.0 (2026-12-15)
 
 - Adds **Ask Caelvyr About Selection** to macOS Services for highlighted text in compatible apps.

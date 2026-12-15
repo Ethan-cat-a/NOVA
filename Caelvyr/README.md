@@ -2,10 +2,10 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.6.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.6.0 adds a reviewed study flow for highlighted text from compatible Mac apps.</p>
-  <p><a href="RELEASE_NOTES_v2.6.0.md">Read the Caelvyr 2.6.0 release notes</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.6.0/Caelvyr-2.6.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.6.0 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.7.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 2.7.0 turns reviewed documents into study notes and adds shareable usage refills.</p>
+  <p><a href="RELEASE_NOTES_v2.7.0.md">Read the Caelvyr 2.7.0 release notes</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.7.0/Caelvyr-2.7.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.7.0 DMG</strong></a></p>
 </div>
 
 ---
@@ -25,6 +25,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - Retry a failed reply without losing the next message draft you’re writing.
 - Copy confirmations are brief, so they don’t crowd the panel.
 - Highlight text in a compatible app and choose **Services → Ask Caelvyr About Selection** to prepare a study prompt. Review the excerpt before adding it to your message; the system never sends it automatically.
+- Choose **Create study notes** after reviewing selected text, screenshots, PDFs or documents. Caelvyr prepares the prompt and attaches only the reviewed source; it waits for you to submit.
 - Recent conversations to pick up where you left off.
 - Search local conversation titles and messages, rename useful chats, and delete old ones.
 - Completed answers format headings, lists, quotes and code blocks; hover over a code block to copy it.
@@ -40,7 +41,8 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - CS Agent can search public GitHub repositories and read public files, issues and pull requests. Access is read-only and does not reach private repositories.
 - Google Search remains a free, explicit handoff to Chrome; Caelvyr does not invoke a paid hosted web-search service.
 - CS Agent text now streams as the gateway receives it. Batched display updates, periodic history saves and live system-colored text reduce typing lag, scrolling churn and the brief white-text flash.
-- Shows 5-hour and 7-day usage percentages, with model-weighted estimates and rolling expiry details. It never displays an exact remaining token balance. The owner card has a glowing purple infinity meter and animated lightning on a soft white-tinted surface.
+- Shows 5-hour and 7-day usage percentages, with model-weighted estimates and reset details. It never displays an exact remaining token balance. The owner card has a glowing purple infinity meter and animated lightning on a soft white-tinted surface.
+- The owner can generate one-use refill codes in four sizes and copy them to friends. Redeemed tokens are used automatically if a five-hour or weekly limit would block a request.
 - Without the per-message **My Documents** option, no text from the saved folders is sent. Document contents are not added to saved chat history.
 - In project-patch mode, only the checked source files are sent to Caelvyr. Local backups are stored in Application Support before the separately confirmed patch is applied.
 - Screen and window capture uses the macOS 14+ system picker; image and PDF import works on macOS 13+.
@@ -53,7 +55,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 ## Install
 
-1. [Download Caelvyr for Mac 2.6.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.6.0/Caelvyr-2.6.0.dmg).
+1. [Download Caelvyr for Mac 2.7.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.7.0/Caelvyr-2.7.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 
@@ -66,7 +68,7 @@ Requires **macOS 13 or later**. The universal build supports Apple silicon and I
 ## Privacy
 
 - No model provider key is embedded; chat streams directly to the original NOVA V8 API. Supabase Auth and quota RPCs manage the optional profile and server-side usage ledger.
-- The Supabase publishable key is used for account authentication and usage checks; access and refresh tokens are stored in macOS Keychain. Reading percentages does not consume usage; sending a chat request reserves weighted usage.
+- The Supabase publishable key is used for account authentication, usage checks and refill-code actions; access and refresh tokens are stored in macOS Keychain. Reading usage percentages does not consume usage; sending a chat request reserves weighted usage. The owner’s refill code is generated locally and only its SHA-256 hash is sent to Supabase.
 - Chat history stays on your Mac.
 - The document library stores folder access bookmarks on your Mac. Searching and text extraction run locally; only opted-in excerpts are included in that message to Caelvyr.
 - Git summaries are read-only and included only when selected for a single message. Chrome page text is extracted only after you choose to share the active tab and review its preview.

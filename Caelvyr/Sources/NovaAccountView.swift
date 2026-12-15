@@ -6,7 +6,10 @@ private final class NovaAccountForm: ObservableObject {
     @Published var email: String
     @Published var password = ""
     @Published var ownerCode = ""
+    @Published var refillCode = ""
+    @Published var refillTokenAmount = 25_000
     @Published var errorMessage: String?
+    @Published var statusMessage: String?
 
     init(email: String) {
         self.email = email
@@ -20,6 +23,8 @@ struct NovaAccountView: View {
     @StateObject private var form: NovaAccountForm
     @State private var showsExistingAccountOptions = true
     @State private var ownerBarShimmers = false
+    @State private var isRefillActionInProgress = false
+    @State private var generatedRefillCode: String?
 
     init(store: NovaAccountStore) {
         self.store = store
@@ -34,7 +39,7 @@ struct NovaAccountView: View {
                     .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Caelvyr Account").font(.system(size: 17, weight: .bold, design: .rounded))
-                    Text("Rolling token limits · owner unlimited")
+                    Text("Usage limits · owner unlimited")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -68,11 +73,18 @@ struct NovaAccountView: View {
                                 percentage: store.weeklyUsagePercent,
                                 resetAt: store.weeklyResetAt
                             )
+                            if store.hasRefillBalance {
+                                Label("Refill balance available", systemImage: "bolt.circle.fill")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(Color(red: 0.42, green: 0.25, blue: 0.78))
+                                Text("Refill is used automatically when a usage limit is reached.")
+                                    .font(.system(size: 9)).foregroundStyle(.secondary)
+                            }
                             if store.isRefreshingCreditBalance {
                                 ProgressView().controlSize(.small).scaleEffect(0.7)
                                     .frame(maxWidth: .infinity, alignment: .trailing)
                             }
-                            Text("Usage is estimated from text length because NOVA V8 doesn’t report token counts. Rapid is 1×, Precision is 1.5× and Agent is 2×. Each window rolls forward as older requests expire.")
+                            Text("Usage is estimated from text length because NOVA V8 doesn’t report token counts. Rapid is 1×, Precision is 1.5× and Agent is 2×. A refill balance is used automatically when a limit is reached.")
                                 .font(.system(size: 9)).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -86,6 +98,7 @@ struct NovaAccountView: View {
 
                 if !store.isOwner {
                     ownerCodeSection
+                    refillCodeSection
                     if store.isGuest {
                         DisclosureGroup("Restore owner access across devices", isExpanded: $showsExistingAccountOptions) {
                             existingAccountSection
@@ -93,12 +106,20 @@ struct NovaAccountView: View {
                         }
                         .font(.system(size: 11, weight: .medium))
                     }
+                } else {
+                    refillCodeGeneratorSection
                 }
 
                 if let message = store.statusMessage {
                     Label(message, systemImage: store.isOwner ? "checkmark.seal.fill" : "info.circle")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(store.isOwner ? Color.blue : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let message = form.statusMessage {
+                    Label(message, systemImage: "checkmark.circle.fill")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Color.green)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let errorMessage = form.errorMessage {
@@ -122,6 +143,7 @@ struct NovaAccountView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     ownerCodeSection
+                    refillCodeSection
                     Divider()
                     existingAccountSection
                 }
@@ -137,7 +159,7 @@ struct NovaAccountView: View {
             }
         }
         .padding(20)
-        .frame(width: 340)
+        .frame(width: 370)
         .task {
             await store.refreshOwnerStatus()
             await store.refreshCreditBalance()
@@ -301,6 +323,76 @@ struct NovaAccountView: View {
         }
     }
 
+    private var refillCodeSection: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("REFILL CODE")
+                .font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+            Text("A one-use code adds refill tokens to your balance. They’re used automatically when a usage limit is reached.")
+                .font(.system(size: 10)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                TextField("CVR-…", text: $form.refillCode)
+                    .textFieldStyle(.roundedBorder)
+                    .textCase(.uppercase)
+                    .autocorrectionDisabled()
+                Button("Paste", systemImage: "doc.on.clipboard") {
+                    pasteRefillCode()
+                }
+                .buttonStyle(.bordered)
+                .help("Paste a Caelvyr refill code")
+            }
+            Button {
+                Task { await redeemRefillCode() }
+            } label: {
+                Label("Redeem refill", systemImage: "arrow.down.circle")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .disabled(isRefillActionInProgress || form.refillCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+    private var refillCodeGeneratorSection: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("SHARE A REFILL")
+                .font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+            Text("Generate a one-use code for a friend. Copy it now; it can’t be shown again after you close Account.")
+                .font(.system(size: 10)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Picker("Refill size", selection: $form.refillTokenAmount) {
+                Text("10,000").tag(10_000)
+                Text("25,000").tag(25_000)
+                Text("50,000").tag(50_000)
+                Text("100,000").tag(100_000)
+            }
+            .pickerStyle(.menu)
+            Button {
+                Task { await generateRefillCode() }
+            } label: {
+                Label(generatedRefillCode == nil ? "Generate refill code" : "Generate another code", systemImage: "ticket")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .disabled(isRefillActionInProgress)
+
+            if let generatedRefillCode {
+                HStack(spacing: 7) {
+                    TextField("Generated code", text: .constant(generatedRefillCode))
+                        .textFieldStyle(.roundedBorder)
+                        .textSelection(.enabled)
+                        .font(.system(size: 10, design: .monospaced))
+                    Button("Copy", systemImage: "doc.on.doc") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(generatedRefillCode, forType: .string)
+                        form.statusMessage = "Copied. Share this code with your friend."
+                    }
+                    .buttonStyle(.bordered)
+                    .help("Copy the new refill code")
+                }
+            }
+        }
+    }
+
     private func pasteOwnerCode() {
         form.errorMessage = nil
         guard let pastedCode = NSPasteboard.general.string(forType: .string) else {
@@ -308,6 +400,15 @@ struct NovaAccountView: View {
             return
         }
         form.ownerCode = pastedCode.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func pasteRefillCode() {
+        form.errorMessage = nil
+        guard let pastedCode = NSPasteboard.general.string(forType: .string) else {
+            form.errorMessage = "The clipboard does not contain plain text."
+            return
+        }
+        form.refillCode = pastedCode.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     @MainActor
@@ -329,6 +430,36 @@ struct NovaAccountView: View {
             form.ownerCode = ""
             await store.refreshOwnerStatus()
             await store.refreshCreditBalance()
+        } catch {
+            form.errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func redeemRefillCode() async {
+        form.errorMessage = nil
+        form.statusMessage = nil
+        isRefillActionInProgress = true
+        defer { isRefillActionInProgress = false }
+        do {
+            try await store.redeemRefillCode(form.refillCode)
+            form.refillCode = ""
+            form.statusMessage = "Refill added. It will be used if you reach a usage limit."
+        } catch {
+            form.errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func generateRefillCode() async {
+        form.errorMessage = nil
+        form.statusMessage = nil
+        generatedRefillCode = nil
+        isRefillActionInProgress = true
+        defer { isRefillActionInProgress = false }
+        do {
+            generatedRefillCode = try await store.createRefillCode(tokenAmount: form.refillTokenAmount)
+            form.statusMessage = "Code created for \(form.refillTokenAmount.formatted()) tokens. Copy and send it to your friend."
         } catch {
             form.errorMessage = error.localizedDescription
         }
