@@ -384,7 +384,7 @@ struct QuickStartGuideView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: 560, height: 670)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color(nsColor: .textBackgroundColor))
     }
 
     private func guideSection<Content: View>(

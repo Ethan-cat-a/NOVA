@@ -1,3 +1,9 @@
+# Caelvyr for macOS Version 2.13.0 (2026-12-18)
+
+- Adds installed Ollama model discovery and a refreshable model picker in provider settings, while preserving manual model entry as a fallback.
+- Changes the Mac chat canvas to the native text background, which is pure white in light appearance and remains readable in dark appearance.
+- Bumps the Mac marketing version to 2.13.0 and build number to 65.
+
 # Caelvyr for Mac 2.12.0 · Vaeltrio integration
 
 With Vaeltrio 2.0 in front, press ⇧⌘Space to review the active tab title, address and selection. Other apps keep the usual drawer shortcut.

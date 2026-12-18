@@ -93,7 +93,7 @@ class SupabaseAuthError(RuntimeError):
         self.status_code = status_code
         self.error_code = error_code.lower()
 
-BG = "#F5F7FB"
+BG = "#FFFFFF"
 WHITE = "#FFFFFF"
 INK = "#172033"
 MUTED = "#667085"
@@ -227,6 +227,45 @@ def _provider_models_url(base_url: str) -> str:
     return base_url.rstrip("/") + "/models"
 
 
+def _ollama_tags_url(base_url: str) -> str:
+    _provider, normalized_url = _validate_ai_provider(AI_PROVIDER_OLLAMA, base_url)
+    parts = urllib.parse.urlsplit(normalized_url)
+    path = parts.path.rstrip("/")
+    if path.lower().endswith("/v1"):
+        path = path[:-3]
+    return urllib.parse.urlunsplit((parts.scheme, parts.netloc, path.rstrip("/") + "/api/tags", "", ""))
+
+
+def _fetch_ollama_models(base_url: str) -> list[str]:
+    request = urllib.request.Request(
+        _ollama_tags_url(base_url),
+        headers={"Accept": "application/json", "User-Agent": f"Caelvyr-Copilot-Windows/{APP_VERSION}"},
+        method="GET",
+    )
+    try:
+        with _open_provider_request(request, timeout=8) as response:
+            payload = json.loads(response.read(1024 * 1024).decode("utf-8", "replace"))
+        if not isinstance(payload, dict) or not isinstance(payload.get("models"), list):
+            raise RuntimeError("Ollama returned an invalid model list.")
+        names = {
+            name
+            for item in payload["models"]
+            if isinstance(item, dict)
+            for name in [str(item.get("name") or item.get("model") or "").strip()]
+            if name
+        }
+        return sorted(names, key=str.casefold)
+    except urllib.error.HTTPError as exc:
+        try:
+            details = json.loads(exc.read(32 * 1024).decode("utf-8", "replace"))
+            error = details.get("error")
+            message = error.get("message") if isinstance(error, dict) else error
+            message = message or details.get("message")
+        except Exception:
+            message = None
+        raise RuntimeError(f"Ollama model discovery failed (HTTP {exc.code})" + (f": {message}" if message else ".")) from exc
+
+
 class _ProviderRedirectHandler(urllib.request.HTTPRedirectHandler):
     @staticmethod
     def _origin(url: str) -> tuple[str, str, int | None]:
@@ -252,6 +291,11 @@ def _test_openai_compatible_endpoint(provider: str, base_url: str, api_key: str)
         raise ValueError("Select a direct provider first.")
     if normalized_provider in AI_PROVIDERS_REQUIRING_KEY and not api_key.strip():
         raise ValueError("Add an API key before testing this provider.")
+    if normalized_provider == AI_PROVIDER_OLLAMA:
+        models = _fetch_ollama_models(normalized_url)
+        if not models:
+            return "Connected to Ollama. No models are installed yet."
+        return f"Connected to Ollama. Found {len(models)} local model{'s' if len(models) != 1 else ''}."
     request = urllib.request.Request(
         _provider_models_url(normalized_url),
         headers={
@@ -1497,7 +1541,7 @@ class NovaCopilotApp:
         self.attach_menu.add_command(label="Project folder (read-only)", command=self.attach_project_folder)
         self.attach_button.configure(menu=self.attach_menu)
         self.attach_button.pack(side="left", padx=(0, 7))
-        self.input_text = tk.Text(controls, height=2, wrap="word", font=("Segoe UI", 10), relief="flat", bd=0, bg="#F8FAFD", fg=INK, insertbackground=INK, padx=10, pady=9, undo=True)
+        self.input_text = tk.Text(controls, height=2, wrap="word", font=("Segoe UI", 10), relief="flat", bd=0, bg=WHITE, fg=INK, insertbackground=INK, padx=10, pady=9, undo=True)
         self.input_text.pack(side="left", fill="x", expand=True)
         self.input_text.bind("<Control-Return>", self._send_shortcut)
         self.input_text.bind("<Shift-Return>", lambda _e: None)
@@ -1575,9 +1619,25 @@ class NovaCopilotApp:
         tk.Label(body, text="Base URL", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
         base_url_entry = tk.Entry(body, textvariable=base_url_var, font=("Segoe UI", 9), relief="solid", bd=1)
         base_url_entry.pack(fill="x", pady=(2, 7))
-        tk.Label(body, text="Model ID", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
-        model_entry = tk.Entry(body, textvariable=model_var, font=("Segoe UI", 9), relief="solid", bd=1)
-        model_entry.pack(fill="x", pady=(2, 7))
+        model_label = tk.Label(body, text="Model ID", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w")
+        model_label.pack(fill="x")
+        model_controls = tk.Frame(body, bg=WHITE)
+        model_controls.pack(fill="x", pady=(2, 7))
+        model_entry = tk.Entry(model_controls, textvariable=model_var, font=("Segoe UI", 9), relief="solid", bd=1)
+        model_picker = ttk.Combobox(model_controls, textvariable=model_var, state="normal", font=("Segoe UI", 9), values=())
+        model_refresh_button = tk.Button(
+            model_controls,
+            text="Refresh local models",
+            relief="flat",
+            bd=0,
+            bg=WHITE,
+            fg=ACCENT,
+            activebackground=ACCENT_LIGHT,
+            cursor="hand2",
+            font=("Segoe UI", 8, "bold"),
+        )
+        model_entry.pack(fill="x")
+        ollama_models: list[str] = []
         tk.Label(body, text="API key (not needed for Ollama)", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
         key_entry = tk.Entry(body, textvariable=key_var, show="•", font=("Segoe UI", 9), relief="solid", bd=1)
         key_entry.pack(fill="x", pady=(2, 3))
@@ -1599,9 +1659,70 @@ class NovaCopilotApp:
         def selected_provider() -> str:
             return AI_PROVIDER_CHOICES.get(provider_var.get(), AI_PROVIDER_CLOUD)
 
+        def update_model_controls() -> None:
+            if selected_provider() == AI_PROVIDER_OLLAMA:
+                model_label.configure(text="Ollama model")
+                model_entry.pack_forget()
+                if not model_picker.winfo_manager():
+                    model_picker.pack(fill="x")
+                if not model_refresh_button.winfo_manager():
+                    model_refresh_button.pack(anchor="e", pady=(4, 0))
+            else:
+                model_label.configure(text="Model ID")
+                model_picker.pack_forget()
+                model_refresh_button.pack_forget()
+                if not model_entry.winfo_manager():
+                    model_entry.pack(fill="x")
+
+        def refresh_ollama_models() -> None:
+            if selected_provider() != AI_PROVIDER_OLLAMA:
+                return
+            requested_url = base_url_var.get().strip()
+            model_refresh_button.configure(state="disabled", text="Finding models…")
+            status.configure(text="Looking for models on this PC…", fg=ACCENT)
+
+            def worker() -> None:
+                try:
+                    models = _fetch_ollama_models(requested_url)
+                    error = None
+                except Exception as exc:
+                    models, error = [], str(exc)
+
+                def show_result() -> None:
+                    if not window.winfo_exists():
+                        return
+                    model_refresh_button.configure(state="normal", text="Refresh local models")
+                    if selected_provider() != AI_PROVIDER_OLLAMA or base_url_var.get().strip() != requested_url:
+                        return
+                    if error is not None:
+                        status.configure(text=error, fg=ORANGE)
+                        return
+                    ollama_models[:] = models
+                    current_model = model_var.get().strip()
+                    if not current_model and len(models) == 1:
+                        current_model = models[0]
+                        model_var.set(current_model)
+                    options = list(models)
+                    if current_model and current_model not in options:
+                        options.append(current_model)
+                    model_picker.configure(values=tuple(options))
+                    if not models:
+                        status.configure(text="No models found. Install one with Ollama, then refresh.", fg=MUTED)
+                    elif current_model and current_model not in models:
+                        status.configure(text=f"Saved model {current_model!r} was not detected. Choose an installed model or enter its ID.", fg=ORANGE)
+                    else:
+                        status.configure(text=f"Found {len(models)} local Ollama model{'s' if len(models) != 1 else ''}.", fg=GREEN)
+
+                self.root.after(0, show_result)
+
+            threading.Thread(target=worker, daemon=True).start()
+
+        model_refresh_button.configure(command=refresh_ollama_models)
+
         def provider_changed(_event: Any = None) -> None:
             selected = selected_provider()
             base_url_var.set(AI_PROVIDER_DEFAULT_URLS[selected])
+            update_model_controls()
             selected_saved_key["value"] = self._load_provider_api_key(selected)
             key_var.set("")
             if selected_saved_key["value"]:
@@ -1615,8 +1736,15 @@ class NovaCopilotApp:
                 forget_key_check.pack_forget()
                 forget_key_var.set(False)
             status.configure(text="")
+            if selected == AI_PROVIDER_OLLAMA:
+                ollama_models.clear()
+                model_picker.configure(values=())
+                refresh_ollama_models()
 
         provider_picker.bind("<<ComboboxSelected>>", provider_changed)
+        update_model_controls()
+        if selected_provider() == AI_PROVIDER_OLLAMA:
+            refresh_ollama_models()
 
         def save_settings(*, show_status: bool = True) -> bool:
             try:
