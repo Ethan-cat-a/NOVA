@@ -2,17 +2,17 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/NOVA%20Copilot/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for Windows</h1>
   <p><strong>Your AI copilot on Windows 10 and 11.</strong></p>
-  <p><img alt="Windows source version" src="https://img.shields.io/badge/source-2.1.0-2857C5?style=flat-square&logo=windows&logoColor=white" /></p>
+  <p><img alt="Windows source version" src="https://img.shields.io/badge/source-2.2.0-2857C5?style=flat-square&logo=windows&logoColor=white" /></p>
   <p>Standalone Windows edition · Python / Tkinter · Caelvyr AI service</p>
-  <p>Caelvyr for Windows 2.1.0 finds your installed Ollama models and lets you choose one from provider settings.</p>
-  <p><a href="RELEASE_NOTES_v2.1.0.md">Read the Caelvyr 2.1.0 release notes</a></p>
+  <p>Caelvyr for Windows 2.2.0 lets you choose separate direct-provider models for Rapid, Precision and Agent.</p>
+  <p><a href="RELEASE_NOTES_v2.2.0.md">Read the Caelvyr 2.2.0 release notes</a></p>
 </div>
 
 ---
 
 ## Download
 
-Download the [Caelvyr for Windows 2.1.0 executable](https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.1.0/Caelvyr-Windows-2.1.0.exe). It runs without Python or ZIP extraction.
+Download the [Caelvyr for Windows 2.2.0 executable](https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.2.0/Caelvyr-Windows-2.2.0.exe). It runs without Python or ZIP extraction.
 
 Windows SmartScreen may warn because this free build is unsigned. Choose **More info → Run anyway** only if you downloaded the EXE from the official Caelvyr repository release.
 
@@ -38,7 +38,7 @@ Windows SmartScreen may warn because this free build is unsigned. Choose **More 
 - A visible **Update** button checks the latest Windows release and opens its GitHub page when you approve. Updates are downloaded and installed manually.
 - Choose **More → AI Provider** to use Caelvyr Cloud, OpenRouter, an OpenAI-compatible endpoint, or local Ollama. A direct-provider request goes straight to that provider and bypasses Caelvyr Cloud usage limits.
 - When Ollama is selected, discover installed models from the local `/api/tags` endpoint, refresh after installing a model, or type a model ID manually.
-- Store a separate API key for each hosted provider with Windows DPAPI encryption. Ollama runs locally and does not need a key. The selected model ID is shared by Rapid, Precision and Agent.
+- Store a separate API key for each hosted provider with Windows DPAPI encryption. Ollama runs locally and does not need a key. Choose separate models for Rapid (Fast), Precision (Hard Thinker), and Agent (Coding or Word Doc); blank Precision or Agent fields use Rapid.
 - Recent conversations, local chat history, Keep on Top and optional Launch at Login.
 - Replaces the daily request counter with weighted rolling 5-hour and 7-day usage. The app shows percentages and gradual expiry times, not exact remaining token counts. Its owner card has a glowing purple infinity meter, animated lightning, and a white-tinted background. A one-time owner code can activate the private unlimited-use profile.
 - Guest usage is attached to a device profile. Clearing Caelvyr’s saved app data can create a new profile and allowance.
@@ -48,7 +48,7 @@ Windows supports `.docx` files and PDFs with selectable text. Scanned PDF OCR, i
 
 ## Build from source
 
-The published 2.1.0 executable includes direct-provider settings and Ollama model discovery. Hosted providers may bill you for API usage; Ollama runs on your PC. Cloud-only Agent plugins are unavailable when a direct provider is selected.
+The published 2.2.0 executable includes direct-provider settings, Ollama model discovery, and separate model routing for each response mode. Hosted providers may bill you for API usage; Ollama runs on your PC. Cloud-only Agent plugins are unavailable when a direct provider is selected.
 
 Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/windows/) and enable **Add Python to PATH** and the Python Launcher. Then run `run.bat`.
 
@@ -65,7 +65,7 @@ To build your own executable, run `build_windows.bat`. The script installs the p
 
 Google sign-in uses Supabase Auth in your system browser. The first project setup requires Google OAuth credentials and the loopback callback URL in Supabase; see the [setup guide](../GOOGLE_SIGN_IN_SETUP.md). The Google client secret stays in Supabase and is never included in the app.
 
-See the [Caelvyr 2.1.0 release notes](RELEASE_NOTES_v2.1.0.md), [2.0.0 release notes](RELEASE_NOTES_v2.0.0.md), [1.9.0 release notes](RELEASE_NOTES_v1.9.0.md), [1.8.0 source notes](RELEASE_NOTES_v1.8.0.md), [1.7.0 source notes](RELEASE_NOTES_v1.7.0.md), [1.6.0 source notes](RELEASE_NOTES_v1.6.0.md), [1.5.3 release notes](RELEASE_NOTES_v1.5.3.md), [1.5.2 release notes](RELEASE_NOTES_v1.5.2.md), [1.5.1 source notes](RELEASE_NOTES_v1.5.1.md), [1.5.0 release notes](RELEASE_NOTES_v1.5.0.md) and [1.4.2 release notes](RELEASE_NOTES_v1.4.2.md).
+See the [Caelvyr 2.2.0 release notes](RELEASE_NOTES_v2.2.0.md), [2.0.0 release notes](RELEASE_NOTES_v2.0.0.md), [1.9.0 release notes](RELEASE_NOTES_v1.9.0.md), [1.8.0 source notes](RELEASE_NOTES_v1.8.0.md), [1.7.0 source notes](RELEASE_NOTES_v1.7.0.md), [1.6.0 source notes](RELEASE_NOTES_v1.6.0.md), [1.5.3 release notes](RELEASE_NOTES_v1.5.3.md), [1.5.2 release notes](RELEASE_NOTES_v1.5.2.md), [1.5.1 source notes](RELEASE_NOTES_v1.5.1.md), [1.5.0 release notes](RELEASE_NOTES_v1.5.0.md) and [1.4.2 release notes](RELEASE_NOTES_v1.4.2.md).
 
 ---
 

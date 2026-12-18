@@ -1,5 +1,12 @@
 # Windows Changelog
 
+## 2.2.0
+
+- Adds separate model IDs for Rapid, Precision and Agent with OpenRouter, OpenAI-compatible providers, and Ollama.
+- Carries the existing shared model ID into each mode and uses Rapid when Precision or Agent is blank.
+- Routes Coding and Word Doc requests through the Agent model.
+- Bumps the standalone Windows version to 2.2.0.
+
 ## 2.1.0
 
 - Discovers installed Ollama models from the local `/api/tags` endpoint and offers a refreshable, editable model picker.

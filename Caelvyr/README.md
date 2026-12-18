@@ -2,10 +2,10 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.13.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.13.0 discovers Ollama models installed on your Mac.</p>
-  <p><a href="RELEASE_NOTES_v2.13.0.md">Read the Caelvyr 2.13.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.13.0/Caelvyr-2.13.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.13.0 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.14.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 2.14.0 lets you choose separate direct-provider models for Rapid, Precision and Agent.</p>
+  <p><a href="RELEASE_NOTES_v2.14.0.md">Read the Caelvyr 2.14.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.14.0/Caelvyr-2.14.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.14.0 DMG</strong></a></p>
 </div>
 
 ---
@@ -30,6 +30,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - Search local conversation titles and messages, rename useful chats, and delete old ones.
 - Completed answers format headings, lists, quotes and code blocks; hover over a code block to copy it.
 - Optional Launch at Login and Keep on Top.
+- Choose separate model IDs for Rapid, Precision and Agent with OpenRouter, OpenAI-compatible providers, and Ollama. Word Doc requests use the Agent model; blank Precision or Agent fields inherit Rapid.
 - Text extraction for up to five context items total—images, PDFs, Word documents or screen captures—runs locally. Review each item before sending; Caelvyr receives only the text you approve, not the original files.
 - Completed replies to file-based questions can show a collapsed source-details row with the supplied filenames and PDF pages; Caelvyr is asked to cite only details present in the extracted text.
 - Add folders once, then enable **My Documents** for a single request. Caelvyr searches PDFs, Word, RTF, Markdown, text and common source-code files locally and sends at most four relevant excerpts only for that request.
@@ -55,7 +56,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 ## Install
 
-1. [Download Caelvyr for Mac 2.13.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.13.0/Caelvyr-2.13.0.dmg).
+1. [Download Caelvyr for Mac 2.14.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.14.0/Caelvyr-2.14.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 
