@@ -7,25 +7,27 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.12.0</title>
-      <pubDate>Fri, 18 Dec 2026 00:14:22 GMT</pubDate>
-      <sparkle:version>64</sparkle:version>
-      <sparkle:shortVersionString>2.12.0</sparkle:shortVersionString>
+      <title>Version 2.13.0</title>
+      <pubDate>Fri, 18 Dec 2026 02:55:05 GMT</pubDate>
+      <sparkle:version>65</sparkle:version>
+      <sparkle:shortVersionString>2.13.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.12.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.13.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-With Vaeltrio 2.0 in front, press ⇧⌘Space to review the active tab title, address and selection. Other apps keep the usual drawer shortcut.
+• Finds Ollama models installed on your Mac and lets you choose one from the provider settings. Refresh the list after installing another model.
+• Keeps manual model entry available if Ollama is stopped or model discovery is unavailable.
+• Sets the chat canvas to pure white in light appearance while preserving readable system colors in dark appearance.
 
-• Press ⌘K in Vaeltrio and search for Caelvyr to explain a passage in the floating bubble, draft a study guide or prepare a project patch.
-• Edit the excerpt before sharing. The bubble asks before sending it to your configured provider. Study guides open as drafts with DOCX and PDF export.
-• Browser patch requests start with no files selected. Review your files and the proposed diff before applying changes. Caelvyr checks for stale files and changed branches on standard Git checkouts.
+• Version: 2.13.0
+• Build: 65
+• Requires macOS 13 or later; supports Apple silicon and Intel.
 
-Requires macOS 13 or later. The universal app is ad-hoc signed and has no Apple notarization. macOS may ask for approval.
+This universal app is ad-hoc signed and not notarized. On first launch, macOS may ask you to approve it in Privacy & Security.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.12.0/Caelvyr-2.12.0.zip" length="6379975" type="application/octet-stream" sparkle:edSignature="frrGW5L3S6uiMXjFGzZ2mbEHVL5adTfTQ8MvKRacy/w7vKnkWvMzmgW3Akyq15DEX/hSR+rhZOjGBE1edsoTAA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.13.0/Caelvyr-2.13.0.zip" length="6425693" type="application/octet-stream" sparkle:edSignature="yqesD4tNejkCmGxSCpG3yqyCoNI3K20qrWFFOrUrJdn45CcoY2FkmdyApfnlV3XV8uItlECRuDfTbnX14uJhBA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: cH2+pNftbr98JTz0uKSVBh+gss+a8BkDGjIyQuoZxpmxl+f8mUBxNVFYaXmzIpf1Ssjlhjojg+Jx60aOI8iOAg==
-length: 2155
+edSignature: 6Igc4486MSBTsI75f/PGXqEIGt/4phmt2IWPwEZhRe3yKk3yjxihX9DqVxa+mRYjT4N3PXWDfsC4bJT7RkoKAQ==
+length: 1979
 -->
