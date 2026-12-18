@@ -7,25 +7,29 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.14.0</title>
-      <pubDate>Fri, 18 Dec 2026 07:31:08 GMT</pubDate>
-      <sparkle:version>66</sparkle:version>
-      <sparkle:shortVersionString>2.14.0</sparkle:shortVersionString>
+      <title>Version 2.15.0</title>
+      <pubDate>Fri, 18 Dec 2026 14:37:15 GMT</pubDate>
+      <sparkle:version>67</sparkle:version>
+      <sparkle:shortVersionString>2.15.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.14.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.15.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-Open Preferences → AI Provider to set a separate model ID for Rapid, Precision, and Agent. This works with OpenRouter, OpenAI-compatible providers, and local Ollama. Ollama’s installed model list is available in each mode picker.
+With a direct provider selected (OpenRouter, OpenAI-compatible or Ollama), Caelvyr Agent can request a calculation, search text attached to the current chat, read public GitHub data, search Google in Chrome, or read the active Chrome page.
 
-Existing single-model settings are carried into all three modes. If Precision or Agent is left blank, Caelvyr uses the Rapid model. Word Doc requests use the Agent model.
+Before a tool runs, Caelvyr shows its name, purpose and exact request details. Choose Allow once, Allow in this chat, or Deny. Chat approvals apply only to that tool in that chat and are not saved between launches. Chrome page and Google results text are returned to your selected AI provider only after approval. Chrome page reading requires View → Developer → Allow JavaScript from Apple Events in Chrome.
 
-• macOS marketing version: 2.14.0
-• Build number: 66
-• Minimum supported version: macOS 13
+Tools cannot run shell commands, change files, access private GitHub repositories or write to GitHub. Project edits still use the reviewed per-file patch flow. The selected model must support tool calls; extra tool rounds may add provider usage or charges.
+
+• Marketing version: 2.15.0
+• Build number: 67
+• Minimum supported macOS: 13
+• Universal app for Apple silicon and Intel
+• The app is ad-hoc signed and not notarized; macOS may ask for approval on first launch.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.14.0/Caelvyr-2.14.0.zip" length="6444220" type="application/octet-stream" sparkle:edSignature="GLDSR//A8zzboHYu25yuRVV7+xLQMBerIzGFwOSjBnlacswUQlZF6O5YxA1W5dkDuFsMJQjAVtegD1FZRmw4Cw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.15.0/Caelvyr-2.15.0.zip" length="6594762" type="application/octet-stream" sparkle:edSignature="fdifW0vJDl199lnwS0z6uxX7Usm8RDg3VnC4m2FIztQqwrpjt1cIUVIpy6wCbc2CO5gR3qkWvJkZQLS8+LZ4AA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 3v/11VRMIIxsJWhkzTy9VT/SEjLJoTINMeWxNKM1dHCq6jS6fE8D4qiLyENmGIS8twhmZyF5TURvl8UFonloCA==
-length: 1893
+edSignature: 8OuRTlJ+eCe4rrIrt+IcTOqrHd9s0EqNa5dR78WoH2uPtR+FEHvAd63M8gVL/38i0lnxapDzrTAVnUPnIRQDBw==
+length: 2522
 -->
