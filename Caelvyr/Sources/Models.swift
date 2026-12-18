@@ -44,6 +44,15 @@ struct AIProviderConfiguration: Codable, Equatable {
     var provider: AIProvider = .caelvyrCloud
     var baseURL = ""
     var modelOverride = ""
+    // Optional so configurations saved by earlier versions continue decoding.
+    var modeModelOverrides: [String: String]? = nil
+
+    func modelOverride(for mode: NovaMode) -> String {
+        let requested = modeModelOverrides?[mode.providerModelKey]?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !requested.isEmpty { return requested }
+        return modelOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 // The native companion uses Caelvyr V8's existing conversation contract.
@@ -58,6 +67,14 @@ enum NovaMode: String, Codable, CaseIterable, Identifiable {
     case agent
 
     static let allCases: [NovaMode] = [.fast, .thinker, .csAgent]
+
+    var providerModelKey: String {
+        switch self {
+        case .fast: return "rapid"
+        case .thinker: return "precision"
+        case .csAgent, .coding, .wordDocument, .agent: return "agent"
+        }
+    }
 
     var id: String { rawValue }
 

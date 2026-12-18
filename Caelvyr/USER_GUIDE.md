@@ -37,7 +37,7 @@ The selected mode also guides quick answers in the speech bubble. The bubble has
 
 ## Choose an AI provider
 
-Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. You can also set up OpenRouter, an OpenAI-compatible endpoint, or local Ollama. Hosted providers may bill you for their API usage. Provider keys are stored in macOS Keychain, and direct requests go to the provider you configured.
+Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. You can also set up OpenRouter, an OpenAI-compatible endpoint, or local Ollama. For a direct provider, choose separate model IDs for **Rapid**, **Precision**, and **Agent**; Word Doc requests use Agent. Leave Precision or Agent blank to reuse the Rapid model. Existing shared model settings are carried into all three fields. Hosted providers may bill you for their API usage. Provider keys are stored in macOS Keychain, and direct requests go to the provider you configured.
 
 ## Documents and study notes
 

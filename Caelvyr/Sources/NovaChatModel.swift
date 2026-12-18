@@ -557,7 +557,8 @@ final class NovaChatModel: ObservableObject {
                 try await NovaAPIClient.shared.stream(
                     messages: apiMessages,
                     accessToken: accessToken,
-                    configuration: providerConfiguration
+                    configuration: providerConfiguration,
+                    mode: makeWordDocument ? .csAgent : requestMode
                 ) { [weak self] delta in
                     guard let self else { return }
                     self.appendText(delta, to: responseID, threadID: threadID)

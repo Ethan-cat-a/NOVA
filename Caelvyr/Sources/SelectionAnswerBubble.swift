@@ -53,7 +53,8 @@ final class SelectionAnswerModel: ObservableObject {
                 try await NovaAPIClient.shared.stream(
                     messages: messages,
                     accessToken: accessToken,
-                    configuration: configuration
+                    configuration: configuration,
+                    mode: mode
                 ) { [weak self] delta in
                     self?.append(delta, for: requestID)
                 }

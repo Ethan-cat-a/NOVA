@@ -1,3 +1,10 @@
+# Caelvyr for macOS Version 2.14.0 (2026-12-18)
+
+- Adds separate model IDs for Rapid, Precision and Agent with OpenRouter, OpenAI-compatible providers, and Ollama.
+- Carries existing shared model settings into all three modes; blank Precision or Agent settings fall back to Rapid.
+- Routes CS Agent and Word Doc requests through the Agent model.
+- Bumps the Mac marketing version to 2.14.0 and build number to 66.
+
 # Caelvyr for macOS Version 2.13.0 (2026-12-18)
 
 - Adds installed Ollama model discovery and a refreshable model picker in provider settings, while preserving manual model entry as a fallback.

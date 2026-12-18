@@ -55,6 +55,7 @@ final class NovaAccountStore: ObservableObject {
         provider: AIProvider,
         baseURL: String,
         modelOverride: String,
+        modeModelOverrides: [String: String] = [:],
         apiKey: String,
         removeSavedAPIKey: Bool = false
     ) throws {
@@ -70,10 +71,16 @@ final class NovaAccountStore: ObservableObject {
             if !cleanedKey.isEmpty { try saveProviderAPIKey(cleanedKey, for: provider) }
         }
 
+        let cleanedModeOverrides = Dictionary(modeModelOverrides.compactMap { key, value in
+            let cleaned = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            return cleaned.isEmpty ? nil : (key, cleaned)
+        }, uniquingKeysWith: { first, _ in first })
         let configuration = AIProviderConfiguration(
             provider: provider,
             baseURL: provider == .caelvyrCloud ? "" : normalizedBaseURL,
-            modelOverride: provider == .caelvyrCloud ? "" : modelOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+            // Keep the Rapid model as the legacy fallback for downgrade compatibility.
+            modelOverride: modelOverride.trimmingCharacters(in: .whitespacesAndNewlines),
+            modeModelOverrides: cleanedModeOverrides.isEmpty ? nil : cleanedModeOverrides
         )
         guard let data = try? JSONEncoder().encode(configuration) else {
             throw NovaAccountError.message("Caelvyr couldn’t save the AI provider settings.")

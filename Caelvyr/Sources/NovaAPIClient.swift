@@ -90,6 +90,7 @@ final class NovaAPIClient {
         messages: [NovaAPIMessage],
         accessToken: String?,
         configuration: AIProviderConfiguration,
+        mode: NovaMode = .fast,
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
         guard configuration.provider != .caelvyrCloud else {
@@ -99,7 +100,7 @@ final class NovaAPIClient {
             try await streamV8(messages: messages, accessToken: accessToken, onText: onText)
             return
         }
-        try await streamOpenAICompatible(messages: messages, configuration: configuration, onText: onText)
+        try await streamOpenAICompatible(messages: messages, configuration: configuration, mode: mode, onText: onText)
     }
 
     func testDirectProviderConnection() async throws -> String {
@@ -171,9 +172,10 @@ final class NovaAPIClient {
     private func streamOpenAICompatible(
         messages: [NovaAPIMessage],
         configuration: AIProviderConfiguration,
+        mode: NovaMode,
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
-        let model = configuration.modelOverride.trimmingCharacters(in: .whitespacesAndNewlines)
+        let model = configuration.modelOverride(for: mode)
         guard !model.isEmpty else {
             throw NovaAPIError.providerConfiguration("Choose a model ID in Preferences before chatting with this provider.")
         }

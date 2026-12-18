@@ -1139,7 +1139,9 @@ private final class UpdaterPreferencesState: ObservableObject {
 private final class AIProviderPreferencesState: ObservableObject {
     @Published var provider: AIProvider
     @Published var baseURL: String
-    @Published var modelOverride: String
+    @Published var rapidModelOverride: String
+    @Published var precisionModelOverride: String
+    @Published var agentModelOverride: String
     @Published var apiKeyDraft = ""
     @Published var hasSavedAPIKey: Bool
     @Published var statusMessage: String?
@@ -1157,7 +1159,9 @@ private final class AIProviderPreferencesState: ObservableObject {
         let configuration = NovaAccountStore.shared.aiProviderConfiguration
         provider = configuration.provider
         baseURL = configuration.baseURL
-        modelOverride = configuration.modelOverride
+        rapidModelOverride = configuration.modelOverride(for: .fast)
+        precisionModelOverride = configuration.modelOverride(for: .thinker)
+        agentModelOverride = configuration.modelOverride(for: .csAgent)
         hasSavedAPIKey = NovaAccountStore.shared.savedProviderAPIKeyExists(for: configuration.provider)
     }
 
@@ -1167,7 +1171,6 @@ private final class AIProviderPreferencesState: ObservableObject {
         isLoadingOllamaModels = false
         provider = value
         baseURL = value.defaultBaseURL
-        modelOverride = value == .caelvyrCloud ? "" : modelOverride
         apiKeyDraft = ""
         hasSavedAPIKey = accountStore.savedProviderAPIKeyExists(for: value)
         statusMessage = nil
@@ -1177,7 +1180,7 @@ private final class AIProviderPreferencesState: ObservableObject {
 
     func refreshOllamaModels() {
         guard provider == .ollama, !isLoadingOllamaModels else { return }
-        let configuration = AIProviderConfiguration(provider: .ollama, baseURL: baseURL, modelOverride: modelOverride)
+        let configuration = AIProviderConfiguration(provider: .ollama, baseURL: baseURL, modelOverride: rapidModelOverride)
         isLoadingOllamaModels = true
         ollamaModelStatus = "Looking for models on this Mac…"
         ollamaDiscoveryTask = Task { [weak self] in
@@ -1192,8 +1195,10 @@ private final class AIProviderPreferencesState: ObservableObject {
                     return
                 }
                 self.ollamaModels = models
-                if self.modelOverride.isEmpty, models.count == 1 {
-                    self.modelOverride = models[0]
+                if models.count == 1 {
+                    if self.rapidModelOverride.isEmpty { self.rapidModelOverride = models[0] }
+                    if self.precisionModelOverride.isEmpty { self.precisionModelOverride = models[0] }
+                    if self.agentModelOverride.isEmpty { self.agentModelOverride = models[0] }
                 }
                 self.ollamaModelStatus = models.isEmpty
                     ? "No models found. Install one with Ollama, then refresh."
@@ -1216,7 +1221,12 @@ private final class AIProviderPreferencesState: ObservableObject {
         try accountStore.saveAIProviderSettings(
             provider: provider,
             baseURL: baseURL,
-            modelOverride: modelOverride,
+            modelOverride: rapidModelOverride,
+            modeModelOverrides: [
+                "rapid": rapidModelOverride,
+                "precision": precisionModelOverride,
+                "agent": agentModelOverride
+            ],
             apiKey: apiKeyDraft,
             removeSavedAPIKey: removeSavedAPIKey
         )
@@ -1310,23 +1320,13 @@ private struct UpdaterPreferencesView: View {
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
                     if aiProviderSettings.provider == .ollama {
+                        VStack(alignment: .leading, spacing: 7) {
+                            ollamaModelPicker("Rapid", selection: $aiProviderSettings.rapidModelOverride)
+                            ollamaModelPicker("Precision", selection: $aiProviderSettings.precisionModelOverride)
+                            ollamaModelPicker("Agent", selection: $aiProviderSettings.agentModelOverride)
+                        }
                         HStack(spacing: 8) {
-                            if aiProviderSettings.ollamaModels.isEmpty {
-                                TextField("Model ID", text: $aiProviderSettings.modelOverride)
-                                    .textFieldStyle(.roundedBorder)
-                                    .autocorrectionDisabled()
-                            } else {
-                                Picker("Model", selection: $aiProviderSettings.modelOverride) {
-                                    Text("Choose a model").tag("")
-                                    if !aiProviderSettings.modelOverride.isEmpty,
-                                       !aiProviderSettings.ollamaModels.contains(aiProviderSettings.modelOverride) {
-                                        Text("\(aiProviderSettings.modelOverride) · not detected").tag(aiProviderSettings.modelOverride)
-                                    }
-                                    ForEach(aiProviderSettings.ollamaModels, id: \.self) { model in
-                                        Text(model).tag(model)
-                                    }
-                                }
-                            }
+                            Spacer(minLength: 0)
                             Button {
                                 aiProviderSettings.refreshOllamaModels()
                             } label: {
@@ -1349,13 +1349,20 @@ private struct UpdaterPreferencesView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     } else {
-                        TextField("Model ID", text: $aiProviderSettings.modelOverride)
-                            .textFieldStyle(.roundedBorder)
-                            .autocorrectionDisabled()
+                        LabeledContent("Rapid") {
+                            TextField("Model ID", text: $aiProviderSettings.rapidModelOverride)
+                                .textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                        }
+                        LabeledContent("Precision") {
+                            TextField("Model ID", text: $aiProviderSettings.precisionModelOverride)
+                                .textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                        }
+                        LabeledContent("Agent") {
+                            TextField("Model ID", text: $aiProviderSettings.agentModelOverride)
+                                .textFieldStyle(.roundedBorder).autocorrectionDisabled()
+                        }
                     }
-                    Text(aiProviderSettings.provider == .ollama
-                         ? "The selected local model is used for Rapid, Precision and Agent."
-                         : "Enter a model ID from this provider. The same model is used for Rapid, Precision and Agent.")
+                    Text("Choose a model for each mode. Leave Precision or Agent blank to reuse the Rapid model.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     SecureField("API key (optional for Ollama)", text: $aiProviderSettings.apiKeyDraft)
@@ -1366,7 +1373,7 @@ private struct UpdaterPreferencesView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    Text("Direct requests go to this endpoint. This model ID is used for Rapid, Precision and Agent. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Cloud-only agent plugins are not available here.")
+                    Text("Direct requests go to this endpoint using the selected mode’s model. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Cloud-only agent plugins are not available here.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1407,6 +1414,32 @@ private struct UpdaterPreferencesView: View {
         .onAppear {
             if aiProviderSettings.provider == .ollama {
                 aiProviderSettings.refreshOllamaModels()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func ollamaModelPicker(_ title: String, selection: Binding<String>) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.caption)
+                .frame(width: 68, alignment: .leading)
+            if aiProviderSettings.ollamaModels.isEmpty {
+                TextField("Model ID", text: selection)
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+            } else {
+                Picker(title, selection: selection) {
+                    Text("Choose a model").tag("")
+                    let current = selection.wrappedValue
+                    if !current.isEmpty, !aiProviderSettings.ollamaModels.contains(current) {
+                        Text("\(current) · not detected").tag(current)
+                    }
+                    ForEach(aiProviderSettings.ollamaModels, id: \.self) { model in
+                        Text(model).tag(model)
+                    }
+                }
+                .labelsHidden()
             }
         }
     }

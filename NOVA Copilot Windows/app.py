@@ -39,7 +39,7 @@ except Exception:  # Tray support is optional when running directly from source.
     Image = ImageDraw = ImageFont = None
 
 APP_NAME = "Caelvyr"
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.2.0"
 PROFILE_DIRECTORY = "NOVA Copilot"  # Keep existing local profile and account data in place.
 CHAT_URL = "https://nova-v8.vercel.app/api/chat"
 AI_PROVIDER_CLOUD = "caelvyr_cloud"
@@ -631,6 +631,15 @@ class NovaCopilotApp:
         except ValueError:
             self.ai_base_url = AI_PROVIDER_DEFAULT_URLS[self.ai_provider]
         self.ai_model = str(self.preferences.get("ai_model", "")).strip()
+        saved_mode_models = self.preferences.get("ai_models_by_mode", {})
+        if not isinstance(saved_mode_models, dict):
+            saved_mode_models = {}
+        self.ai_models_by_mode = {
+            mode_key: str(saved_mode_models.get(mode_key, self.ai_model) or "").strip()
+            for mode_key in ("rapid", "precision", "agent")
+        }
+        if self.ai_models_by_mode["rapid"]:
+            self.ai_model = self.ai_models_by_mode["rapid"]
         self.provider_api_key = self._load_provider_api_key(self.ai_provider)
         try:
             self.text_scale = min(1.3, max(0.85, float(self.preferences.get("text_scale", 1.0))))
@@ -1606,7 +1615,10 @@ class NovaCopilotApp:
 
         provider_var = tk.StringVar(value=AI_PROVIDER_TITLES[self.ai_provider])
         base_url_var = tk.StringVar(value=self.ai_base_url or AI_PROVIDER_DEFAULT_URLS[self.ai_provider])
-        model_var = tk.StringVar(value=self.ai_model)
+        model_vars = {
+            mode_key: tk.StringVar(value=self.ai_models_by_mode.get(mode_key, self.ai_model))
+            for mode_key in ("rapid", "precision", "agent")
+        }
         key_var = tk.StringVar()
         forget_key_var = tk.BooleanVar(value=False)
         selected_saved_key = {"value": self.provider_api_key}
@@ -1619,12 +1631,22 @@ class NovaCopilotApp:
         tk.Label(body, text="Base URL", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
         base_url_entry = tk.Entry(body, textvariable=base_url_var, font=("Segoe UI", 9), relief="solid", bd=1)
         base_url_entry.pack(fill="x", pady=(2, 7))
-        model_label = tk.Label(body, text="Model ID", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w")
+        model_label = tk.Label(body, text="Models by response mode", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w")
         model_label.pack(fill="x")
         model_controls = tk.Frame(body, bg=WHITE)
         model_controls.pack(fill="x", pady=(2, 7))
-        model_entry = tk.Entry(model_controls, textvariable=model_var, font=("Segoe UI", 9), relief="solid", bd=1)
-        model_picker = ttk.Combobox(model_controls, textvariable=model_var, state="normal", font=("Segoe UI", 9), values=())
+        model_pickers: dict[str, ttk.Combobox] = {}
+        for mode_key, mode_title in (
+            ("rapid", "Rapid · Fast"),
+            ("precision", "Precision · Hard Thinker"),
+            ("agent", "Agent · Coding / Word Doc"),
+        ):
+            row = tk.Frame(model_controls, bg=WHITE)
+            row.pack(fill="x", pady=(0, 4))
+            tk.Label(row, text=mode_title, width=24, bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(side="left")
+            picker = ttk.Combobox(row, textvariable=model_vars[mode_key], state="normal", font=("Segoe UI", 9), values=())
+            picker.pack(side="left", fill="x", expand=True)
+            model_pickers[mode_key] = picker
         model_refresh_button = tk.Button(
             model_controls,
             text="Refresh local models",
@@ -1636,7 +1658,7 @@ class NovaCopilotApp:
             cursor="hand2",
             font=("Segoe UI", 8, "bold"),
         )
-        model_entry.pack(fill="x")
+        model_refresh_button.pack(anchor="e", pady=(2, 0))
         ollama_models: list[str] = []
         tk.Label(body, text="API key (not needed for Ollama)", bg=WHITE, fg=MUTED, font=("Segoe UI", 8), anchor="w").pack(fill="x")
         key_entry = tk.Entry(body, textvariable=key_var, show="•", font=("Segoe UI", 9), relief="solid", bd=1)
@@ -1649,7 +1671,7 @@ class NovaCopilotApp:
 
         note = tk.Label(
             body,
-            text="Caelvyr Cloud uses your Caelvyr account and shared limits. BYOK requests go directly to the provider, bypass Caelvyr limits, and may be billed by that provider. The selected model is used for all response modes. Ollama runs locally. Cloud-only agent plugins are unavailable with direct providers.",
+            text="Caelvyr Cloud uses your Caelvyr account and shared limits. BYOK requests go directly to the provider, bypass Caelvyr limits, and may be billed by that provider. Rapid, Precision and Agent can use separate models; blank modes use the Rapid model. Ollama runs locally. Cloud-only agent plugins are unavailable with direct providers.",
             bg=WHITE, fg=MUTED, font=("Segoe UI", 8), wraplength=410, justify="left", anchor="w"
         )
         note.pack(fill="x", pady=(4, 7))
@@ -1661,18 +1683,12 @@ class NovaCopilotApp:
 
         def update_model_controls() -> None:
             if selected_provider() == AI_PROVIDER_OLLAMA:
-                model_label.configure(text="Ollama model")
-                model_entry.pack_forget()
-                if not model_picker.winfo_manager():
-                    model_picker.pack(fill="x")
+                model_label.configure(text="Ollama models by response mode")
                 if not model_refresh_button.winfo_manager():
-                    model_refresh_button.pack(anchor="e", pady=(4, 0))
+                    model_refresh_button.pack(anchor="e", pady=(2, 0))
             else:
-                model_label.configure(text="Model ID")
-                model_picker.pack_forget()
+                model_label.configure(text="Models by response mode")
                 model_refresh_button.pack_forget()
-                if not model_entry.winfo_manager():
-                    model_entry.pack(fill="x")
 
         def refresh_ollama_models() -> None:
             if selected_provider() != AI_PROVIDER_OLLAMA:
@@ -1698,18 +1714,21 @@ class NovaCopilotApp:
                         status.configure(text=error, fg=ORANGE)
                         return
                     ollama_models[:] = models
-                    current_model = model_var.get().strip()
-                    if not current_model and len(models) == 1:
-                        current_model = models[0]
-                        model_var.set(current_model)
-                    options = list(models)
-                    if current_model and current_model not in options:
-                        options.append(current_model)
-                    model_picker.configure(values=tuple(options))
+                    not_detected: list[str] = []
+                    for mode_key, model_var in model_vars.items():
+                        current_model = model_var.get().strip()
+                        if not current_model and len(models) == 1:
+                            current_model = models[0]
+                            model_var.set(current_model)
+                        options = list(models)
+                        if current_model and current_model not in options:
+                            options.append(current_model)
+                            not_detected.append(mode_key.title())
+                        model_pickers[mode_key].configure(values=tuple(options))
                     if not models:
                         status.configure(text="No models found. Install one with Ollama, then refresh.", fg=MUTED)
-                    elif current_model and current_model not in models:
-                        status.configure(text=f"Saved model {current_model!r} was not detected. Choose an installed model or enter its ID.", fg=ORANGE)
+                    elif not_detected:
+                        status.configure(text=f"Saved model ID not detected for {', '.join(not_detected)}. You can still enter it manually.", fg=ORANGE)
                     else:
                         status.configure(text=f"Found {len(models)} local Ollama model{'s' if len(models) != 1 else ''}.", fg=GREEN)
 
@@ -1738,7 +1757,8 @@ class NovaCopilotApp:
             status.configure(text="")
             if selected == AI_PROVIDER_OLLAMA:
                 ollama_models.clear()
-                model_picker.configure(values=())
+                for picker in model_pickers.values():
+                    picker.configure(values=())
                 refresh_ollama_models()
 
         provider_picker.bind("<<ComboboxSelected>>", provider_changed)
@@ -1763,10 +1783,13 @@ class NovaCopilotApp:
                     self.provider_api_key = selected_saved_key["value"]
                 self.ai_provider = normalized_provider
                 self.ai_base_url = normalized_url
-                self.ai_model = model_var.get().strip() if normalized_provider != AI_PROVIDER_CLOUD else ""
                 self.preferences["ai_provider"] = self.ai_provider
                 self.preferences["ai_base_url"] = self.ai_base_url
-                self.preferences["ai_model"] = self.ai_model
+                if normalized_provider != AI_PROVIDER_CLOUD:
+                    self.ai_models_by_mode = {key: var.get().strip() for key, var in model_vars.items()}
+                    self.ai_model = self.ai_models_by_mode.get("rapid", "")
+                    self.preferences["ai_models_by_mode"] = self.ai_models_by_mode
+                    self.preferences["ai_model"] = self.ai_model
                 save_preferences(self.preferences)
                 self.connected = False
                 self.connection_status = "Provider changed · check connection"
@@ -2864,10 +2887,14 @@ class NovaCopilotApp:
             "caelvyr/precision": 1024,
             "caelvyr/agent": 2048,
         }[usage_model_id]
+        direct_model_mode = "agent" if word_doc_mode or api_mode == "coding" else (
+            "precision" if api_mode == "thinker" else "rapid"
+        )
+        direct_model = self.ai_models_by_mode.get(direct_model_mode, "").strip() or self.ai_model
         provider_config = {
             "provider": self.ai_provider,
             "base_url": self.ai_base_url,
-            "model": self.ai_model,
+            "model": direct_model,
             "api_key": self.provider_api_key,
         }
         threading.Thread(
