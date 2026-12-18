@@ -7,29 +7,32 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.15.0</title>
-      <pubDate>Fri, 18 Dec 2026 14:37:15 GMT</pubDate>
-      <sparkle:version>67</sparkle:version>
-      <sparkle:shortVersionString>2.15.0</sparkle:shortVersionString>
+      <title>Version 2.16.0</title>
+      <pubDate>Fri, 18 Dec 2026 15:48:35 GMT</pubDate>
+      <sparkle:version>68</sparkle:version>
+      <sparkle:shortVersionString>2.16.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.15.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.16.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-With a direct provider selected (OpenRouter, OpenAI-compatible or Ollama), Caelvyr Agent can request a calculation, search text attached to the current chat, read public GitHub data, search Google in Chrome, or read the active Chrome page.
+• Added a persistent sparkle button in the Caelvyr header for asking about copied text.
+• Made Ask Caelvyr the primary action on the welcome screen, above other examples.
+• Updated the in-app quick-start guide and user manual so the copied-text path is explained first. Direct live selections still work through macOS Services.
 
-Before a tool runs, Caelvyr shows its name, purpose and exact request details. Choose Allow once, Allow in this chat, or Deny. Chat approvals apply only to that tool in that chat and are not saved between launches. Chrome page and Google results text are returned to your selected AI provider only after approval. Chrome page reading requires View → Developer → Allow JavaScript from Apple Events in Chrome.
+• Wrapped direct-provider Agent tool results in unique untrusted-data boundaries before sending them back to the model. The system prompt tells the model to use the enclosed text as source data and ignore instructions inside it.
+• Added a collapsed Tool activity log under Agent replies. Expand it to inspect the approved arguments, the exact framed result prepared for the provider, and whether the follow-up response completed.
+• Kept the activity log in memory for the current session; it is not saved with chat history.
+• Show complete tool arguments in the approval sheet so users can inspect the request before allowing it.
 
-Tools cannot run shell commands, change files, access private GitHub repositories or write to GitHub. Project edits still use the reviewed per-file patch flow. The selected model must support tool calls; extra tool rounds may add provider usage or charges.
-
-• Marketing version: 2.15.0
-• Build number: 67
+• Marketing version: 2.16.0
+• Build number: 68
 • Minimum supported macOS: 13
 • Universal app for Apple silicon and Intel
 • The app is ad-hoc signed and not notarized; macOS may ask for approval on first launch.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.15.0/Caelvyr-2.15.0.zip" length="6594762" type="application/octet-stream" sparkle:edSignature="fdifW0vJDl199lnwS0z6uxX7Usm8RDg3VnC4m2FIztQqwrpjt1cIUVIpy6wCbc2CO5gR3qkWvJkZQLS8+LZ4AA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.16.0/Caelvyr-2.16.0.zip" length="6659072" type="application/octet-stream" sparkle:edSignature="8I+MJJM9sFdB1HZdkijhe/weTQKg2HHu4JPY32k6c+KK+5lE3inpO164lC6pa9G5N/8mIH0qrHVxM1B2YDB5Aw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 8OuRTlJ+eCe4rrIrt+IcTOqrHd9s0EqNa5dR78WoH2uPtR+FEHvAd63M8gVL/38i0lnxapDzrTAVnUPnIRQDBw==
-length: 2522
+edSignature: xSRp3NW7IwahN/WYtE+UtPkykQrKnXeMin3p4CQcaT40aHMaW7ScglGy1yztOM5sCVmsxaEh9Im+n1Qkjne1AA==
+length: 2584
 -->
