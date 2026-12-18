@@ -7,24 +7,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.11.0</title>
-      <pubDate>Tue, 15 Dec 2026 12:07:00 GMT</pubDate>
-      <sparkle:version>63</sparkle:version>
-      <sparkle:shortVersionString>2.11.0</sparkle:shortVersionString>
+      <title>Version 2.12.0</title>
+      <pubDate>Fri, 18 Dec 2026 00:14:22 GMT</pubDate>
+      <sparkle:version>64</sparkle:version>
+      <sparkle:shortVersionString>2.12.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.11.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.12.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Replaces the selection Service handoff to the main panel with a compact, animated speech bubble that streams the answer beside the pointer.
-• Adds Ask Caelvyr for copied text to the main welcome card, app menu, overflow menu, and ⌘K command palette.
-• Adds a built-in Quick Start Guide with clear first-run directions for Services, copied text, keyboard shortcuts, providers, and updates.
-• Updates the first-run tip to explain where the selection Service is and what appears after choosing it.
-• Keeps quick answers temporary, uses the active provider and response mode, and provides a copy action.
-• Bumps the Mac marketing version to 2.11.0 and build number to 63.
+With Vaeltrio 2.0 in front, press ⇧⌘Space to review the active tab title, address and selection. Other apps keep the usual drawer shortcut.
+
+• Press ⌘K in Vaeltrio and search for Caelvyr to explain a passage in the floating bubble, draft a study guide or prepare a project patch.
+• Edit the excerpt before sharing. The bubble asks before sending it to your configured provider. Study guides open as drafts with DOCX and PDF export.
+• Browser patch requests start with no files selected. Review your files and the proposed diff before applying changes. Caelvyr checks for stale files and changed branches on standard Git checkouts.
+
+Requires macOS 13 or later. The universal app is ad-hoc signed and has no Apple notarization. macOS may ask for approval.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.11.0/Caelvyr-2.11.0.zip" length="6332912" type="application/octet-stream" sparkle:edSignature="aJIUprX2ngutGPxL0UE11qy8zub0KdJeNEqJpyKC8owcp9SL6ed4hKg6JWKeZ84xJQ5ISsY8vhJ4OLMPAZoWBg=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.12.0/Caelvyr-2.12.0.zip" length="6379975" type="application/octet-stream" sparkle:edSignature="frrGW5L3S6uiMXjFGzZ2mbEHVL5adTfTQ8MvKRacy/w7vKnkWvMzmgW3Akyq15DEX/hSR+rhZOjGBE1edsoTAA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: IbBpN57NK/F1IuzdwfTj84IX5O4qFoS4j/tLxZSGBNMbTKJ8+/2bMLCM0mEhYv9rr8h57TqWOWinTSZwYjbACw==
-length: 2073
+edSignature: cH2+pNftbr98JTz0uKSVBh+gss+a8BkDGjIyQuoZxpmxl+f8mUBxNVFYaXmzIpf1Ssjlhjojg+Jx60aOI8iOAg==
+length: 2155
 -->
