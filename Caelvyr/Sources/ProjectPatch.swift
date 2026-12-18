@@ -11,6 +11,7 @@ struct ProjectPatchContext: Codable, Identifiable {
     var id: UUID = UUID()
     let rootName: String
     let rootBookmarkData: Data
+    var gitHead: String? = nil
     let snapshots: [ProjectPatchSnapshot]
 }
 
@@ -26,12 +27,15 @@ struct ProjectPatchDraft: Identifiable {
     var id: UUID = UUID()
     let rootName: String
     let rootBookmarkData: Data
+    var browserEvidence: String? = nil
+    var gitHead: String? = nil
     let candidates: [ProjectPatchCandidate]
 
     func context(including paths: Set<String>) -> ProjectPatchContext {
         ProjectPatchContext(
             rootName: rootName,
             rootBookmarkData: rootBookmarkData,
+            gitHead: gitHead,
             snapshots: candidates
                 .filter { paths.contains($0.relativePath) }
                 .map { ProjectPatchSnapshot(relativePath: $0.relativePath, sha256: $0.sha256) }
@@ -114,6 +118,16 @@ enum ProjectPatchEngine {
     ]
     private static let blockedExtensions: Set<String> = ["pem", "key", "p12", "pfx", "mobileprovision", "cer", "crt"]
 
+    static func gitHead(in root: URL) -> String? {
+        let git = root.appendingPathComponent(".git")
+        let head = git.appendingPathComponent("HEAD")
+        guard (try? git.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])).map({ $0.isDirectory == true && $0.isSymbolicLink == false }) == true,
+              let info = try? head.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+              info.isRegularFile == true, info.isSymbolicLink == false, (info.fileSize ?? 4096) < 4096,
+              let value = try? String(contentsOf: head, encoding: .utf8) else { return nil }
+        return value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     static func makeDraft(for folder: URL) throws -> ProjectPatchDraft {
         let bookmark = try folder.bookmarkData(
             options: [.withSecurityScope],
@@ -181,7 +195,22 @@ enum ProjectPatchEngine {
             ))
         }
         guard !candidates.isEmpty else { throw ProjectPatchError.noSupportedFiles }
-        return ProjectPatchDraft(rootName: folder.lastPathComponent, rootBookmarkData: bookmark, candidates: candidates)
+        return ProjectPatchDraft(rootName: folder.lastPathComponent, rootBookmarkData: bookmark, gitHead: gitHead(in: root), candidates: candidates)
+    }
+
+    static func validateForSending(_ context: ProjectPatchContext) throws {
+        guard !context.snapshots.isEmpty else { throw ProjectPatchError.noSelectedFiles }
+        let root = try resolveRoot(context)
+        defer { root.stop() }
+        for snapshot in context.snapshots {
+            let url = try resolveFile(snapshot.relativePath, under: root.url)
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            guard let data = try handle.read(upToCount: maximumFileBytes + 1),
+                  data.count <= maximumFileBytes, sha256(data) == snapshot.sha256 else {
+                throw ProjectPatchError.staleFile(snapshot.relativePath)
+            }
+        }
     }
 
     static func proposePatches(from response: String, context: ProjectPatchContext) throws -> [ProposedProjectFilePatch] {
@@ -401,6 +430,10 @@ enum ProjectPatchEngine {
             bookmarkDataIsStale: &isStale
         ), bookmarked.startAccessingSecurityScopedResource() else {
             throw ProjectPatchError.unreadableFolder
+        }
+        if let expected = context.gitHead, gitHead(in: bookmarked) != expected {
+            bookmarked.stopAccessingSecurityScopedResource()
+            throw ProjectPatchError.staleFile("Git branch")
         }
         return ScopedFolderURL(url: bookmarked)
     }

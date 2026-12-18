@@ -11,6 +11,7 @@ struct SelectedTextRequest: Identifiable {
 final class PanelState: ObservableObject {
     @Published private(set) var launchAtLogin: Bool
     @Published private(set) var launchLoginError: String?
+    @Published var pendingBrowserRequest: VaeltrioRequest?
     @Published private(set) var pendingSelectedText: SelectedTextRequest?
 
     init() {

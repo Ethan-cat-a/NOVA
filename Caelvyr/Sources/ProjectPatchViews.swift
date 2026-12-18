@@ -12,7 +12,7 @@ struct ProjectPatchComposerSheet: View {
         self.draft = draft
         self.onSend = onSend
         _task = State(initialValue: initialTask)
-        _includedPaths = State(initialValue: Set(draft.candidates.map(\.relativePath)))
+        _includedPaths = State(initialValue: draft.browserEvidence == nil ? Set(draft.candidates.map(\.relativePath)) : [])
     }
 
     private var includedCharacters: Int {
@@ -28,10 +28,20 @@ struct ProjectPatchComposerSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Prepare a project patch").font(.system(size: 16, weight: .semibold))
                     Text(draft.rootName).font(.system(size: 11)).foregroundStyle(.secondary)
+                    if let head = draft.gitHead {
+                        Text(head.replacingOccurrences(of: "ref: refs/heads/", with: "")).font(.caption.monospaced())
+                    } else if draft.browserEvidence != nil {
+                        Text("Git branch unavailable · Check the folder before sending.").font(.caption)
+                    }
                 }
                 Spacer()
             }
 
+            if let evidence = draft.browserEvidence {
+                DisclosureGroup("Browser evidence included with this request") {
+                    ScrollView { Text(evidence).textSelection(.enabled).font(.caption) }.frame(height: 88)
+                }
+            }
             Text("Choose the files Caelvyr may read. Only the checked files below are sent; nothing is changed until you review and approve the proposed diff.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)

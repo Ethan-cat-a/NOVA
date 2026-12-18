@@ -22,7 +22,9 @@ private func novaCopilotHotKeyHandler(
     )
     guard result == noErr, pressedID.signature == OSType(0x4E4F5641), pressedID.id == 1 else { return noErr }
     let delegate = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
-    DispatchQueue.main.async { delegate.togglePanel() }
+    DispatchQueue.main.async {
+        if !VaeltrioRequest.requestFrontmostTab() { delegate.togglePanel() }
+    }
     return noErr
 }
 
@@ -268,6 +270,7 @@ private struct DrawerPanelContent: View {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
+    private var pendingBrowserURLs: [URL] = []
     private let chatModel = NovaChatModel()
     private let panelState = PanelState()
     private let updateStatus = UpdaterStatus()
@@ -324,6 +327,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         positionDrawer(on: primaryScreen() ?? screenUnderPointer(), open: false)
         if !isEdgeLauncherHidden { panel.orderFrontRegardless() }
         NSApp.servicesProvider = self
+        let queued = pendingBrowserURLs
+        pendingBrowserURLs.removeAll()
+        for url in queued { receiveBrowserURL(url) }
     }
 
     @objc private func restoreDrawer(_ notification: Notification?) {
@@ -339,8 +345,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
-            Task { await NovaAccountStore.shared.handleGoogleOAuthCallback(url) }
+            if VaeltrioRequest.matches(url) {
+                if panel == nil { pendingBrowserURLs.append(url) }
+                else { receiveBrowserURL(url) }
+            } else {
+                Task { await NovaAccountStore.shared.handleGoogleOAuthCallback(url) }
+            }
         }
+    }
+
+    private func receiveBrowserURL(_ url: URL) {
+        guard let request = VaeltrioRequest.take(url) else { return }
+        // No deep link may start an AI request without confirmation in this app.
+        if request.action == .ask {
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.messageText = "Ask Caelvyr about this excerpt?"
+            alert.informativeText = "Ask sends this text to your selected AI provider."
+            let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 410, height: 180))
+            scroll.hasVerticalScroller = true
+            let preview = NSTextView(frame: scroll.contentView.bounds)
+            preview.isEditable = false
+            preview.isVerticallyResizable = true
+            preview.textContainer?.widthTracksTextView = true
+            preview.string = request.text
+            scroll.documentView = preview
+            alert.accessoryView = scroll
+            alert.addButton(withTitle: "Ask")
+            alert.addButton(withTitle: "Cancel")
+            if alert.runModal() == .alertFirstButtonReturn { showSelectionAnswerBubble(for: request.text) }
+            return
+        }
+        showPanel()
+        panelState.pendingBrowserRequest = request
     }
 
     @objc func askAboutSelection(

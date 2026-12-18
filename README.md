@@ -3,16 +3,16 @@
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 2.11.0 brings selected-text answers into a streaming bubble and adds a built-in first-run guide.</strong></p>
+  <p><strong>Caelvyr 2.12.0 connects Vaeltrio 2.0 to quick answers, study guides and reviewed project patches.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.11.0/Caelvyr-2.11.0.dmg"><strong>Download Caelvyr for macOS · 2.11.0 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.12.0/Caelvyr-2.12.0.dmg"><strong>Download Caelvyr for macOS · 2.12.0 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.0.0/Caelvyr-Windows-2.0.0.exe"><strong>Download Caelvyr for Windows · 2.0.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-2.11.0-263C63?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-2.12.0-263C63?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.0.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -26,7 +26,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 2.11.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 2.12.0 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -63,9 +63,9 @@
         <li>Answer actions appear on hover, with Copy, Try again and DOCX/PDF export for document drafts</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.11.0/Caelvyr-2.11.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.11.0 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.12.0/Caelvyr-2.12.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.12.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v2.11.0.md">Caelvyr 2.11.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v2.12.0.md">Caelvyr 2.12.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -96,13 +96,13 @@
   </tr>
 </table>
 
-> Current versions: Caelvyr 2.11.0 for macOS and Caelvyr 2.0.0 for Windows.
+> Current versions: Caelvyr 2.12.0 for macOS and Caelvyr 2.0.0 for Windows.
 
-> **Mac install:** The 2.11.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+> **Mac install:** The 2.12.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
 
-The Mac 2.11.0 release includes direct OpenRouter, OpenAI-compatible and Ollama providers plus the selected-text answer bubble. The Windows 2.0.0 executable adds the same direct-provider options with keys protected by Windows DPAPI.
+The Mac 2.12.0 release adds Vaeltrio integration and includes direct OpenRouter, OpenAI-compatible and Ollama providers plus the selected-text answer bubble. The Windows 2.0.0 executable adds the same direct-provider options with keys protected by Windows DPAPI.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 
@@ -180,7 +180,7 @@ NOVA/
 ## Releases
 
 - [Caelvyr for Windows — 2.0.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v2.0.0)
-- [Caelvyr for macOS — 2.11.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.11.0)
+- [Caelvyr for macOS — 2.12.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.12.0)
 - [Caelvyr for macOS — 2.7.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.7.0)
 - [Caelvyr for macOS — 2.6.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.6.0)
 - [Caelvyr for macOS — 2.5.1](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.5.1)

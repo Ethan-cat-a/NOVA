@@ -345,7 +345,8 @@ struct QuickStartGuideView: View {
                 }
 
                 guideSection("Open Caelvyr whenever you need it", icon: "command") {
-                    guideStep("⌘⇧Space", "Open or hide the side drawer from any app.")
+                    guideStep("⌘⇧Space", "Review the active tab in Vaeltrio 2.0 or toggle the drawer in other apps.")
+                    guideStep("Vaeltrio", "In the browser, press ⌘K and type Caelvyr to explain text, draft a study guide or review a project patch.")
                     guideStep("⌘K", "Find chats, modes, attachments, study notes and other actions.")
                     guideStep("Window menu", "Switch to a full, resizable window or bring back the drawer handle.")
                 }
@@ -365,7 +366,7 @@ struct QuickStartGuideView: View {
                 }
 
                 HStack {
-                    Text("Guide for Caelvyr 2.11.0 · reviewed with every release")
+                    Text("Guide for Caelvyr 2.12.0")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(.tertiary)
                     Spacer()

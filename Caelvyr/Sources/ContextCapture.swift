@@ -324,3 +324,50 @@ final class ScreenContextPicker: NSObject, @preconcurrency SCContentSharingPicke
         callback?(result)
     }
 }
+
+/// Browser and desktop share only a random pasteboard name in the launch URL.
+struct VaeltrioRequest: Identifiable {
+    enum Action: String { case ask, context, study, patch }
+    let id: UUID
+    let action: Action
+    let text: String
+
+    @MainActor
+    static func requestFrontmostTab() -> Bool {
+        guard let browser = NSWorkspace.shared.frontmostApplication,
+              browser.bundleIdentifier == "com.novaos.desktop",
+              let url = browser.bundleURL,
+              Bundle(url: url)?.object(forInfoDictionaryKey: "VaeltrioBridgeVersion") as? Int == 1 else { return false }
+        DistributedNotificationCenter.default().postNotificationName(
+            .init("com.novaos.desktop.capture.v1"),
+            object: String(ProcessInfo.processInfo.processIdentifier),
+            userInfo: nil, deliverImmediately: true
+        )
+        return true
+    }
+
+    static func matches(_ url: URL) -> Bool {
+        url.scheme == "com.novatechnologies.novacopilot" && url.host == "vaeltrio"
+    }
+
+    @MainActor
+    static func take(_ url: URL, now: Date = Date()) -> Self? {
+        guard matches(url), let id = UUID(uuidString: url.lastPathComponent),
+              url.absoluteString == "com.novatechnologies.novacopilot://vaeltrio/" + id.uuidString else { return nil }
+        let board = NSPasteboard(name: .init("com.novaos.desktop." + id.uuidString))
+        guard let data = board.data(forType: .init("com.novaos.desktop.context")) else { return nil }
+        board.clearContents()
+        guard data.count < 65536,
+              let fields = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let created = fields["created"] as? Date, (0..<45).contains(now.timeIntervalSince(created)),
+              let raw = fields["action"] as? String, let action = Action(rawValue: raw),
+              let text = fields["text"] as? String, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              text.utf16.count <= ContextTextExtractor.maximumCharacters else { return nil }
+        return Self(id: id, action: action, text: text)
+    }
+
+    var attachment: ContextAttachment {
+        ContextAttachment(name: "Vaeltrio · Web excerpt", kind: .selection,
+                          extractedText: text, previewData: nil, originalCharacterCount: text.count)
+    }
+}
