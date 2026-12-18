@@ -3,11 +3,11 @@
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 2.15.0 for Mac adds approval-gated Agent tools for direct providers. Windows 2.3.0 source adds local Agent tools; its latest downloadable EXE is 2.2.0.</strong></p>
+  <p><strong>Caelvyr 2.15.0 for Mac and 2.3.0 for Windows add approval-gated Agent tools for direct providers.</strong></p>
   <p>
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.15.0/Caelvyr-2.15.0.dmg"><strong>Download Caelvyr for macOS · 2.15.0 DMG</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.2.0/Caelvyr-Windows-2.2.0.exe"><strong>Download Caelvyr for Windows · 2.2.0 EXE</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.3.0/Caelvyr-Windows-2.3.0.exe"><strong>Download Caelvyr for Windows · 2.3.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
@@ -70,7 +70,7 @@
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
-      <p><strong>Version 2.2.0 · Python / Tkinter</strong></p>
+      <p><strong>Version 2.3.0 · Python / Tkinter</strong></p>
       <p>A standalone Windows edition for Windows 10 and 11 PCs.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -79,6 +79,7 @@
         <li>Discover installed Ollama models in provider settings, then refresh the list after installing another model</li>
         <li>Store hosted-provider keys encrypted with Windows DPAPI; direct provider requests bypass Caelvyr Cloud usage limits</li>
         <li>Stream OpenAI-compatible replies and test provider connections; choose separate models for Rapid, Precision and Agent</li>
+        <li>In Coding mode, approve local calculations, attached-document search, and read-only public GitHub lookups before they run</li>
         <li>Glowing purple owner bar with animated lightning; owner profiles remain unlimited</li>
         <li>Windows 10 or Windows 11</li>
         <li>Shortcut: <code>Ctrl + Shift + Space</code></li>
@@ -92,23 +93,23 @@
         <li>Session recovery that preserves profiles through temporary connection errors</li>
         <li>Copy, Try again and a manual update check</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.2.0/Caelvyr-Windows-2.2.0.exe"><strong>↓ Download Caelvyr for Windows · 2.2.0 EXE</strong></a></p>
-      <p><a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v2.2.0.md">Caelvyr 2.2.0 release notes</a> · <a href="NOVA%20Copilot%20Windows/README.md">Windows installation guide</a> · <a href="NOVA%20Copilot%20Windows/">Source</a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.3.0/Caelvyr-Windows-2.3.0.exe"><strong>↓ Download Caelvyr for Windows · 2.3.0 EXE</strong></a></p>
+      <p><a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v2.3.0.md">Caelvyr 2.3.0 release notes</a> · <a href="NOVA%20Copilot%20Windows/README.md">Windows installation guide</a> · <a href="NOVA%20Copilot%20Windows/">Source</a></p>
     </td>
   </tr>
 </table>
 
-> Current downloads: Caelvyr 2.15.0 for macOS and 2.2.0 for Windows. Windows 2.3.0 is available in source; its executable release workflow runs Windows tests before building.
+> Current downloads: Caelvyr 2.15.0 for macOS and 2.3.0 for Windows.
 
 > **Mac install:** The 2.15.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
 
-The Mac 2.15.0 release adds approval-gated Agent tools for direct providers. Windows 2.3.0 source adds a smaller set of approval-gated tools; the downloadable Windows EXE remains 2.2.0 until its release workflow runs.
+Mac 2.15.0 and Windows 2.3.0 add approval-gated Agent tools for direct providers. Both keep tool access bounded; Windows 2.3.0 passed its automated release workflow before the standalone EXE was published.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 
-> **Windows install:** Download and open the Windows 2.2.0 EXE above; no ZIP extraction or Python install is needed. The app is unsigned, so Windows SmartScreen may show a warning. GitHub Actions builds it on a Windows runner.
+> **Windows install:** Download and open the Windows 2.3.0 EXE above; no ZIP extraction or Python install is needed. The app is unsigned, so Windows SmartScreen may show a warning. GitHub Actions builds it on a Windows runner.
 
 ## The essentials
 
