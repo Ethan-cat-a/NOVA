@@ -50,9 +50,9 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 
 ## Next update candidates from the latest brainstorm
 
-These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 2.10.0; Windows 2.0.0 brings direct providers to the standalone Windows app.
+These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 2.10.0; Windows 2.0.0 brought direct providers and 2.1.0 adds model discovery.
 
-1. **Ollama model discovery:** shipped for macOS in 2.13.0; Windows source includes local `api/tags` discovery and a refreshable picker, pending a downloadable Windows build.
+1. **Ollama model discovery:** shipped for macOS in 2.13.0 and Windows in 2.1.0; both clients query local `api/tags` and offer a refreshable model picker.
 2. **Per-mode direct-provider models:** let users choose separate models for Rapid, Precision and Agent to balance speed, capability and hosted API cost.
 3. **Local Agent tools for BYOK/Ollama:** move safe tools such as arithmetic and opted-in local document search into the clients so those providers retain useful Agent features offline. Keep permissions and file scope explicit.
 4. **README demo GIF:** add a short real workflow showing the menu-bar shortcut, Ollama and reviewed patch flow. Keep release/install instructions and Gatekeeper details accurate.
@@ -78,6 +78,6 @@ These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 
 
 ## Suggested order
 
-1. Release the Windows Ollama model picker, then add per-mode model routing.
+1. Add per-mode direct-provider model routing.
 2. Add safe client-side Agent tools for direct providers.
 3. Add the README demo GIF and continue with optional subject profiles, Socratic quizzes and usage-reset details.
