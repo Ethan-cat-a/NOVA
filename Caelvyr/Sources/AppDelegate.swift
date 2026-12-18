@@ -497,7 +497,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         )
         window.title = "Caelvyr Quick Start"
         window.isReleasedWhenClosed = false
-        window.backgroundColor = .windowBackgroundColor
+        window.backgroundColor = .textBackgroundColor
         window.contentView = NSHostingView(rootView: QuickStartGuideView())
         window.center()
         quickStartWindow = window
@@ -982,7 +982,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         window.title = "Caelvyr"
         window.titleVisibility = .visible
         window.isReleasedWhenClosed = false
-        window.backgroundColor = .windowBackgroundColor
+        window.backgroundColor = .textBackgroundColor
         window.contentMinSize = NSSize(width: 930, height: 600)
         window.collectionBehavior = [.fullScreenPrimary]
         window.setFrameAutosaveName("CaelvyrMainWindow")
@@ -1144,9 +1144,13 @@ private final class AIProviderPreferencesState: ObservableObject {
     @Published var hasSavedAPIKey: Bool
     @Published var statusMessage: String?
     @Published var isTestingConnection = false
+    @Published var ollamaModels: [String] = []
+    @Published var isLoadingOllamaModels = false
+    @Published var ollamaModelStatus: String?
 
     private let accountStore = NovaAccountStore.shared
     private let onSettingsSaved: () -> Void
+    private var ollamaDiscoveryTask: Task<Void, Never>?
 
     init(onSettingsSaved: @escaping () -> Void) {
         self.onSettingsSaved = onSettingsSaved
@@ -1159,12 +1163,53 @@ private final class AIProviderPreferencesState: ObservableObject {
 
     func selectProvider(_ value: AIProvider) {
         guard provider != value else { return }
+        ollamaDiscoveryTask?.cancel()
+        isLoadingOllamaModels = false
         provider = value
         baseURL = value.defaultBaseURL
         modelOverride = value == .caelvyrCloud ? "" : modelOverride
         apiKeyDraft = ""
         hasSavedAPIKey = accountStore.savedProviderAPIKeyExists(for: value)
         statusMessage = nil
+        ollamaModelStatus = nil
+        if value == .ollama { refreshOllamaModels() }
+    }
+
+    func refreshOllamaModels() {
+        guard provider == .ollama, !isLoadingOllamaModels else { return }
+        let configuration = AIProviderConfiguration(provider: .ollama, baseURL: baseURL, modelOverride: modelOverride)
+        isLoadingOllamaModels = true
+        ollamaModelStatus = "Looking for models on this Mac…"
+        ollamaDiscoveryTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let models = try await NovaAPIClient.shared.fetchOllamaModels(configuration: configuration)
+                guard !Task.isCancelled else { return }
+                guard self.provider == .ollama, self.baseURL == configuration.baseURL else {
+                    self.isLoadingOllamaModels = false
+                    self.ollamaDiscoveryTask = nil
+                    self.ollamaModelStatus = "Provider URL changed. Refresh to load its models."
+                    return
+                }
+                self.ollamaModels = models
+                if self.modelOverride.isEmpty, models.count == 1 {
+                    self.modelOverride = models[0]
+                }
+                self.ollamaModelStatus = models.isEmpty
+                    ? "No models found. Install one with Ollama, then refresh."
+                    : "Found \(models.count) installed Ollama model\(models.count == 1 ? "" : "s")."
+            } catch {
+                guard !Task.isCancelled else { return }
+                guard self.provider == .ollama, self.baseURL == configuration.baseURL else {
+                    self.isLoadingOllamaModels = false
+                    self.ollamaDiscoveryTask = nil
+                    return
+                }
+                self.ollamaModelStatus = error.localizedDescription
+            }
+            self.isLoadingOllamaModels = false
+            self.ollamaDiscoveryTask = nil
+        }
     }
 
     func save(removeSavedAPIKey: Bool = false) throws {
@@ -1264,10 +1309,53 @@ private struct UpdaterPreferencesView: View {
                     TextField("Base URL", text: $aiProviderSettings.baseURL)
                         .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
-                    TextField("Model ID", text: $aiProviderSettings.modelOverride)
-                        .textFieldStyle(.roundedBorder)
-                        .autocorrectionDisabled()
-                    Text("Enter a model ID from this provider. The same model is used for Rapid, Precision and Agent.")
+                    if aiProviderSettings.provider == .ollama {
+                        HStack(spacing: 8) {
+                            if aiProviderSettings.ollamaModels.isEmpty {
+                                TextField("Model ID", text: $aiProviderSettings.modelOverride)
+                                    .textFieldStyle(.roundedBorder)
+                                    .autocorrectionDisabled()
+                            } else {
+                                Picker("Model", selection: $aiProviderSettings.modelOverride) {
+                                    Text("Choose a model").tag("")
+                                    if !aiProviderSettings.modelOverride.isEmpty,
+                                       !aiProviderSettings.ollamaModels.contains(aiProviderSettings.modelOverride) {
+                                        Text("\(aiProviderSettings.modelOverride) · not detected").tag(aiProviderSettings.modelOverride)
+                                    }
+                                    ForEach(aiProviderSettings.ollamaModels, id: \.self) { model in
+                                        Text(model).tag(model)
+                                    }
+                                }
+                            }
+                            Button {
+                                aiProviderSettings.refreshOllamaModels()
+                            } label: {
+                                if aiProviderSettings.isLoadingOllamaModels {
+                                    ProgressView().controlSize(.small)
+                                } else {
+                                    Image(systemName: "arrow.clockwise")
+                                }
+                            }
+                            .help("Refresh installed Ollama models")
+                            .disabled(aiProviderSettings.isLoadingOllamaModels)
+                        }
+                        if let message = aiProviderSettings.ollamaModelStatus {
+                            Text(message)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
+                        Text("Caelvyr reads installed models from Ollama running locally on this Mac.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        TextField("Model ID", text: $aiProviderSettings.modelOverride)
+                            .textFieldStyle(.roundedBorder)
+                            .autocorrectionDisabled()
+                    }
+                    Text(aiProviderSettings.provider == .ollama
+                         ? "The selected local model is used for Rapid, Precision and Agent."
+                         : "Enter a model ID from this provider. The same model is used for Rapid, Precision and Agent.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     SecureField("API key (optional for Ollama)", text: $aiProviderSettings.apiKeyDraft)
@@ -1316,5 +1404,10 @@ private struct UpdaterPreferencesView: View {
         .formStyle(.grouped)
         .padding(.top, 8)
         .frame(width: 430, height: 560)
+        .onAppear {
+            if aiProviderSettings.provider == .ollama {
+                aiProviderSettings.refreshOllamaModels()
+            }
+        }
     }
 }

@@ -1,5 +1,10 @@
 # Windows Changelog
 
+## Unreleased
+
+- Adds a refreshable Ollama model picker that reads installed models from the local `/api/tags` endpoint and keeps manual model entry available.
+- Changes the Windows chat canvas and message input to pure white.
+
 ## 2.0.0
 
 - Adds provider selection for Caelvyr Cloud, OpenRouter, OpenAI-compatible custom endpoints, and local Ollama while keeping Caelvyr Cloud as the default.

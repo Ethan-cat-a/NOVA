@@ -135,14 +135,14 @@ struct AssistantView: View {
             }
             .frame(minWidth: 370, minHeight: 500)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(nsColor: .windowBackgroundColor))
+            .background(Color(nsColor: .textBackgroundColor))
         }
         .frame(
             minWidth: isWindowPresentation ? 930 : 370,
             minHeight: isWindowPresentation ? 600 : 500
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color(nsColor: .textBackgroundColor))
         .overlay {
             if showsCommandPalette {
                 ZStack {
@@ -508,7 +508,7 @@ struct AssistantView: View {
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 8)
-            .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
 
             HStack {
@@ -896,7 +896,7 @@ struct AssistantView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.97))
+        .background(Color(nsColor: .textBackgroundColor).opacity(0.97))
         .sheet(isPresented: $showsAccountSheet) {
             NovaAccountView(store: accountStore)
         }
@@ -965,7 +965,7 @@ struct AssistantView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color(nsColor: .textBackgroundColor))
     }
 
     private var creditMeter: some View {
@@ -1183,7 +1183,7 @@ struct AssistantView: View {
                             .font(.system(size: 10, weight: .semibold))
                             .padding(.horizontal, 11)
                             .padding(.vertical, 8)
-                            .background(Color(nsColor: .windowBackgroundColor), in: Capsule())
+                            .background(Color(nsColor: .textBackgroundColor), in: Capsule())
                             .overlay(Capsule().stroke(Color(nsColor: .separatorColor), lineWidth: 1))
                             .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
                     }
@@ -1196,7 +1196,7 @@ struct AssistantView: View {
             }
         }
             // Keep the conversation canvas consistent with the rest of the panel.
-            .background(Color(nsColor: .windowBackgroundColor))
+            .background(Color(nsColor: .textBackgroundColor))
     }
 
     private func updateConversationScrollPosition() {
@@ -2071,7 +2071,7 @@ struct AssistantView: View {
         .padding(.horizontal, 13)
         .padding(.top, 11)
         .padding(.bottom, 11)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color(nsColor: .textBackgroundColor))
         .overlay(alignment: .top) { Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1) }
     }
 }

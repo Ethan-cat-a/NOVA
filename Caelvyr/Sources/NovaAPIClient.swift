@@ -107,6 +107,12 @@ final class NovaAPIClient {
         guard configuration.provider != .caelvyrCloud else {
             throw NovaAPIError.providerConfiguration("Select a direct provider first.")
         }
+        if configuration.provider == .ollama {
+            let models = try await fetchOllamaModels(configuration: configuration)
+            return models.isEmpty
+                ? "Connected to Ollama. No models are installed yet."
+                : "Connected to Ollama. Found \(models.count) local model\(models.count == 1 ? "" : "s")."
+        }
         let url = try providerEndpoint(configuration, suffix: "models")
         let key = try NovaAccountStore.shared.providerAPIKey(for: configuration.provider)
         if configuration.provider.requiresAPIKey && (key?.isEmpty ?? true) {
@@ -128,6 +134,38 @@ final class NovaAPIClient {
             throw NovaAPIError.httpStatus(http.statusCode, detail)
         }
         return "Connected to \(configuration.provider.title)."
+    }
+
+    func fetchOllamaModels(configuration: AIProviderConfiguration) async throws -> [String] {
+        guard configuration.provider == .ollama else {
+            throw NovaAPIError.providerConfiguration("Select Ollama to discover local models.")
+        }
+        let url = try ollamaModelsEndpoint(configuration)
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Caelvyr/2", forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 8
+
+        let (data, response) = try await NovaNetworkSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            let detail = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
+                .flatMap { ($0["error"] as? [String: Any])?["message"] as? String ?? $0["error"] as? String }
+                ?? String(data: data, encoding: .utf8)
+                ?? "Ollama returned an error."
+            throw NovaAPIError.httpStatus(http.statusCode, detail)
+        }
+        guard let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let entries = payload["models"] as? [[String: Any]] else {
+            throw NovaAPIError.providerConfiguration("Ollama returned an invalid model list.")
+        }
+        let names = entries.compactMap { entry in
+            let name = (entry["name"] as? String ?? entry["model"] as? String ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return name.isEmpty ? nil : name
+        }
+        return Array(Set(names)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     private func streamOpenAICompatible(
@@ -224,6 +262,21 @@ final class NovaAPIClient {
         guard scheme == "https" || (scheme == "http" && isLocalhost),
               let url = URL(string: base + "/" + suffix) else {
             throw NovaAPIError.providerConfiguration("Provider URLs must use HTTPS. HTTP is allowed only for localhost Ollama.")
+        }
+        return url
+    }
+
+    private func ollamaModelsEndpoint(_ configuration: AIProviderConfiguration) throws -> URL {
+        let modelsURL = try providerEndpoint(configuration, suffix: "models")
+        guard var components = URLComponents(url: modelsURL, resolvingAgainstBaseURL: false) else {
+            throw NovaAPIError.providerConfiguration("Enter a valid local Ollama URL in Preferences.")
+        }
+        var path = components.path
+        if path.hasSuffix("/models") { path.removeLast("/models".count) }
+        if path.lowercased().hasSuffix("/v1") { path.removeLast("/v1".count) }
+        components.path = path.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/tags"
+        guard let url = components.url else {
+            throw NovaAPIError.providerConfiguration("Enter a valid local Ollama URL in Preferences.")
         }
         return url
     }
