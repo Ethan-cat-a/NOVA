@@ -7,27 +7,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.13.0</title>
-      <pubDate>Fri, 18 Dec 2026 02:55:05 GMT</pubDate>
-      <sparkle:version>65</sparkle:version>
-      <sparkle:shortVersionString>2.13.0</sparkle:shortVersionString>
+      <title>Version 2.14.0</title>
+      <pubDate>Fri, 18 Dec 2026 07:31:08 GMT</pubDate>
+      <sparkle:version>66</sparkle:version>
+      <sparkle:shortVersionString>2.14.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.13.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.14.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Finds Ollama models installed on your Mac and lets you choose one from the provider settings. Refresh the list after installing another model.
-• Keeps manual model entry available if Ollama is stopped or model discovery is unavailable.
-• Sets the chat canvas to pure white in light appearance while preserving readable system colors in dark appearance.
+Open Preferences → AI Provider to set a separate model ID for Rapid, Precision, and Agent. This works with OpenRouter, OpenAI-compatible providers, and local Ollama. Ollama’s installed model list is available in each mode picker.
 
-• Version: 2.13.0
-• Build: 65
-• Requires macOS 13 or later; supports Apple silicon and Intel.
+Existing single-model settings are carried into all three modes. If Precision or Agent is left blank, Caelvyr uses the Rapid model. Word Doc requests use the Agent model.
 
-This universal app is ad-hoc signed and not notarized. On first launch, macOS may ask you to approve it in Privacy & Security.
+• macOS marketing version: 2.14.0
+• Build number: 66
+• Minimum supported version: macOS 13
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.13.0/Caelvyr-2.13.0.zip" length="6425693" type="application/octet-stream" sparkle:edSignature="yqesD4tNejkCmGxSCpG3yqyCoNI3K20qrWFFOrUrJdn45CcoY2FkmdyApfnlV3XV8uItlECRuDfTbnX14uJhBA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.14.0/Caelvyr-2.14.0.zip" length="6444220" type="application/octet-stream" sparkle:edSignature="GLDSR//A8zzboHYu25yuRVV7+xLQMBerIzGFwOSjBnlacswUQlZF6O5YxA1W5dkDuFsMJQjAVtegD1FZRmw4Cw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 6Igc4486MSBTsI75f/PGXqEIGt/4phmt2IWPwEZhRe3yKk3yjxihX9DqVxa+mRYjT4N3PXWDfsC4bJT7RkoKAQ==
-length: 1979
+edSignature: 3v/11VRMIIxsJWhkzTy9VT/SEjLJoTINMeWxNKM1dHCq6jS6fE8D4qiLyENmGIS8twhmZyF5TURvl8UFonloCA==
+length: 1893
 -->
