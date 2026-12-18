@@ -767,6 +767,17 @@ struct AssistantView: View {
             .accessibilityLabel("Check for Updates Now")
             .help(updateStatus.message ?? "Check for Updates Now")
 
+            Button(action: askAboutCopiedText) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .frame(width: 29, height: 29)
+                    .background(accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ask Caelvyr about copied text")
+            .help("Ask Caelvyr about copied text in a streaming answer bubble")
+
             Button { showsChatHistory = true } label: {
                 Image(systemName: "clock.arrow.circlepath")
                     .font(.system(size: 12, weight: .semibold))
@@ -1113,6 +1124,7 @@ struct AssistantView: View {
                                     accent: accent,
                                     isStreaming: model.streamingMessageID == message.id,
                                     streamBuffer: model.responseStreamBuffer(for: message.id),
+                                    toolActivities: model.agentToolActivities(for: message.id),
                                     canRetry: model.canRetryResponse(message.id),
                                     onCopy: { copyResponse(message.content) },
                                     onCopyCode: { copyCodeBlock($0) },
@@ -1237,17 +1249,18 @@ struct AssistantView: View {
                     .tracking(-0.7)
                     .foregroundStyle(ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Ask Caelvyr, work through a problem, or bring in copied text from any Mac app.")
+                Text("Copy a passage in any app, then ask Caelvyr from the header or this welcome screen.")
                     .font(.system(size: 12.5))
                     .lineSpacing(3)
                     .foregroundStyle(muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            clipboardQuickActions
             if viewState.showFirstRunTip {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "sparkles")
                         .foregroundStyle(accent)
-                    Text("Select text in any app, then choose Services → Ask Caelvyr About Selection. A streaming answer bubble appears by your cursor.")
+                    Text("For an instant answer from selected text, use Services → Ask Caelvyr About Selection. Or copy a passage and use Ask Caelvyr here or from the sparkle button above.")
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Guide", action: onShowGuide)
                         .buttonStyle(.borderless)
@@ -1264,7 +1277,6 @@ struct AssistantView: View {
                 .padding(9)
                 .background(accent.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
             }
-            clipboardQuickActions
             VStack(spacing: 8) {
                 starter("Help me write something", subtitle: "Email, essay, or a clear reply", icon: "pencil.line") {
                     model.input = "Help me write something. Ask any essential questions first, then draft it clearly."
@@ -1305,28 +1317,42 @@ struct AssistantView: View {
     private var clipboardQuickActions: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("COPIED TEXT")
+                Text("ASK ABOUT COPIED TEXT")
                     .font(.system(size: 9, weight: .bold))
                     .tracking(0.9)
                     .foregroundStyle(muted)
                 Spacer()
-                Text("Choose what to do")
+                Text("Copy a passage first")
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(muted.opacity(0.9))
             }
 
-            HStack(spacing: 8) {
-                Button(action: askAboutCopiedText) {
-                    Label("Ask Caelvyr", systemImage: "sparkles")
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(accent)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+            Button(action: askAboutCopiedText) {
+                HStack(spacing: 10) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 14, weight: .semibold))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ask Caelvyr")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text("Get a streaming answer in a small bubble")
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.84))
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 10, weight: .bold))
                 }
-                .buttonStyle(.plain)
-                .help("Show a streaming answer bubble for copied text")
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(accent, in: RoundedRectangle(cornerRadius: 9))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ask Caelvyr about copied text")
+            .help("Show a streaming answer bubble for copied text")
 
+            HStack(spacing: 8) {
                 ForEach([ClipboardQuickAction.summarize, .rewrite]) { action in
                     Button { runClipboardQuickAction(action) } label: {
                         Label(action.title, systemImage: action.icon)
@@ -1334,7 +1360,7 @@ struct AssistantView: View {
                             .foregroundStyle(accent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(accent.opacity(0.07), in: RoundedRectangle(cornerRadius: 9))
+                            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
                     }
                     .buttonStyle(.plain)
                 }
@@ -2112,6 +2138,11 @@ private struct AgentToolApprovalSheet: View {
 
             Text(request.summary)
                 .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("After an allowed call, Caelvyr marks the returned content as untrusted before sending it back to your provider. A temporary inspection log appears under the reply and is not saved with chat history.")
+                .font(.system(size: 10))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -3136,6 +3167,7 @@ private struct MessageBubble: View {
     let accent: Color
     let isStreaming: Bool
     let streamBuffer: NovaResponseStreamBuffer?
+    let toolActivities: [AgentToolActivity]
     let canRetry: Bool
     let onCopy: () -> Void
     let onCopyCode: (String) -> Void
@@ -3145,6 +3177,7 @@ private struct MessageBubble: View {
     let onStreamTextUpdate: () -> Void
     @State private var isHovered = false
     @State private var areSourceDetailsExpanded = false
+    @State private var areToolActivitiesExpanded = false
 
     private var isUser: Bool { message.role == .user }
 
@@ -3204,6 +3237,57 @@ private struct MessageBubble: View {
                             .foregroundStyle(Color.secondary)
                     }
                     .padding(.top, 4)
+                }
+                if !isUser, !toolActivities.isEmpty {
+                    DisclosureGroup(isExpanded: $areToolActivitiesExpanded) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Temporary session log · not saved with chat history")
+                                .font(.system(size: 9.5, weight: .medium))
+                                .foregroundStyle(Color.secondary)
+
+                            ForEach(toolActivities) { activity in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack(spacing: 6) {
+                                        Text(activity.title)
+                                            .font(.system(size: 10, weight: .semibold))
+                                        Spacer(minLength: 4)
+                                        Text(activity.decisionLabel)
+                                            .font(.system(size: 9, weight: .medium))
+                                            .foregroundStyle(activity.decision == .deny ? Color.orange : Color.secondary)
+                                    }
+
+                                    Text("TOOL REQUEST DETAILS")
+                                        .font(.system(size: 8, weight: .bold))
+                                        .tracking(0.6)
+                                        .foregroundStyle(Color.secondary)
+                                    toolActivityText(activity.requestDetails)
+
+                                    HStack(spacing: 5) {
+                                        Text(activity.wasSentToProvider ? "FOLLOW-UP CONTENT SENT" : "FOLLOW-UP CONTENT READY")
+                                            .font(.system(size: 8, weight: .bold))
+                                            .tracking(0.6)
+                                        Text("· \(activity.providerName)")
+                                            .font(.system(size: 8, weight: .medium))
+                                    }
+                                    .foregroundStyle(Color.secondary)
+                                    toolActivityText(activity.resultSentToProvider)
+                                    if activity.resultWasTruncated {
+                                        Text("The tool output was limited to 6,000 characters before being fenced as untrusted data.")
+                                            .font(.system(size: 9))
+                                            .foregroundStyle(Color.secondary)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                        .padding(.top, 7)
+                    } label: {
+                        Label("Tool activity · \(toolActivities.count)", systemImage: "checkmark.shield")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(Color.secondary)
+                    }
+                    .help("Inspect approved tool arguments and the exact content prepared for the provider")
+                    .padding(.top, 5)
                 }
                 if !isUser && isStreaming && !message.content.isEmpty {
                     HStack(spacing: 5) {
@@ -3267,6 +3351,19 @@ private struct MessageBubble: View {
         .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
         .onHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.12), value: isHovered)
+    }
+
+    private func toolActivityText(_ content: String) -> some View {
+        ScrollView {
+            Text(content)
+                .font(.system(size: 9, design: .monospaced))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(8)
+        }
+        .frame(maxHeight: 115)
+        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
     }
 }
 

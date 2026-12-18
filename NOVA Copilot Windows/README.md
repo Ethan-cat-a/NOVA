@@ -4,7 +4,7 @@
   <p><strong>Your AI copilot on Windows 10 and 11.</strong></p>
   <p><img alt="Windows source version" src="https://img.shields.io/badge/source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" /></p>
   <p>Standalone Windows edition · Python / Tkinter · Caelvyr AI service</p>
-  <p>Version 2.3.0 adds approval-gated Agent tools for direct providers.</p>
+  <p>The 2.3.0 source adds approval-gated Agent tools for direct providers.</p>
   <p><a href="RELEASE_NOTES_v2.3.0.md">Read the Caelvyr 2.3.0 release notes</a></p>
 </div>
 
@@ -12,7 +12,7 @@
 
 ## Download
 
-Download the [Caelvyr for Windows 2.3.0 executable](https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.3.0/Caelvyr-Windows-2.3.0.exe). It runs without Python or ZIP extraction.
+Download the [Caelvyr for Windows 2.2.0 executable](https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.2.0/Caelvyr-Windows-2.2.0.exe). It runs without Python or ZIP extraction.
 
 Windows SmartScreen may warn because this free build is unsigned. Choose **More info → Run anyway** only if you downloaded the EXE from the official Caelvyr repository release.
 
@@ -49,7 +49,7 @@ Windows supports `.docx` files and PDFs with selectable text. Scanned PDF OCR, i
 
 ## Build from source
 
-The 2.3.0 executable includes direct-provider settings, Ollama model discovery, separate model routing for each response mode, and approval-gated Agent tools. Hosted providers may bill you for API usage; Ollama runs on your PC. Direct-provider tool calls require model support for function calling.
+The published 2.2.0 executable includes direct-provider settings, Ollama model discovery, and separate model routing for each response mode. The 2.3.0 source adds Agent tool calls with user approval. Hosted providers may bill you for API usage; Ollama runs on your PC. Direct-provider tool calls require model support for function calling.
 
 Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/windows/) and enable **Add Python to PATH** and the Python Launcher. Then run `run.bat`.
 

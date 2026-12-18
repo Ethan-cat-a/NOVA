@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Current guide: Caelvyr 2.15.0 · macOS 13 or later**
+**Current guide: Caelvyr 2.16.0 · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -10,20 +10,19 @@ This guide is reviewed and updated with each Caelvyr release. Open it in the app
 - Press **⌘K** to find chats, modes, attachments, study notes, and other actions.
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
-## Ask about text in another app
+## Ask Caelvyr first
+
+1. Copy a passage or question in any app.
+2. Click the sparkle button in the Caelvyr header, or use the large **Ask Caelvyr** button on the welcome screen. You can also find the action with **⌘K**.
+3. A small Caelvyr speech bubble streams the answer without changing your current chat.
+
+## Ask about a live selection
 
 1. Select the text you want explained.
-2. Open that app’s menu bar menu and choose **Services → Ask Caelvyr About Selection**. Some apps also show this under the right-click **Services** menu.
-3. A small Caelvyr speech bubble appears near your pointer. The answer streams into the bubble; the main Caelvyr panel does not open.
-4. Use **Copy** to copy the answer, or close the bubble when you’re done.
+2. In the source app’s menu bar, choose **Services → Ask Caelvyr About Selection**. Some apps also show this under the right-click **Services** menu.
+3. A small Caelvyr speech bubble appears near your pointer and streams the answer.
 
-Choosing the Service sends the selected text to your active provider. Caelvyr does not monitor your screen or clipboard. Some apps do not expose their selected text to macOS Services; use the copied-text option below in those apps.
-
-## Ask from the main panel
-
-1. Copy the text you want help with.
-2. Choose **Ask Caelvyr About Copied Text** from the Caelvyr menu, or open **⌘K** and search for **Ask Caelvyr**. On the welcome screen, you can also use the **Copied Text** card.
-3. The same streaming answer bubble appears without changing your current chat.
+Choosing the Service sends the selected text to your active provider. Caelvyr does not monitor your screen or clipboard. If an app does not expose its selection to Services, copy the passage and use the sparkle button in Caelvyr.
 
 The **…** menu also has this action. **Summarize** and **Rewrite** remain available when you want to review a clipboard action before sending it.
 
@@ -44,6 +43,8 @@ Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. 
 With a direct provider selected, choose **Caelvyr Agent** and ask a question that needs a calculation, an attached-file search, public GitHub information, Google Search, or the current Chrome page. The selected model must support function/tool calls.
 
 Before a tool runs, Caelvyr shows its name and exact request details. Choose **Allow once**, **Allow in this chat**, or **Deny**. A chat approval only applies to that specific tool in that chat; it resets when you start another chat, clear the current chat, or quit Caelvyr. Chrome searches and page text are sent to your configured AI provider only after approval. macOS may ask you to allow Caelvyr to control Google Chrome. To let Caelvyr read Chrome page text, enable **View → Developer → Allow JavaScript from Apple Events** in Chrome.
+
+After a tool request, expand **Tool activity** under Caelvyr’s reply to inspect the approved arguments and the exact untrusted-data block prepared for your provider. The log also shows whether the provider returned a follow-up response. It stays in memory for the current session and is not saved with chat history.
 
 Agent tools do not run shell commands or edit files. GitHub access is read-only and limited to public data. Project changes still require a reviewed diff and per-file approval.
 

@@ -3,16 +3,16 @@
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 2.15.0 for Mac and 2.3.0 for Windows add approval-gated Agent tools for direct providers.</strong></p>
+  <p><strong>Caelvyr 2.16.0 for Mac makes Ask Caelvyr easier to find and adds safer, inspectable Agent tool results. Windows 2.3.0 adds approval-gated Agent tools.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.15.0/Caelvyr-2.15.0.dmg"><strong>Download Caelvyr for macOS · 2.15.0 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.16.0/Caelvyr-2.16.0.dmg"><strong>Download Caelvyr for macOS · 2.16.0 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.3.0/Caelvyr-Windows-2.3.0.exe"><strong>Download Caelvyr for Windows · 2.3.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-2.15.0-263C63?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-2.16.0-263C63?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -26,7 +26,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 2.15.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 2.16.0 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -43,7 +43,7 @@
         <li>Daily and manual update checks with version details and release notes before approval</li>
         <li>One-click summarize and rewrite actions for copied text</li>
         <li>Highlight text in compatible Mac apps and choose Services → Ask Caelvyr About Selection to get a streaming answer bubble without opening the main panel</li>
-        <li>Ask about copied text from the welcome card, app menu, overflow menu, or ⌘K; use the built-in Quick Start Guide to find the feature</li>
+        <li>Ask about copied text from a prominent header sparkle, the welcome card, app menu, overflow menu, or ⌘K</li>
         <li>Turn reviewed selections, PDFs, screenshots and documents into editable study guides; export them as DOCX or PDF</li>
         <li>Owner-generated one-use refill codes; friends can redeem them from guest or signed-in profiles</li>
         <li>Refill balances are applied automatically after a five-hour or weekly usage limit is reached</li>
@@ -53,6 +53,7 @@
         <li>Document search runs locally; at most four relevant excerpts are sent only when you enable it</li>
         <li>With a direct provider, Agent can request calculations, attached-document search, public GitHub reads, Google Search in Chrome and current Chrome page reading</li>
         <li>Review each Agent tool request and allow it once, for the current chat, or deny it; approvals reset when the chat is cleared or Caelvyr quits</li>
+        <li>Inspect the exact approved arguments and untrusted tool-result block in a temporary activity log under each Agent reply</li>
         <li>Reviewable project patches: select source files, inspect each unified diff, approve files individually and save backups before changes</li>
         <li>Read-only public GitHub repository, file, issue and pull request lookups; no private-repository or write access</li>
         <li>CS Agent replies stream as they arrive with batched rendering and periodic chat-history saves</li>
@@ -64,9 +65,9 @@
         <li>Answer actions appear on hover, with Copy, Try again and DOCX/PDF export for document drafts</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.15.0/Caelvyr-2.15.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.15.0 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.16.0/Caelvyr-2.16.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.16.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v2.15.0.md">Caelvyr 2.15.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v2.16.0.md">Caelvyr 2.16.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -99,13 +100,13 @@
   </tr>
 </table>
 
-> Current downloads: Caelvyr 2.15.0 for macOS and 2.3.0 for Windows.
+> Current downloads: Caelvyr 2.16.0 for macOS and 2.3.0 for Windows.
 
-> **Mac install:** The 2.15.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+> **Mac install:** The 2.16.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
 
-Mac 2.15.0 and Windows 2.3.0 add approval-gated Agent tools for direct providers. Both keep tool access bounded; Windows 2.3.0 passed its automated release workflow before the standalone EXE was published.
+Mac 2.16.0 adds explicit untrusted-data framing and a temporary Agent activity log. Windows 2.3.0 adds approval-gated Agent tools for direct providers.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 

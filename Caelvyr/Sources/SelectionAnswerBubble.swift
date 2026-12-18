@@ -329,20 +329,20 @@ struct QuickStartGuideView: View {
                     }
                 }
 
-                guideSection("Ask about text in another app", icon: "text.cursor") {
-                    guideStep("1", "Select the text you want help with.")
-                    guideStep("2", "In the app’s menu bar, choose Services → Ask Caelvyr About Selection.")
-                    guideStep("3", "A small Caelvyr bubble appears beside your cursor, shows the answer as it streams, and stays there until you close it.")
-                    Text("Some apps don’t expose selected text to macOS Services. In those apps, copy the text and use Ask Caelvyr in the main panel.")
+                guideSection("Ask Caelvyr first", icon: "sparkles") {
+                    guideStep("1", "Copy a passage or question in any app.")
+                    guideStep("2", "Click the sparkle button in Caelvyr’s header, or use the large Ask Caelvyr button on the welcome screen.")
+                    guideStep("3", "The answer streams in a small bubble without changing your current chat. You can also find this action with ⌘K.")
+                }
+
+                guideSection("Ask about a live selection", icon: "text.cursor") {
+                    guideStep("1", "Select the text you want explained.")
+                    guideStep("2", "Choose Services → Ask Caelvyr About Selection from the source app’s menu bar.")
+                    guideStep("3", "A small Caelvyr bubble appears near your pointer and streams the answer.")
+                    Text("If an app does not expose its selection to Services, copy the passage and use the sparkle button in Caelvyr instead.")
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-
-                guideSection("Ask from the main panel", icon: "sparkles") {
-                    guideStep("1", "Copy a passage or question in any app.")
-                    guideStep("2", "Choose Ask Caelvyr About Copied Text from the Caelvyr menu, or press ⌘K and search for Ask Caelvyr.")
-                    guideStep("3", "On the welcome screen, you can also choose Ask Caelvyr in the Copied Text card. The answer bubble appears without switching your chat view.")
                 }
 
                 guideSection("Open Caelvyr whenever you need it", icon: "command") {
@@ -367,7 +367,7 @@ struct QuickStartGuideView: View {
                 }
 
                 HStack {
-                    Text("Guide for Caelvyr 2.12.0")
+                    Text("Guide for Caelvyr 2.16.0")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(.tertiary)
                     Spacer()
