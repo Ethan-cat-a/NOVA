@@ -1,5 +1,12 @@
 # Windows Changelog
 
+## 2.3.0
+
+- Adds approval-gated direct-provider Agent tools for local calculations, attached-document search, and read-only public GitHub lookups.
+- Shows the tool name and exact arguments before running it; approval can be granted once or for that tool in the current chat.
+- Keeps tool access read-only and denies shell execution, file changes, private GitHub access, and GitHub writes.
+- Bumps the standalone Windows version to 2.3.0.
+
 ## 2.2.0
 
 - Adds separate model IDs for Rapid, Precision and Agent with OpenRouter, OpenAI-compatible providers, and Ollama.

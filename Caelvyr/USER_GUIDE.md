@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Current guide: Caelvyr 2.12.0 · macOS 13 or later**
+**Current guide: Caelvyr 2.15.0 · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -38,6 +38,14 @@ The selected mode also guides quick answers in the speech bubble. The bubble has
 ## Choose an AI provider
 
 Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. You can also set up OpenRouter, an OpenAI-compatible endpoint, or local Ollama. For a direct provider, choose separate model IDs for **Rapid**, **Precision**, and **Agent**; Word Doc requests use Agent. Leave Precision or Agent blank to reuse the Rapid model. Existing shared model settings are carried into all three fields. Hosted providers may bill you for their API usage. Provider keys are stored in macOS Keychain, and direct requests go to the provider you configured.
+
+## Let Agent use tools
+
+With a direct provider selected, choose **Caelvyr Agent** and ask a question that needs a calculation, an attached-file search, public GitHub information, Google Search, or the current Chrome page. The selected model must support function/tool calls.
+
+Before a tool runs, Caelvyr shows its name and exact request details. Choose **Allow once**, **Allow in this chat**, or **Deny**. A chat approval only applies to that specific tool in that chat; it resets when you start another chat, clear the current chat, or quit Caelvyr. Chrome searches and page text are sent to your configured AI provider only after approval. macOS may ask you to allow Caelvyr to control Google Chrome. To let Caelvyr read Chrome page text, enable **View → Developer → Allow JavaScript from Apple Events** in Chrome.
+
+Agent tools do not run shell commands or edit files. GitHub access is read-only and limited to public data. Project changes still require a reviewed diff and per-file approval.
 
 ## Documents and study notes
 

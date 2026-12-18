@@ -277,6 +277,18 @@ struct AssistantView: View {
         .sheet(isPresented: $showsDocumentLibrary) {
             DocumentLibraryManagerSheet(store: documentLibrary)
         }
+        .sheet(item: Binding(
+            get: { model.pendingAgentToolApproval },
+            set: { value in
+                if case nil = value, model.pendingAgentToolApproval != nil {
+                    model.resolveAgentToolApproval(.deny)
+                }
+            }
+        )) { request in
+            AgentToolApprovalSheet(request: request) { decision in
+                model.resolveAgentToolApproval(decision)
+            }
+        }
     }
 
     private func showNotice(_ title: String, message: String) {
@@ -2073,6 +2085,80 @@ struct AssistantView: View {
         .padding(.bottom, 11)
         .background(Color(nsColor: .textBackgroundColor))
         .overlay(alignment: .top) { Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1) }
+    }
+}
+
+private struct AgentToolApprovalSheet: View {
+    let request: AgentToolApprovalRequest
+    let onDecision: (AgentToolApprovalDecision) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Image(systemName: "hand.raised.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Caelvyr wants to use a tool")
+                        .font(.system(size: 17, weight: .semibold))
+                    Text(request.title)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+
+            Text(request.summary)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text("REQUEST DETAILS")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(1)
+                    .foregroundStyle(.secondary)
+                ScrollView {
+                    Text(request.argumentsPreview)
+                        .font(.system(size: 11, design: .monospaced))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                }
+                .frame(maxHeight: 150)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+            }
+
+            Text("Allowing this tool only applies to this tool in the current chat. Caelvyr still asks before using other tools.")
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 8) {
+                Button("Deny") {
+                    onDecision(.deny)
+                    dismiss()
+                }
+                .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button("Allow once") {
+                    onDecision(.allowOnce)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                Button("Allow in this chat") {
+                    onDecision(.allowForChat)
+                    dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 }
 

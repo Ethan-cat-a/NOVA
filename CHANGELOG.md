@@ -1,3 +1,10 @@
+# Caelvyr for macOS Version 2.15.0 (2026-12-18)
+
+- Adds approval-gated Agent tool calls for direct providers: local calculations, attached-document search, public GitHub reads, Google Search in Chrome, and current Chrome page reading.
+- Shows the requested tool and exact arguments before it runs; grants can last for one use or the current chat only.
+- Keeps tool access read-only and denies shell execution, file changes, private GitHub access, and GitHub writes.
+- Bumps the Mac marketing version to 2.15.0 and build number to 67.
+
 # Caelvyr for macOS Version 2.14.0 (2026-12-18)
 
 - Adds separate model IDs for Rapid, Precision and Agent with OpenRouter, OpenAI-compatible providers, and Ollama.

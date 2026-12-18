@@ -91,6 +91,8 @@ final class NovaAPIClient {
         accessToken: String?,
         configuration: AIProviderConfiguration,
         mode: NovaMode = .fast,
+        enableAgentTools: Bool = true,
+        onToolApproval: @escaping @MainActor (AgentToolApprovalRequest) async -> AgentToolApprovalDecision = { _ in .deny },
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
         guard configuration.provider != .caelvyrCloud else {
@@ -98,6 +100,15 @@ final class NovaAPIClient {
                 throw NovaAPIError.providerConfiguration("Sign in to use Caelvyr Cloud.")
             }
             try await streamV8(messages: messages, accessToken: accessToken, onText: onText)
+            return
+        }
+        if enableAgentTools && mode.providerModelKey == "agent" {
+            try await streamOpenAICompatibleAgent(
+                messages: messages,
+                configuration: configuration,
+                onToolApproval: onToolApproval,
+                onText: onText
+            )
             return
         }
         try await streamOpenAICompatible(messages: messages, configuration: configuration, mode: mode, onText: onText)
@@ -329,6 +340,264 @@ final class NovaAPIClient {
         if !buffer.isEmpty {
             onText(String(decoding: buffer, as: UTF8.self))
         }
+    }
+
+    private func streamOpenAICompatibleAgent(
+        messages: [NovaAPIMessage],
+        configuration: AIProviderConfiguration,
+        onToolApproval: @escaping @MainActor (AgentToolApprovalRequest) async -> AgentToolApprovalDecision,
+        onText: @escaping @MainActor (String) -> Void
+    ) async throws {
+        let model = configuration.modelOverride(for: .csAgent)
+        guard !model.isEmpty else {
+            throw NovaAPIError.providerConfiguration("Choose a model ID in Preferences before chatting with this provider.")
+        }
+        let key = try NovaAccountStore.shared.providerAPIKey(for: configuration.provider)
+        if configuration.provider.requiresAPIKey && (key?.isEmpty ?? true) {
+            throw NovaAPIError.providerConfiguration("Add an API key in Preferences before chatting with this provider.")
+        }
+        let url = try providerEndpoint(configuration, suffix: "chat/completions")
+        let tools = Self.agentToolDefinitions
+        var conversation: [[String: Any]] = messages.enumerated().map { index, message in
+            ["role": index == 0 && message.role == "assistant" ? "system" : message.role, "content": message.content]
+        }
+        var usedToolCount = 0
+        var deniedToolsForReply: Set<String> = []
+
+        for round in 0..<4 {
+            let completion = try await streamAgentCompletion(
+                url: url,
+                model: model,
+                apiKey: key,
+                messages: conversation,
+                tools: round < 3 ? tools : [],
+                onText: onText
+            )
+            guard !completion.toolCalls.isEmpty else { return }
+
+            let assistantCalls: [[String: Any]] = completion.toolCalls.map { call in
+                ["id": call.id, "type": "function", "function": ["name": call.name, "arguments": call.arguments]]
+            }
+            conversation.append([
+                "role": "assistant",
+                "content": completion.content.isEmpty ? NSNull() : completion.content as Any,
+                "tool_calls": assistantCalls
+            ])
+
+            for call in completion.toolCalls {
+                guard usedToolCount < 4 else {
+                    conversation.append(["role": "tool", "tool_call_id": call.id, "name": call.name, "content": "Caelvyr reached the four tool-call limit for this reply. Continue using the results already available."])
+                    continue
+                }
+                usedToolCount += 1
+                guard let argumentsData = call.arguments.data(using: .utf8),
+                      call.arguments.utf8.count <= 4_096,
+                      let arguments = try? JSONSerialization.jsonObject(with: argumentsData) as? [String: Any],
+                      let approval = Self.approvalRequest(for: call.name, arguments: arguments, providerName: configuration.provider.badgeTitle) else {
+                    conversation.append(["role": "tool", "tool_call_id": call.id, "name": call.name, "content": "This tool request was invalid or is not available in Caelvyr."])
+                    continue
+                }
+
+                let decision: AgentToolApprovalDecision
+                if deniedToolsForReply.contains(call.name) {
+                    decision = .deny
+                } else {
+                    decision = await onToolApproval(approval)
+                }
+                try Task.checkCancellation()
+                let result: String
+                switch decision {
+                case .deny:
+                    deniedToolsForReply.insert(call.name)
+                    result = "The user declined this tool request. Do not repeat it; continue without using the tool."
+                case .allowOnce, .allowForChat:
+                    do {
+                        result = try await Self.executeAgentTool(call.name, arguments: arguments, messages: messages)
+                    } catch {
+                        result = "Tool error: \(error.localizedDescription)"
+                    }
+                }
+                conversation.append([
+                    "role": "tool",
+                    "tool_call_id": call.id,
+                    "name": call.name,
+                    "content": String(result.prefix(6_000))
+                ])
+            }
+        }
+    }
+
+    private func streamAgentCompletion(
+        url: URL,
+        model: String,
+        apiKey: String?,
+        messages: [[String: Any]],
+        tools: [[String: Any]],
+        onText: @escaping @MainActor (String) -> Void
+    ) async throws -> AgentCompletion {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.setValue("Caelvyr/2", forHTTPHeaderField: "User-Agent")
+        if let apiKey, !apiKey.isEmpty { request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization") }
+        request.timeoutInterval = 180
+        var payload: [String: Any] = ["model": model, "messages": messages, "stream": true]
+        if !tools.isEmpty {
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
+        }
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+
+        let (bytes, response) = try await NovaNetworkSession.shared.bytes(for: request)
+        guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            var errorData = Data()
+            for try await byte in bytes {
+                errorData.append(byte)
+                if errorData.count >= 8_192 { break }
+            }
+            let object = (try? JSONSerialization.jsonObject(with: errorData)) as? [String: Any]
+            let nestedError = object?["error"] as? [String: Any]
+            let detail = nestedError?["message"] as? String
+                ?? object?["error"] as? String
+                ?? String(data: errorData, encoding: .utf8)
+                ?? "The provider returned an error."
+            throw NovaAPIError.httpStatus(http.statusCode, detail)
+        }
+
+        var pending = Data()
+        var content = ""
+        var toolCalls: [Int: AgentToolCallFragment] = [:]
+        func consumeLine(_ data: Data) {
+            guard let line = String(data: data, encoding: .utf8), line.hasPrefix("data:") else { return }
+            let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+            guard !payload.isEmpty, payload != "[DONE]",
+                  let eventData = payload.data(using: .utf8),
+                  let event = try? JSONSerialization.jsonObject(with: eventData) as? [String: Any],
+                  let choice = (event["choices"] as? [[String: Any]])?.first,
+                  let delta = choice["delta"] as? [String: Any] else { return }
+            if let text = delta["content"] as? String, !text.isEmpty {
+                content.append(text)
+                onText(text)
+            }
+            for item in delta["tool_calls"] as? [[String: Any]] ?? [] {
+                let index = item["index"] as? Int ?? toolCalls.count
+                var call = toolCalls[index] ?? AgentToolCallFragment()
+                call.id += (item["id"] as? String ?? "")
+                if let function = item["function"] as? [String: Any] {
+                    call.name += (function["name"] as? String ?? "")
+                    call.arguments += (function["arguments"] as? String ?? "")
+                }
+                toolCalls[index] = call
+            }
+        }
+
+        for try await byte in bytes {
+            try Task.checkCancellation()
+            pending.append(byte)
+            if byte == 10 {
+                consumeLine(pending)
+                pending.removeAll(keepingCapacity: true)
+            }
+        }
+        if !pending.isEmpty { consumeLine(pending) }
+        return AgentCompletion(
+            content: content,
+            toolCalls: toolCalls.keys.sorted().compactMap { index in
+                guard let call = toolCalls[index] else { return nil }
+                return AgentToolCall(id: call.id.isEmpty ? UUID().uuidString : call.id, name: call.name, arguments: call.arguments)
+            }
+        )
+    }
+
+    private static let agentToolDefinitions: [[String: Any]] = [
+        toolDefinition("calculate", description: "Evaluate a numeric arithmetic expression locally. Supports parentheses, +, -, *, /, %, and ^. No code execution.", properties: ["expression": ["type": "string", "description": "A numeric expression, such as (18 * 4) / 3."]], required: ["expression"]),
+        toolDefinition("search_selected_documents", description: "Search text from documents the user attached to this chat only. Cannot access any other file or folder.", properties: ["query": ["type": "string", "description": "A phrase to find in the attached text."]], required: ["query"]),
+        toolDefinition("google_browser_search", description: "Search Google in the user's Google Chrome browser and return readable result text. This opens a browser tab and sends page text to the selected AI provider.", properties: ["query": ["type": "string", "description": "The search query."]], required: ["query"]),
+        toolDefinition("read_current_chrome_page", description: "Read the active Google Chrome page and return its title, URL, and readable text to the selected AI provider.", properties: [:], required: []),
+        toolDefinition("github_public_read", description: "Read public GitHub data only: search repositories, inspect public repository metadata, read a public file, or search issues and pull requests. Cannot access private repositories or write to GitHub.", properties: [
+            "action": ["type": "string", "enum": ["search_repositories", "get_repository", "read_file", "search_issues", "list_pull_requests"]],
+            "query": ["type": "string", "description": "Public repository, issue, or pull request search text."],
+            "owner": ["type": "string", "description": "Public repository owner."],
+            "repo": ["type": "string", "description": "Public repository name."],
+            "path": ["type": "string", "description": "Repository-relative file path."],
+            "ref": ["type": "string", "description": "Optional branch, tag, or commit."],
+            "state": ["type": "string", "enum": ["open", "closed", "all"]]
+        ], required: ["action"])
+    ]
+
+    private static func toolDefinition(_ name: String, description: String, properties: [String: Any], required: [String]) -> [String: Any] {
+        ["type": "function", "function": [
+            "name": name,
+            "description": description,
+            "parameters": ["type": "object", "properties": properties, "required": required, "additionalProperties": false]
+        ]]
+    }
+
+    private static func approvalRequest(for name: String, arguments: [String: Any], providerName: String) -> AgentToolApprovalRequest? {
+        let title: String
+        let summary: String
+        switch name {
+        case "calculate":
+            title = "Run a calculation"
+            summary = "Evaluate this numeric expression on your Mac. No code is run."
+        case "search_selected_documents":
+            title = "Search attached documents"
+            summary = "Search only the text you attached to this chat. The matching excerpt is sent to \(providerName)."
+        case "google_browser_search":
+            title = "Search Google in Chrome"
+            summary = "Open Google in Chrome, read the results page, and send up to 5,000 characters to \(providerName)."
+        case "read_current_chrome_page":
+            title = "Read the current Chrome page"
+            summary = "Read the active page's title, URL, and text and send it to \(providerName)."
+        case "github_public_read":
+            title = "Read public GitHub data"
+            summary = "Make a read-only request to GitHub's public API. No sign-in or repository changes. The result is sent to \(providerName)."
+        default:
+            return nil
+        }
+        let preview = (try? JSONSerialization.data(withJSONObject: arguments, options: [.prettyPrinted, .sortedKeys]))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        return AgentToolApprovalRequest(toolName: name, title: title, summary: summary, argumentsPreview: String(preview.prefix(2_000)), providerName: providerName)
+    }
+
+    @MainActor
+    private static func executeAgentTool(_ name: String, arguments: [String: Any], messages: [NovaAPIMessage]) async throws -> String {
+        switch name {
+        case "calculate":
+            guard let expression = arguments["expression"] as? String else { throw CSAgentComputerToolError.invalidCalculation }
+            return try CSAgentComputerTools.calculate(expression)
+        case "search_selected_documents":
+            guard let query = arguments["query"] as? String else { throw CSAgentComputerToolError.emptyQuery }
+            return try CSAgentComputerTools.searchSuppliedDocuments(query, messages: messages)
+        case "google_browser_search":
+            guard let query = arguments["query"] as? String else { throw CSAgentComputerToolError.emptyQuery }
+            return try await CSAgentComputerTools.googleSearchAndReadChrome(query)
+        case "read_current_chrome_page":
+            return try await CSAgentComputerTools.readCurrentChromePageForAgent()
+        case "github_public_read":
+            return try await CSAgentComputerTools.readPublicGitHub(arguments)
+        default:
+            throw NovaAPIError.providerConfiguration("This tool is not available in Caelvyr Agent mode.")
+        }
+    }
+
+    private struct AgentToolCallFragment {
+        var id = ""
+        var name = ""
+        var arguments = ""
+    }
+
+    private struct AgentToolCall {
+        let id: String
+        let name: String
+        let arguments: String
+    }
+
+    private struct AgentCompletion {
+        let content: String
+        let toolCalls: [AgentToolCall]
     }
 
     private static func isConnectivityFailure(_ error: Error) -> Bool {

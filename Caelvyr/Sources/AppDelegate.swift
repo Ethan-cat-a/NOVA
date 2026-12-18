@@ -1373,7 +1373,7 @@ private struct UpdaterPreferencesView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    Text("Direct requests go to this endpoint using the selected mode’s model. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Cloud-only agent plugins are not available here.")
+                    Text("Direct requests go to this endpoint using the selected mode’s model. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Agent tool calls show an approval prompt before accessing attached text, public GitHub, or Chrome.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

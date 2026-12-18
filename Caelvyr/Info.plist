@@ -72,7 +72,7 @@
 		<true/>
 	</dict>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Caelvyr can read the visible text and address of the current Google Chrome tab only when you choose Share current Chrome page. Review the extracted text before sending it to Caelvyr.</string>
+	<string>Caelvyr can search in Google Chrome or read the visible text and address of the active Chrome tab only after you approve an Agent tool request. The returned text is sent to your selected AI provider.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>SUAutomaticallyUpdate</key>

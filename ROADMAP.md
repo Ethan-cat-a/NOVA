@@ -50,12 +50,12 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 
 ## Next update candidates from the latest brainstorm
 
-These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 2.10.0; Windows 2.0.0 brought direct providers and 2.1.0 adds model discovery. Per-mode model routing is implemented in the upcoming Mac 2.14.0 and Windows 2.2.0 source updates.
+These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 2.10.0; Windows 2.0.0 brought direct providers and 2.1.0 adds model discovery. Per-mode model routing shipped in Mac 2.14.0 and Windows 2.2.0.
 
 1. **Ollama model discovery:** shipped for macOS in 2.13.0 and Windows in 2.1.0; both clients query local `api/tags` and offer a refreshable model picker.
 2. **Per-mode direct-provider models:** implemented in Mac 2.14.0 and Windows 2.2.0 source; each response mode can route to a different model.
-3. **Local Agent tools for BYOK/Ollama:** move safe tools such as arithmetic and opted-in local document search into the clients so those providers retain useful Agent features offline. Keep permissions and file scope explicit.
-4. **README demo GIF:** add a short real workflow showing the menu-bar shortcut, Ollama and reviewed patch flow. Keep release/install instructions and Gatekeeper details accurate.
+3. **Local Agent tools for BYOK/Ollama:** implemented in the 2.15.0 Mac and 2.3.0 Windows source. Direct-provider Agent can request arithmetic, attached-document search and public GitHub reads. Mac also supports Google Search and reading the current Chrome page. The app shows the tool name and arguments for approval; tools cannot execute commands or write files/repositories.
+4. **README demo GIF:** add a short real workflow showing the menu-bar shortcut, Ollama, an approved Agent tool call, and reviewed patch flow. Keep release/install instructions and Gatekeeper details accurate.
 
 ### Selection-to-diff anywhere
 
@@ -78,5 +78,5 @@ These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 
 
 ## Suggested order
 
-1. Add safe client-side Agent tools for direct providers.
-2. Add the README demo GIF and continue with optional subject profiles, Socratic quizzes and usage-reset details.
+1. Add a README demo GIF for the approved Agent tool flow.
+2. Continue with optional subject profiles, Socratic quizzes and usage-reset details.

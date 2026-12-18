@@ -2,9 +2,9 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.14.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.14.0 lets you choose separate direct-provider models for Rapid, Precision and Agent.</p>
-  <p><a href="RELEASE_NOTES_v2.14.0.md">Read the Caelvyr 2.14.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.15.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>The 2.15.0 source adds approval-gated Agent tools for direct providers. The published DMG below is 2.14.0.</p>
+  <p><a href="RELEASE_NOTES_v2.15.0.md">Read the Caelvyr 2.15.0 source notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.14.0/Caelvyr-2.14.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.14.0 DMG</strong></a></p>
 </div>
 
