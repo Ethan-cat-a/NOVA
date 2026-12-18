@@ -39,7 +39,7 @@ except Exception:  # Tray support is optional when running directly from source.
     Image = ImageDraw = ImageFont = None
 
 APP_NAME = "Caelvyr"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 PROFILE_DIRECTORY = "NOVA Copilot"  # Keep existing local profile and account data in place.
 CHAT_URL = "https://nova-v8.vercel.app/api/chat"
 AI_PROVIDER_CLOUD = "caelvyr_cloud"

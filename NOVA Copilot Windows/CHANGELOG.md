@@ -1,9 +1,11 @@
 # Windows Changelog
 
-## Unreleased
+## 2.1.0
 
-- Adds a refreshable Ollama model picker that reads installed models from the local `/api/tags` endpoint and keeps manual model entry available.
+- Discovers installed Ollama models from the local `/api/tags` endpoint and offers a refreshable, editable model picker.
+- Keeps manual model entry available when discovery fails or an Ollama model is not listed.
 - Changes the Windows chat canvas and message input to pure white.
+- Bumps the standalone Windows version to 2.1.0.
 
 ## 2.0.0
 

@@ -3,17 +3,17 @@
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 2.13.0 discovers installed Ollama models and makes the Mac chat canvas pure white.</strong></p>
+  <p><strong>Caelvyr 2.13.0 for Mac and 2.1.0 for Windows bring local Ollama model discovery.</strong></p>
   <p>
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.13.0/Caelvyr-2.13.0.dmg"><strong>Download Caelvyr for macOS · 2.13.0 DMG</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.0.0/Caelvyr-Windows-2.0.0.exe"><strong>Download Caelvyr for Windows · 2.0.0 EXE</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.1.0/Caelvyr-Windows-2.1.0.exe"><strong>Download Caelvyr for Windows · 2.1.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
     <img alt="macOS source" src="https://img.shields.io/badge/source-2.13.0-263C63?style=flat-square&logo=apple&logoColor=white" />
-    <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.0.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
+    <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.1.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
 </div>
@@ -69,7 +69,7 @@
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
-      <p><strong>Version 2.0.0 · Python / Tkinter</strong></p>
+      <p><strong>Version 2.1.0 · Python / Tkinter</strong></p>
       <p>A standalone Windows edition for Windows 10 and 11 PCs.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -91,23 +91,23 @@
         <li>Session recovery that preserves profiles through temporary connection errors</li>
         <li>Copy, Try again and a manual update check</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.0.0/Caelvyr-Windows-2.0.0.exe"><strong>↓ Download Caelvyr for Windows · 2.0.0 EXE</strong></a></p>
-      <p><a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v2.0.0.md">Caelvyr 2.0.0 release notes</a> · <a href="NOVA%20Copilot%20Windows/README.md">Windows installation guide</a> · <a href="NOVA%20Copilot%20Windows/">Source</a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.1.0/Caelvyr-Windows-2.1.0.exe"><strong>↓ Download Caelvyr for Windows · 2.1.0 EXE</strong></a></p>
+      <p><a href="NOVA%20Copilot%20Windows/RELEASE_NOTES_v2.1.0.md">Caelvyr 2.1.0 release notes</a> · <a href="NOVA%20Copilot%20Windows/README.md">Windows installation guide</a> · <a href="NOVA%20Copilot%20Windows/">Source</a></p>
     </td>
   </tr>
 </table>
 
-> Current versions: Caelvyr 2.13.0 for macOS and Caelvyr 2.0.0 for Windows.
+> Current versions: Caelvyr 2.13.0 for macOS and Caelvyr 2.1.0 for Windows.
 
 > **Mac install:** The 2.13.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
 
-The Mac 2.13.0 release adds local Ollama model discovery and a pure-white light canvas. The Windows 2.0.0 executable adds direct-provider options with keys protected by Windows DPAPI; Ollama model discovery is in the Windows source and is pending a downloadable build.
+The Mac 2.13.0 and Windows 2.1.0 releases add local Ollama model discovery. The Mac also uses a pure-white light canvas; Windows provider keys remain protected by DPAPI.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 
-> **Windows install:** Download and open the Windows 2.0.0 EXE above; no ZIP extraction or Python install is needed. The app is unsigned, so Windows SmartScreen may show a warning. GitHub Actions builds it on a Windows runner.
+> **Windows install:** Download and open the Windows 2.1.0 EXE above; no ZIP extraction or Python install is needed. The app is unsigned, so Windows SmartScreen may show a warning. GitHub Actions builds it on a Windows runner.
 
 ## The essentials
 
@@ -180,6 +180,7 @@ NOVA/
 
 ## Releases
 
+- [Caelvyr for Windows — 2.1.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v2.1.0)
 - [Caelvyr for Windows — 2.0.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/windows-v2.0.0)
 - [Caelvyr for macOS — 2.13.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.13.0)
 - [Caelvyr for macOS — 2.12.0](https://github.com/Ethan-cat-a/NOVA/releases/tag/v2.12.0)
