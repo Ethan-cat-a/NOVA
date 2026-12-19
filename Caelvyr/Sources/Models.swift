@@ -1,5 +1,10 @@
 import Foundation
 
+enum CaelvyrBrand {
+    static let byline = "by Cometbound"
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+}
+
 enum AIProvider: String, Codable, CaseIterable, Identifiable {
     case caelvyrCloud
     case openRouter

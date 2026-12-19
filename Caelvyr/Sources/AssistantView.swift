@@ -480,8 +480,14 @@ struct AssistantView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 NovaAvatarView(size: 28, isActive: model.isSending)
-                Text("Caelvyr")
-                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Caelvyr")
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    Text(CaelvyrBrand.byline)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(muted)
+                }
+                .lineLimit(1)
                 Spacer(minLength: 4)
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) { isWorkspaceSidebarVisible = false }
@@ -2900,7 +2906,7 @@ final class UpdaterStatus: ObservableObject {
     @Published private(set) var availableVersion: String?
     @Published private(set) var releaseNotes: [String] = []
 
-    let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
+    let currentVersion = CaelvyrBrand.version
     private var clearWorkItem: DispatchWorkItem?
 
     var hasAvailableUpdate: Bool { availableVersion != nil }
@@ -2970,7 +2976,7 @@ private struct UpdateReleaseNotesPopover: View {
                 Text("What’s New")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.primary)
-                Text("Caelvyr \(version)")
+                Text("Caelvyr \(version) \(CaelvyrBrand.byline)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color.secondary)
             }

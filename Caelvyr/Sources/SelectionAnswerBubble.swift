@@ -500,7 +500,7 @@ struct QuickStartGuideView: View {
                 }
 
                 HStack {
-                    Text("Guide for Caelvyr 3.2.0")
+                    Text("Caelvyr \(CaelvyrBrand.version) \(CaelvyrBrand.byline)")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(.tertiary)
                     Spacer()

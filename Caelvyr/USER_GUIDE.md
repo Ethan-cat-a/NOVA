@@ -1,11 +1,11 @@
 # Caelvyr for macOS — User Guide
 
-**Current guide: Caelvyr 3.2.0 · macOS 13 or later**
+**Caelvyr 3.2.1 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
 
-- Click the Caelvyr menu bar icon to open the drawer. **⌘⇧Space** requests the current tab in Vaeltrio 2.0 and toggles the drawer in other apps.
+- Click the Caelvyr logo in the menu bar to open the drawer. Look for the crescent and two eyes. The separate “C” is gone. **⌘⇧Space** requests the current tab in Vaeltrio 2.0 and toggles the drawer in other apps.
 - Press **⌘K** in Vaeltrio and type **Caelvyr** to open the answer bubble, prepare a study guide or review a project patch. You can edit the excerpt before sharing it.
 - Press **⌘K** to find chats, modes, attachments, study notes, and other actions.
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.

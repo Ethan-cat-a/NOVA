@@ -64,57 +64,20 @@ struct NovaAvatarView: View {
     @State private var isBreathing = false
 
     var body: some View {
-        ZStack {
-            Circle().fill(CaelvyrTheme.ink)
-            Image("MenuBarIcon")
-                .resizable()
-                .interpolation(.high)
-                .scaledToFit()
-                .saturation(0)
-                .contrast(1.12)
-
-            HStack(spacing: size * 0.11) {
-                avatarEye
-                avatarEye
-            }
-            .offset(y: size * 0.16)
-
-            Circle()
-                .stroke(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.72), Color.white.opacity(0.24), Color.white.opacity(0.5)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: max(0.8, size * 0.035)
-                )
-
-            Circle()
-                .fill(Color.white.opacity(0.88))
-                .frame(width: size * 0.075, height: size * 0.075)
-                .shadow(color: Color.white.opacity(0.9), radius: size * 0.09)
-                .offset(x: size * 0.27, y: -size * 0.25)
-        }
-        .frame(width: size, height: size)
-        .clipShape(Circle())
-        .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: max(0.6, size * 0.025)))
-        .shadow(
-            color: CaelvyrTheme.ink.opacity(isActive && isBreathing ? 0.32 : 0.12),
-            radius: isActive && isBreathing ? size * 0.34 : size * 0.14
-        )
-        .scaleEffect(isActive && isBreathing ? 1.045 : 1)
-        .onAppear { updateBreathing(isActive) }
-        .onChange(of: isActive) { updateBreathing($0) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Caelvyr avatar")
-    }
-
-    private var avatarEye: some View {
-        Capsule()
-            .fill(Color.white)
-            .frame(width: max(2, size * 0.1), height: max(3.5, size * 0.18))
-            .overlay(Capsule().stroke(CaelvyrTheme.ink.opacity(0.65), lineWidth: max(0.45, size * 0.018)))
-            .shadow(color: Color.white.opacity(0.85), radius: max(0.8, size * 0.04))
+        Image(nsImage: NSImage(named: "CaelvyrIcon") ?? NSApp.applicationIconImage)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .scaleEffect(isActive && isBreathing ? 1.17 : 1.11)
+            .shadow(
+                color: CaelvyrTheme.ink.opacity(isActive && isBreathing ? 0.2 : 0.08),
+                radius: isActive && isBreathing ? size * 0.22 : size * 0.07
+            )
+            .onAppear { updateBreathing(isActive) }
+            .onChange(of: isActive) { updateBreathing($0) }
+            .onChange(of: reduceMotion) { _ in updateBreathing(isActive) }
+            .accessibilityLabel("Caelvyr")
     }
 
     private func updateBreathing(_ active: Bool) {
@@ -533,6 +496,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         setDrawerOpen(false, animated: true)
     }
 
+    @objc private func showAboutCaelvyr() {
+        let style = NSMutableParagraphStyle()
+        style.alignment = .center
+        let credit = NSAttributedString(string: CaelvyrBrand.byline, attributes: [
+            .font: NSFont.systemFont(ofSize: 12, weight: .medium),
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: style
+        ])
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credit])
+    }
+
     private func createApplicationMenu() {
         let mainMenu = NSMenu()
         let appMenuItem = NSMenuItem()
@@ -540,10 +514,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
         let aboutItem = NSMenuItem(
             title: "About Caelvyr",
-            action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+            action: #selector(showAboutCaelvyr),
             keyEquivalent: ""
         )
-        aboutItem.target = NSApp
+        aboutItem.target = self
         appMenu.addItem(aboutItem)
         appMenu.addItem(.separator())
 
@@ -781,22 +755,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.isVisible = true
         if let button = statusItem.button {
-            let menuBarImage = makeMenuBarAvatarImage()
-            button.image = menuBarImage
-            button.title = "C"
-            button.imagePosition = .imageLeading
-            button.toolTip = "Open Caelvyr · ⌘⇧Space"
+            button.image = makeMenuBarAvatarImage() ?? NSImage(systemSymbolName: "sparkles", accessibilityDescription: "Caelvyr")
+            button.title = ""
+            button.imagePosition = .imageOnly
+            button.setAccessibilityLabel("Open Caelvyr")
+            button.toolTip = "Open Caelvyr \(CaelvyrBrand.byline) · ⌘⇧Space"
             button.target = self
             button.action = #selector(menuBarButtonPressed)
         }
     }
 
     private func makeMenuBarAvatarImage() -> NSImage? {
-        let renderer = ImageRenderer(content: NovaAvatarView(size: 18))
+        // Let macOS tint the white mark for light, dark and highlighted menu bars.
+        guard let icon = NSImage(named: "MenuBarIcon") else { return nil }
+        let mark = Image(nsImage: icon)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: 22, height: 22)
+            .luminanceToAlpha()
+            .frame(width: 18, height: 18)
+            .clipped()
+        let renderer = ImageRenderer(content: mark)
         renderer.scale = 2
         guard let image = renderer.nsImage else { return nil }
         image.size = NSSize(width: 18, height: 18)
-        image.isTemplate = false
+        image.isTemplate = true
         return image
     }
 
