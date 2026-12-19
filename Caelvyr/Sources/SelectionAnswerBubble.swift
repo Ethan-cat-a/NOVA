@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 6292)
-Total output lines: 554
-
 import AppKit
 import SwiftUI
 
@@ -287,7 +284,32 @@ struct SelectionAnswerBubbleView: View {
         .onChange(of: dictation.recognizedText) { transcript in
             let prefix = dictation.initialDraft.trimmingCharacters(in: .whitespacesAndNewlines)
             followUpPrompt = [prefix, transcript]
-                .filter { !$0.isEmpty …292 tokens truncated…ystem(size: 12, weight: .semibold))
+                .filter { !$0.isEmpty }
+                .joined(separator: prefix.isEmpty ? "" : " ")
+        }
+        .onDisappear { dictation.cancel() }
+    }
+
+    private var followUpComposer: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 7) {
+                TextField("Ask a follow-up…", text: $followUpPrompt, axis: .vertical)
+                    .font(.system(size: 12))
+                    .lineLimit(1...2)
+                    .textFieldStyle(.plain)
+                    .focused($followUpFieldFocused)
+                    .disabled(model.isThinking || dictation.isStarting || dictation.isRecording || dictation.isFinishing)
+                    .onSubmit(submitFollowUp)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 11))
+
+                Button {
+                    dictation.toggle(initialText: followUpPrompt)
+                } label: {
+                    Image(systemName: dictation.isRecording ? "stop.fill" : "mic.fill")
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(dictation.isRecording ? Color.white : Color.accentColor)
                         .frame(width: 34, height: 34)
                         .background(dictation.isRecording ? Color.red : Color.accentColor.opacity(0.10), in: Circle())
