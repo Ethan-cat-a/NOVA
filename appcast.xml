@@ -7,24 +7,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 3.4.0</title>
-      <pubDate>Sat, 19 Dec 2026 13:27:12 GMT</pubDate>
-      <sparkle:version>78</sparkle:version>
-      <sparkle:shortVersionString>3.4.0</sparkle:shortVersionString>
+      <title>Version 3.4.1</title>
+      <pubDate>Sat, 19 Dec 2026 13:53:42 GMT</pubDate>
+      <sparkle:version>79</sparkle:version>
+      <sparkle:shortVersionString>3.4.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.4.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.4.1.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• The drawer handle now has a violet gradient. Pull the same handle to open the drawer or push it back to close.
-• The avatar’s eyes glow violet while Caelvyr replies. The Agent activity dot pulses while a reply is in progress. Reduce Motion keeps these highlights steady.
-• Look for lavender behind the current mode and selected chat. The command palette uses lavender to highlight the current choice.
-• Send, Ask and Steer turn violet when ready. Stop stays dark so you can tell it apart at a glance.
-
-The chat stays white with dark text. The menu bar icon and the owner’s purple lightning meter keep their existing appearance.
+• Look for the new comet with tilted eyes and a star in the Dock, menu bar and chat.
+• Copy a passage and click the purple lightning bolt in the header or Ask Caelvyr on the welcome screen. Hover over the button to light up the bolt. Reduce Motion keeps it still.
+• The answer bubble has a violet outline, a white reading area and a clearer focus ring for follow-up questions.
+• Fixed paragraph breaks disappearing in the answer bubble.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.0/Caelvyr-3.4.0.zip" length="6119480" type="application/octet-stream" sparkle:edSignature="5WqY7wwNf3fq6HyYmvJo6U2T4PDxzoLbn0EO/PfgztlMwhzGCxBFhGASlcIz/6F/cATUAg/VnA+BxF+A+TAYBw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.1/Caelvyr-3.4.1.zip" length="6562582" type="application/octet-stream" sparkle:edSignature="Ie+LC0SAJX2uMkR5CzFg4GGRXEn4Zyl8ku2AvC0GrxDcTprpXfYR8q1RGdfWOPuBK5wN4u1IjrxOgI9FCjmZBA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: XpKaAbzHYZGmj3ulTCl6nuicW5RjkDfFiVgOXoyyr9+ZCmJTo96ZeqHxGW7UE2WPwaT0HrS4+cznbS5fihneAA==
-length: 2026
+edSignature: IYFpG8Sob7b5fhft+3LFRG45iaMmGyJiGOxxxTVlm6BKyDwdI+pLavyIFX33fi9gB1m0Vj8jU24tyxuGncApAA==
+length: 1829
 -->
