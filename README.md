@@ -3,16 +3,16 @@
   <h1>CAELVYR</h1>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 3.1.0 for Mac adds an optional blue pointer and three levels of Agent access. Windows 2.3.0 adds approval-gated Agent tools.</strong></p>
+  <p><strong>Caelvyr 3.2.0 for Mac adds multi-app control, public web search and a black-and-white interface. Windows 2.3.0 adds approval-gated Agent tools.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.1.0/Caelvyr-3.1.0.dmg"><strong>Download Caelvyr for macOS · 3.1.0 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.2.0/Caelvyr-3.2.0.dmg"><strong>Download Caelvyr for macOS · 3.2.0 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.3.0/Caelvyr-Windows-2.3.0.exe"><strong>Download Caelvyr for Windows · 2.3.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-3.1.0-263C63?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-3.2.0-263C63?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -26,7 +26,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 3.1.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 3.2.0 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -53,7 +53,7 @@
         <li>Optionally search PDFs, Word, RTF, Markdown, text and source-code files in folders you choose, one message at a time</li>
         <li>Document search runs locally; at most four relevant excerpts are sent only when you enable it</li>
         <li>With a direct provider, Agent can request calculations, attached-document search, public GitHub reads, Google Search in Chrome and current Chrome page reading</li>
-        <li>Choose Safe, Medium or Unrestricted in <a href="Caelvyr/USER_GUIDE.md#use-the-computer-pointer">Computer access</a> to control one selected app with a visible pointer and Stop button.</li>
+        <li>Choose Safe, Medium or Unrestricted in <a href="Caelvyr/USER_GUIDE.md#use-the-computer-pointer">Computer access</a> to connect a visible pointer to one app. Unrestricted can switch between supported running apps and stays active across replies in the same chat. Use Stop or Reset to return to Safe.</li>
         <li>Inspect a folder, open an app or search in <a href="https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.2.1">Vaeltrio 2.2.1</a> with one-time approval in the chat</li>
         <li>Inspect the exact approved arguments and untrusted tool-result block in a temporary activity log under each Agent reply</li>
         <li>Reviewable project patches: select source files, inspect each unified diff, approve files individually and save backups before changes</li>
@@ -67,9 +67,9 @@
         <li>Answer actions appear on hover, with Copy, Try again and DOCX/PDF export for document drafts</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.1.0/Caelvyr-3.1.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.1.0 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.2.0/Caelvyr-3.2.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.2.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v3.1.0.md">Caelvyr 3.1.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v3.2.0.md">Caelvyr 3.2.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -102,13 +102,13 @@
   </tr>
 </table>
 
-> Current downloads: Caelvyr 3.1.0 for macOS and 2.3.0 for Windows.
+> Current downloads: Caelvyr 3.2.0 for macOS and 2.3.0 for Windows.
 
-> **Mac install:** The 3.1.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+> **Mac install:** The 3.2.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
 
-Mac 3.1.0 adds an optional blue pointer and three levels of Agent access. Windows 2.3.0 adds approval-gated Agent tools for direct providers.
+Mac 3.2.0 adds multi-app control, public web search and a black-and-white interface. Windows 2.3.0 adds approval-gated Agent tools for direct providers.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 

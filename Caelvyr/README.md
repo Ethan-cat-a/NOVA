@@ -3,9 +3,9 @@
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
   <p><img alt="macOS source" src="https://img.shields.io/badge/source-3.2.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 3.2.0 adds multi-app control and public web search. Unrestricted stays active across replies in the same chat.</p>
+  <p>Caelvyr 3.2.0 adds multi-app control, public web search and a black-and-white interface. Unrestricted stays active across replies in the same chat.</p>
   <p><a href="RELEASE_NOTES_v3.2.0.md">Read the Caelvyr 3.2.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.1.0/Caelvyr-3.1.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.1.0 DMG</strong></a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.2.0/Caelvyr-3.2.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.2.0 DMG</strong></a></p>
 </div>
 
 ---
@@ -56,7 +56,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 ## Install
 
-1. [Download Caelvyr for Mac 3.1.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v3.1.0/Caelvyr-3.1.0.dmg).
+1. [Download Caelvyr for Mac 3.2.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v3.2.0/Caelvyr-3.2.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 
