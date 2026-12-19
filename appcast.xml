@@ -7,25 +7,21 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 3.2.0</title>
-      <pubDate>Sat, 19 Dec 2026 10:44:13 GMT</pubDate>
-      <sparkle:version>72</sparkle:version>
-      <sparkle:shortVersionString>3.2.0</sparkle:shortVersionString>
+      <title>Version 3.2.1</title>
+      <pubDate>Sat, 19 Dec 2026 11:13:34 GMT</pubDate>
+      <sparkle:version>73</sparkle:version>
+      <sparkle:shortVersionString>3.2.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.2.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.2.1.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Chat, the drawer and Ask Caelvyr now use a white background with black accents. The Agent pointer has a contrasting white rim, and the animated owner meter stays purple.
-• Unrestricted stays on across replies in the current chat. Use Stop or Reset, switch chats or providers, leave Agent or quit to return to Safe.
-• Choose All supported running apps to switch by name without reopening the picker. You can still choose one app or leave the pointer off. Password managers, system security windows and terminals have restrictions.
-• Ask Agent to search the public web through Vaeltrio Search without opening a tab. Search works with the pointer off, including when using local AI. Queries go to the search service and results go to your provider.
-• Each reply starts with fresh control IDs. Switching apps invalidates old targets. Ordinary clicks outside the supported navigation and Calculator actions still require approval.
-
-The pointer remains experimental. Accessibility permission is required for pointer use. Live clicks and scrolling with Accessibility enabled still need testing.
+• Look for the new black-and-white Caelvyr icon with tilted eyes and a small star in the Dock, chat and Ask Caelvyr.
+• The menu bar now shows just the logo. It adjusts to light and dark backgrounds. Click it to open the drawer as before.
+• You’ll see “by Cometbound” in the sidebar, About Caelvyr and Quick Start. The app name, saved chats and update settings stay the same.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.2.0/Caelvyr-3.2.0.zip" length="7187459" type="application/octet-stream" sparkle:edSignature="oDGFww6UJgSqVev7UG3JghZ35E1P0dKYDDKbD53+GkPuk7bbdYKDEvMxfBCkVq3W87UCjvXNBCTIFwghjedHBQ=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.2.1/Caelvyr-3.2.1.zip" length="5831531" type="application/octet-stream" sparkle:edSignature="0GUuF7zdVduJZ4x6XvPadRx1Fe0G9kHQ8aR4tZjDIzLspv5g0JoAc7iFBtnKNQRda6OeCey97uGcsjEKhGmwAw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: MT/1+JbCpTfm4ihsAXoobibEWWPtpOKJm5XjeLLcFi+KAuyap55ldp7bQGnNwAMeVK2tNOWwDN7Wepw5Un9eDQ==
-length: 2484
+edSignature: YW/Fxa2SSpVvpNgBrm1MTz3YFE/yP3arDrRj0EP/sLhsX+UmJftvyYNn7o0pbKb0EMEKMbBGR2NUkhoHi/SADA==
+length: 1771
 -->
