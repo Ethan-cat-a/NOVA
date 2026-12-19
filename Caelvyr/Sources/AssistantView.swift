@@ -131,7 +131,15 @@ struct AssistantView: View {
                 modeBar
                 Divider()
                 conversation
-                composer
+                if let request = model.pendingAgentToolApproval {
+                    AgentApprovalCard(request: request, stop: model.stop) { decision in
+                        guard model.pendingAgentToolApproval?.id == request.id else { return }
+                        model.resolveAgentToolApproval(decision)
+                    }
+                    .id(request.id)
+                } else {
+                    composer
+                }
             }
             .frame(minWidth: 370, minHeight: 500)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -277,18 +285,7 @@ struct AssistantView: View {
         .sheet(isPresented: $showsDocumentLibrary) {
             DocumentLibraryManagerSheet(store: documentLibrary)
         }
-        .sheet(item: Binding(
-            get: { model.pendingAgentToolApproval },
-            set: { value in
-                if case nil = value, model.pendingAgentToolApproval != nil {
-                    model.resolveAgentToolApproval(.deny)
-                }
-            }
-        )) { request in
-            AgentToolApprovalSheet(request: request) { decision in
-                model.resolveAgentToolApproval(decision)
-            }
-        }
+
     }
 
     private func showNotice(_ title: String, message: String) {
@@ -1970,7 +1967,17 @@ struct AssistantView: View {
                                 systemImage: viewState.makeWordDocument ? "checkmark.circle.fill" : "doc.text"
                             )
                         }
-                        Menu("CS Agent apps and plugins") {
+                        Menu("Agent tools and permissions") {
+                            Button("Reset approvals in this chat") {
+                                model.resetAgentPermissions()
+                                showFeedback("Agent will ask again for each tool.")
+                            }
+                            Divider()
+                            Button("Inspect a folder in Terminal…") { model.input = "Use terminal_inspect to list the files in a folder I choose, then explain the project structure." }
+                            Button("Search Vaeltrio…") { model.input = "Search Vaeltrio for " + model.input }
+                            Button("Summarize Vaeltrio tab…") { model.input = "Use vaeltrio_page to summarize my active tab or selection." }
+                            Button("Work with another app…") { model.input = "Ask me to share text from " + model.input }
+                            Divider()
                             Button(action: shareCurrentChromePage) {
                                 Label("Share current Chrome page…", systemImage: "safari")
                             }
@@ -2114,82 +2121,58 @@ struct AssistantView: View {
     }
 }
 
-private struct AgentToolApprovalSheet: View {
+private struct AgentApprovalCard: View {
     let request: AgentToolApprovalRequest
-    let onDecision: (AgentToolApprovalDecision) -> Void
-
-    @Environment(\.dismiss) private var dismiss
+    let stop: () -> Void
+    let decide: (AgentToolApprovalDecision) -> Void
+    @State private var remember = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Label("Approval needed", systemImage: "hand.raised")
+                    .font(.system(size: 11, weight: .medium))
+                Spacer()
+                Button("Stop", action: stop).buttonStyle(.plain)
+                    .accessibilityLabel("Stop this response")
+            }
+            .foregroundStyle(.secondary)
+            Text(request.title).font(.system(size: 15, weight: .semibold))
+            Text(request.summary).font(.system(size: 12)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ScrollView {
+                Text(verbatim: request.argumentsPreview)
+                    .font(.system(size: 12, design: .monospaced))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(9)
+            }
+            .frame(minHeight: 40, idealHeight: 65, maxHeight: 100)
+            .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
+            if request.allowsChat {
+                Toggle("Allow this tool for this chat", isOn: $remember)
+                    .toggleStyle(.checkbox).font(.system(size: 12))
+            }
             HStack(spacing: 10) {
-                Image(systemName: "hand.raised.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Caelvyr wants to use a tool")
-                        .font(.system(size: 17, weight: .semibold))
-                    Text(request.title)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
+                Text(verbatim: request.providerName)
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer()
-            }
-
-            Text(request.summary)
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Text("After an allowed call, Caelvyr marks the returned content as untrusted before sending it back to your provider. A temporary inspection log appears under the reply and is not saved with chat history.")
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text("REQUEST DETAILS")
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(1)
-                    .foregroundStyle(.secondary)
-                ScrollView {
-                    Text(request.argumentsPreview)
-                        .font(.system(size: 11, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
-                }
-                .frame(maxHeight: 150)
-                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
-            }
-
-            Text("Allowing this tool only applies to this tool in the current chat. Caelvyr still asks before using other tools.")
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: 8) {
-                Button("Deny") {
-                    onDecision(.deny)
-                    dismiss()
-                }
-                .keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Allow once") {
-                    onDecision(.allowOnce)
-                    dismiss()
-                }
-                .keyboardShortcut(.defaultAction)
-                Button("Allow in this chat") {
-                    onDecision(.allowForChat)
-                    dismiss()
+                Button("Deny") { decide(.deny) }
+                    .keyboardShortcut(.cancelAction)
+                Button(remember ? "Allow for chat" : "Allow once") {
+                    decide(remember ? .allowForChat : .allowOnce)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(Color.primary)
+                .foregroundStyle(Color(nsColor: .textBackgroundColor))
             }
         }
-        .padding(20)
-        .frame(width: 440)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .padding(14)
+        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).stroke(Color.primary.opacity(0.14)))
+        .shadow(color: .black.opacity(0.06), radius: 8, y: 3)
+        .frame(maxWidth: 640)
+        .padding(12)
     }
 }
 

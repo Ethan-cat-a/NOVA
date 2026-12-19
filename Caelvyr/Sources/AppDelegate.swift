@@ -351,7 +351,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
-            if VaeltrioRequest.matches(url) {
+            if url.host == "agent-reply" {
+                DesktopAgent.receive(url)
+            } else if VaeltrioRequest.matches(url) {
                 if panel == nil { pendingBrowserURLs.append(url) }
                 else { receiveBrowserURL(url) }
             } else {
@@ -1380,7 +1382,7 @@ private struct UpdaterPreferencesView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    Text("Direct requests go to this endpoint using the selected mode’s model. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Agent tool calls show an approval prompt before accessing attached text, public GitHub, or Chrome.")
+                    Text("Direct requests go to this endpoint using the selected mode’s model. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Agent tool calls show an approval prompt before using desktop tools. Terminal and browser requests require approval every time.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -2,10 +2,10 @@
   <img src="https://raw.githubusercontent.com/Ethan-cat-a/NOVA/main/Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="88" height="88" alt="Caelvyr app icon" />
   <h1>Caelvyr for macOS</h1>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-2.16.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 2.16.0 makes Ask Caelvyr easier to find and adds clearer Agent tool safety and activity details.</p>
-  <p><a href="RELEASE_NOTES_v2.16.0.md">Read the Caelvyr 2.16.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.16.0/Caelvyr-2.16.0.dmg"><strong>↓ Download Caelvyr for Mac · 2.16.0 DMG</strong></a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-3.0.0-263C63?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 3.0.0 adds inline Agent approvals, reviewed Terminal output, app handoffs and Vaeltrio search.</p>
+  <p><a href="RELEASE_NOTES_v3.0.0.md">Read the Caelvyr 3.0.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.0.0/Caelvyr-3.0.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.0.0 DMG</strong></a></p>
 </div>
 
 ---
@@ -56,7 +56,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 ## Install
 
-1. [Download Caelvyr for Mac 2.16.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v2.16.0/Caelvyr-2.16.0.dmg).
+1. [Download Caelvyr for Mac 3.0.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v3.0.0/Caelvyr-3.0.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 

@@ -8,6 +8,8 @@ Make Caelvyr useful from the material a person is already reading: select text, 
 
 **Current status:** The selected-text Service shipped in 2.6.0, reviewed study-note preparation in 2.7.0, editable DOCX/PDF export in 2.8.0, and the command palette in 2.9.0. Version 2.11.0 added the streaming answer bubble and copied-text entry points; 2.16.0 brings Ask Caelvyr forward in the header and onboarding; 2.17.0 adds voice follow-ups with an editable transcript and explicit send step.
 
+Version 3.0.0 adds inline approvals, reviewed Terminal output, app handoffs and Vaeltrio 2.2.1 integration. See the [Agent guide](Caelvyr/USER_GUIDE.md#let-agent-use-tools).
+
 ### 1. Ask Caelvyr about selected text — shipped in 2.6.0
 
 - The **Ask Caelvyr** macOS Service sends selected text into a reviewed prompt composer.

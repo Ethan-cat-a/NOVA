@@ -23,6 +23,7 @@
  A10000000000000000000010 /* ProjectPatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000019 /* ProjectPatchViews.swift */; };
  A10000000000000000000011 /* SelectionAnswerBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000020 /* SelectionAnswerBubble.swift */; };
  A10000000000000000000012 /* SpeechDictationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000021 /* SpeechDictationController.swift */; };
+ A10000000000000000000013 /* DesktopAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000022 /* DesktopAgent.swift */; };
  A20000000000000000000001 /* Sparkle.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* Sparkle.xcframework */; };
  A20000000000000000000002 /* Sparkle.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* Sparkle.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* PBXFileReference section */
@@ -46,6 +47,7 @@
  B10000000000000000000019 /* ProjectPatchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/ProjectPatchViews.swift; sourceTree = "<group>"; };
  B10000000000000000000020 /* SelectionAnswerBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SelectionAnswerBubble.swift; sourceTree = "<group>"; };
  B10000000000000000000021 /* SpeechDictationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/SpeechDictationController.swift; sourceTree = "<group>"; };
+ B10000000000000000000022 /* DesktopAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/DesktopAgent.swift; sourceTree = "<group>"; };
  B10000000000000000000010 /* Caelvyr.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Caelvyr.app"; sourceTree = BUILT_PRODUCTS_DIR; };
  B20000000000000000000001 /* Sparkle.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = "Vendor/Sparkle/Sparkle.xcframework"; sourceTree = "<group>"; };
 /* PBXFrameworksBuildPhase section */
@@ -53,12 +55,12 @@
  C10000000000000000000004 /* Embed Frameworks */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 10; files = (A20000000000000000000002 /* Sparkle.framework in Embed Frameworks */,); name = "Embed Frameworks"; runOnlyForDeploymentPostprocessing = 0; };
 /* PBXGroup section */
  D10000000000000000000001 = {isa = PBXGroup; children = (D10000000000000000000002 /* Caelvyr */, D10000000000000000000003 /* Products */, B20000000000000000000001 /* Sparkle.xcframework */); sourceTree = "<group>"; };
- D10000000000000000000002 /* Caelvyr */ = {isa = PBXGroup; path = "Caelvyr"; sourceTree = "<group>"; children = (B10000000000000000000001 /* AppDelegate.swift */, B10000000000000000000002 /* AssistantView.swift */, B10000000000000000000003 /* Models.swift */, B10000000000000000000004 /* NovaAPIClient.swift */, B10000000000000000000005 /* NovaChatModel.swift */, B10000000000000000000006 /* PanelState.swift */, B10000000000000000000007 /* CaelvyrMain.swift */, B10000000000000000000012 /* ContextCapture.swift */, B10000000000000000000013 /* WordDocument.swift */, B10000000000000000000014 /* NovaAccountStore.swift */, B10000000000000000000015 /* NovaAccountView.swift */, B10000000000000000000016 /* DocumentLibrary.swift */, B10000000000000000000017 /* CSAgentComputerTools.swift */, B10000000000000000000018 /* ProjectPatch.swift */, B10000000000000000000019 /* ProjectPatchViews.swift */, B10000000000000000000020 /* SelectionAnswerBubble.swift */, B10000000000000000000021 /* SpeechDictationController.swift */, B10000000000000000000009 /* Caelvyr.entitlements */, B10000000000000000000008 /* Assets.xcassets */, B10000000000000000000011 /* Info.plist */); };
+ D10000000000000000000002 /* Caelvyr */ = {isa = PBXGroup; path = "Caelvyr"; sourceTree = "<group>"; children = (B10000000000000000000001 /* AppDelegate.swift */, B10000000000000000000002 /* AssistantView.swift */, B10000000000000000000003 /* Models.swift */, B10000000000000000000004 /* NovaAPIClient.swift */, B10000000000000000000005 /* NovaChatModel.swift */, B10000000000000000000006 /* PanelState.swift */, B10000000000000000000007 /* CaelvyrMain.swift */, B10000000000000000000012 /* ContextCapture.swift */, B10000000000000000000013 /* WordDocument.swift */, B10000000000000000000014 /* NovaAccountStore.swift */, B10000000000000000000015 /* NovaAccountView.swift */, B10000000000000000000016 /* DocumentLibrary.swift */, B10000000000000000000017 /* CSAgentComputerTools.swift */, B10000000000000000000018 /* ProjectPatch.swift */, B10000000000000000000019 /* ProjectPatchViews.swift */, B10000000000000000000020 /* SelectionAnswerBubble.swift */, B10000000000000000000021 /* SpeechDictationController.swift */, B10000000000000000000022 /* DesktopAgent.swift */, B10000000000000000000009 /* Caelvyr.entitlements */, B10000000000000000000008 /* Assets.xcassets */, B10000000000000000000011 /* Info.plist */); };
  D10000000000000000000003 /* Products */ = {isa = PBXGroup; name = Products; sourceTree = "<group>"; children = (B10000000000000000000010 /* Caelvyr.app */); };
 /* PBXNativeTarget section */
  E10000000000000000000001 /* Caelvyr */ = {isa = PBXNativeTarget; buildConfigurationList = F10000000000000000000002 /* Build configuration list for PBXNativeTarget "Caelvyr" */; buildPhases = (C10000000000000000000001 /* Frameworks */, C10000000000000000000002 /* Sources */, C10000000000000000000003 /* Resources */, C10000000000000000000004 /* Embed Frameworks */,); buildRules = (); dependencies = (); name = "Caelvyr"; productName = "Caelvyr"; productReference = B10000000000000000000010 /* Caelvyr.app */; productType = "com.apple.product-type.application"; };
 /* PBXSourcesBuildPhase section */
- C10000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* AppDelegate.swift in Sources */, A10000000000000000000002 /* AssistantView.swift in Sources */, A10000000000000000000003 /* Models.swift in Sources */, A10000000000000000000004 /* NovaAPIClient.swift in Sources */, A10000000000000000000005 /* NovaChatModel.swift in Sources */, A10000000000000000000006 /* PanelState.swift in Sources */, A10000000000000000000007 /* CaelvyrMain.swift in Sources */, A10000000000000000000009 /* ContextCapture.swift in Sources */, A1000000000000000000000A /* WordDocument.swift in Sources */, A1000000000000000000000B /* NovaAccountStore.swift in Sources */, A1000000000000000000000C /* NovaAccountView.swift in Sources */, A1000000000000000000000D /* DocumentLibrary.swift in Sources */, A1000000000000000000000E /* CSAgentComputerTools.swift in Sources */, A1000000000000000000000F /* ProjectPatch.swift in Sources */, A10000000000000000000010 /* ProjectPatchViews.swift in Sources */, A10000000000000000000011 /* SelectionAnswerBubble.swift in Sources */, A10000000000000000000012 /* SpeechDictationController.swift in Sources */); runOnlyForDeploymentPostprocessing = 0; };
+ C10000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* AppDelegate.swift in Sources */, A10000000000000000000002 /* AssistantView.swift in Sources */, A10000000000000000000003 /* Models.swift in Sources */, A10000000000000000000004 /* NovaAPIClient.swift in Sources */, A10000000000000000000005 /* NovaChatModel.swift in Sources */, A10000000000000000000006 /* PanelState.swift in Sources */, A10000000000000000000007 /* CaelvyrMain.swift in Sources */, A10000000000000000000009 /* ContextCapture.swift in Sources */, A1000000000000000000000A /* WordDocument.swift in Sources */, A1000000000000000000000B /* NovaAccountStore.swift in Sources */, A1000000000000000000000C /* NovaAccountView.swift in Sources */, A1000000000000000000000D /* DocumentLibrary.swift in Sources */, A1000000000000000000000E /* CSAgentComputerTools.swift in Sources */, A1000000000000000000000F /* ProjectPatch.swift in Sources */, A10000000000000000000010 /* ProjectPatchViews.swift in Sources */, A10000000000000000000011 /* SelectionAnswerBubble.swift in Sources */, A10000000000000000000012 /* SpeechDictationController.swift in Sources */, A10000000000000000000013 /* DesktopAgent.swift in Sources */); runOnlyForDeploymentPostprocessing = 0; };
  C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000008 /* Assets.xcassets in Resources */); runOnlyForDeploymentPostprocessing = 0; };
 /* XCConfigurationList section */
  F10000000000000000000001 /* Build configuration list for PBXProject "Caelvyr" */ = {isa = XCConfigurationList; buildConfigurations = (G10000000000000000000001 /* Debug */, G10000000000000000000002 /* Release */); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
@@ -69,13 +71,13 @@
  G10000000000000000000003 /* Debug target */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
  CODE_SIGN_ENTITLEMENTS = "Caelvyr/Caelvyr.entitlements";
  CODE_SIGN_STYLE = Automatic;
-		CURRENT_PROJECT_VERSION = 69;
+		CURRENT_PROJECT_VERSION = 70;
  ENABLE_HARDENED_RUNTIME = NO;
  ENABLE_APP_SANDBOX = YES;
  GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = "Caelvyr/Info.plist";
  LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
  MACOSX_DEPLOYMENT_TARGET = 13.0;
-		MARKETING_VERSION = 2.17.0;
+		MARKETING_VERSION = 3.0.0;
  PRODUCT_BUNDLE_IDENTIFIER = com.novatechnologies.novacopilot;
  PRODUCT_NAME = "Caelvyr";
  SDKROOT = macosx;
@@ -84,13 +86,13 @@
  G10000000000000000000004 /* Release target */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
  CODE_SIGN_ENTITLEMENTS = "Caelvyr/Caelvyr.entitlements";
  CODE_SIGN_STYLE = Automatic;
-		CURRENT_PROJECT_VERSION = 69;
+		CURRENT_PROJECT_VERSION = 70;
  ENABLE_APP_SANDBOX = YES;
  ENABLE_HARDENED_RUNTIME = NO;
  GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = "Caelvyr/Info.plist";
  LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
  MACOSX_DEPLOYMENT_TARGET = 13.0;
-		MARKETING_VERSION = 2.17.0;
+		MARKETING_VERSION = 3.0.0;
  PRODUCT_BUNDLE_IDENTIFIER = com.novatechnologies.novacopilot;
  PRODUCT_NAME = "Caelvyr";
  SDKROOT = macosx;

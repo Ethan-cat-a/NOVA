@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Current guide: Caelvyr 2.17.0 · macOS 13 or later**
+**Current guide: Caelvyr 3.0.0 · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -42,13 +42,18 @@ Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. 
 
 ## Let Agent use tools
 
-With a direct provider selected, choose **Caelvyr Agent** and ask a question that needs a calculation, an attached-file search, public GitHub information, Google Search, or the current Chrome page. The selected model must support function/tool calls.
+Choose **Caelvyr Agent** and open the paperclip → **Agent tools and permissions**. Pick a prompt starter, finish your request and send it. For example, try “Search Vaeltrio for the history of the printing press” or “Show the largest files in a folder I choose.”
 
-Before a tool runs, Caelvyr shows its name and exact request details. Choose **Allow once**, **Allow in this chat**, or **Deny**. A chat approval only applies to that specific tool in that chat; it resets when you start another chat, clear the current chat, or quit Caelvyr. Chrome searches and page text are sent to your configured AI provider only after approval. macOS may ask you to allow Caelvyr to control Google Chrome. To let Caelvyr read Chrome page text, enable **View → Developer → Allow JavaScript from Apple Events** in Chrome.
+Review the action, provider and exact request in the chat. Choose **Allow once** or **Deny**. Browser, Terminal and app actions always require fresh approval. For local calculations, attached-document search and public GitHub reads with direct providers, you can also allow that tool for the chat. To revoke these permissions, choose **Reset approvals in this chat** in the tools menu.
+
+- **Vaeltrio** — Install [Vaeltrio 2.2.1](https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.2.1) or later. Search in a new tab or ask about the active page or selection. Edit up to 6,000 characters in Vaeltrio before sharing. Private tabs and local pages are excluded. The two apps exchange text through temporary named macOS pasteboards. Use this on a trusted Mac.
+- **Terminal** — Choose a folder for a read-only listing (`ls -1p .` or `ls -lhp .`), location (`pwd`) or disk space check (`df -h .`). Edit the output before sharing. For other commands, paste the output yourself. Caelvyr has no arbitrary shell access.
+- **Other apps** — Choose an application to open, paste text for review or edit a draft before copying it. You paste and send the draft yourself. Remove passwords and personal information before sharing.
+- **Chrome** — A direct model with tool support can request the active page or a Google search. Search replaces the current tab. Approval lets Caelvyr send the extracted text to your provider. macOS may ask you to allow Chrome automation. Page reading requires **View → Developer → Allow JavaScript from Apple Events** in Chrome.
+
+Desktop actions work with Caelvyr Cloud and compatible direct models. Each follow-up can consume additional credits or tokens. Cloud plugins run separately on the server. Project changes require a reviewed diff and per-file approval.
 
 After a tool request, expand **Tool activity** under Caelvyr’s reply to inspect the approved arguments and the exact untrusted-data block prepared for your provider. The log also shows whether the provider returned a follow-up response. It stays in memory for the current session and is not saved with chat history.
-
-Agent tools do not run shell commands or edit files. GitHub access is read-only and limited to public data. Project changes still require a reviewed diff and per-file approval.
 
 ## Documents and study notes
 

@@ -53,6 +53,7 @@ if grep -Fq ']]>' "$release_notes_file"; then
   exit 65
 fi
 release_notes="$(sed -E \
+  -e '/<!-- sparkle-sign-warning:/,/-->/d' \
   -e '/^[[:space:]]*#{1,6}[[:space:]]/d' \
   -e 's/^[[:space:]]*[-*][[:space:]]+/• /' \
   -e 's/\*\*([^*]+)\*\*/\1/g' \
