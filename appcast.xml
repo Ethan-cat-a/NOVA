@@ -7,32 +7,29 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.16.0</title>
-      <pubDate>Fri, 18 Dec 2026 15:48:35 GMT</pubDate>
-      <sparkle:version>68</sparkle:version>
-      <sparkle:shortVersionString>2.16.0</sparkle:shortVersionString>
+      <title>Version 2.17.0</title>
+      <pubDate>Sat, 19 Dec 2026 07:40:31 GMT</pubDate>
+      <sparkle:version>69</sparkle:version>
+      <sparkle:shortVersionString>2.17.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.16.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.17.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Added a persistent sparkle button in the Caelvyr header for asking about copied text.
-• Made Ask Caelvyr the primary action on the welcome screen, above other examples.
-• Updated the in-app quick-start guide and user manual so the copied-text path is explained first. Direct live selections still work through macOS Services.
+• Added a compact follow-up field to the answer bubble with text input, one-tap dictation and an explicit Ask button.
+• Requests microphone and speech-recognition access only after you tap the microphone.
+• Prefers on-device speech recognition when macOS supports it for the current language. Otherwise, Apple may process audio online.
+• Keeps the transcript editable in the bubble. It is sent to your selected AI provider only after you review it and tap Ask.
+• Stops recording when you tap the microphone again or after 55 seconds.
 
-• Wrapped direct-provider Agent tool results in unique untrusted-data boundaries before sending them back to the model. The system prompt tells the model to use the enclosed text as source data and ignore instructions inside it.
-• Added a collapsed Tool activity log under Agent replies. Expand it to inspect the approved arguments, the exact framed result prepared for the provider, and whether the follow-up response completed.
-• Kept the activity log in memory for the current session; it is not saved with chat history.
-• Show complete tool arguments in the approval sheet so users can inspect the request before allowing it.
-
-• Marketing version: 2.16.0
-• Build number: 68
+• Marketing version: 2.17.0
+• Build number: 69
 • Minimum supported macOS: 13
 • Universal app for Apple silicon and Intel
 • The app is ad-hoc signed and not notarized; macOS may ask for approval on first launch.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.16.0/Caelvyr-2.16.0.zip" length="6659072" type="application/octet-stream" sparkle:edSignature="8I+MJJM9sFdB1HZdkijhe/weTQKg2HHu4JPY32k6c+KK+5lE3inpO164lC6pa9G5N/8mIH0qrHVxM1B2YDB5Aw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.17.0/Caelvyr-2.17.0.zip" length="6737405" type="application/octet-stream" sparkle:edSignature="QSYCM0oteVqApuwEwMYlvpjmQ1/KvQ7SG0MGY006uUL3M38CSuAaxn6+DPoxZTElGH5g7ITYKzek+1qNQ3S6Bw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: xSRp3NW7IwahN/WYtE+UtPkykQrKnXeMin3p4CQcaT40aHMaW7ScglGy1yztOM5sCVmsxaEh9Im+n1Qkjne1AA==
-length: 2584
+edSignature: gnkXXEcxhy0ndTmMUt4i3gbEo8ViSMgqq1DHYELdenJEltesg2Wr1n5k4GH0+HgdJZF09kFfJ43bLKrrbaVpDg==
+length: 2155
 -->
