@@ -182,7 +182,7 @@ struct AssistantView: View {
 
                     AssistantCommandPalette(
                         commands: commandPaletteCommands,
-                        accent: accent,
+                        accent: CaelvyrTheme.violet,
                         width: isWindowPresentation ? 460 : 340,
                         onDismiss: {
                             showsCommandPalette = false
@@ -670,7 +670,7 @@ struct AssistantView: View {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: thread.id == model.activeThreadID ? "checkmark.circle.fill" : "bubble.left")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(thread.id == model.activeThreadID ? accent : muted)
+                    .foregroundStyle(thread.id == model.activeThreadID ? CaelvyrTheme.violet : muted)
                     .frame(width: 15)
                     .padding(.top, 2)
 
@@ -690,7 +690,7 @@ struct AssistantView: View {
             .padding(.vertical, 7)
             .contentShape(RoundedRectangle(cornerRadius: 8))
             .background(
-                thread.id == model.activeThreadID ? accent.opacity(0.09) : Color.clear,
+                thread.id == model.activeThreadID ? CaelvyrTheme.lavender : Color.clear,
                 in: RoundedRectangle(cornerRadius: 8)
             )
         }
@@ -786,9 +786,9 @@ struct AssistantView: View {
             Button(action: askAboutCopiedText) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(CaelvyrTheme.deepViolet)
                     .frame(width: 29, height: 29)
-                    .background(accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
+                    .background(CaelvyrTheme.lavender, in: RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Ask Caelvyr about copied text")
@@ -968,29 +968,15 @@ struct AssistantView: View {
                     .help(mode.subtitle)
                 }
             } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: model.currentMode.symbol)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(accent)
-                        .frame(width: 23, height: 23)
-                        .background(accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
-                    Text(model.currentMode.title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(ink)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(muted)
-                }
-                .padding(.horizontal, 9)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: 35)
-                .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
+                ModeLabel(mode: model.currentMode)
             }
-            .menuStyle(.borderlessButton)
+            // The borderless macOS menu strips custom label backgrounds and colors.
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
             .disabled(model.isSending)
             .accessibilityLabel("Choose Caelvyr mode")
+            .accessibilityValue(model.currentMode.title)
             .help("Choose a response style")
 
             HStack(spacing: 8) {
@@ -1116,8 +1102,8 @@ struct AssistantView: View {
 
     private var connectionIndicatorColor: Color {
         if model.lastError != nil { return .red }
+        if model.isSending || model.isCheckingConnection { return CaelvyrTheme.violet }
         if model.isConnected { return Color(red: 0.13, green: 0.65, blue: 0.39) }
-        if model.isCheckingConnection { return accent }
         return .orange
     }
 
@@ -1946,13 +1932,13 @@ struct AssistantView: View {
                 } label: {
                     Image(systemName: "books.vertical")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle((viewState.useDocumentLibrary || viewState.useGitContext) ? accent : muted)
+                        .foregroundStyle((viewState.useDocumentLibrary || viewState.useGitContext) ? CaelvyrTheme.violet : muted)
                         .frame(width: 32, height: 38)
                         .background(
-                            (viewState.useDocumentLibrary || viewState.useGitContext) ? accent.opacity(0.10) : CaelvyrTheme.control,
+                            (viewState.useDocumentLibrary || viewState.useGitContext) ? CaelvyrTheme.violet.opacity(0.10) : CaelvyrTheme.control,
                             in: RoundedRectangle(cornerRadius: 10)
                         )
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke((viewState.useDocumentLibrary || viewState.useGitContext) ? accent.opacity(0.35) : Color(nsColor: .separatorColor), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke((viewState.useDocumentLibrary || viewState.useGitContext) ? CaelvyrTheme.violet.opacity(0.35) : Color(nsColor: .separatorColor), lineWidth: 1))
                 }
                 .menuStyle(.borderlessButton)
                 .frame(width: 32, height: 38)
@@ -2081,14 +2067,12 @@ struct AssistantView: View {
                     }
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, (viewState.makeWordDocument && !model.isSending) || model.isSending ? 10 : 0)
+                    .padding(.horizontal, viewState.makeWordDocument || model.isSending ? 10 : 0)
                     .frame(minWidth: 38, minHeight: 38)
-                    .background(accent, in: RoundedRectangle(cornerRadius: 11))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SendActionStyle(shape: RoundedRectangle(cornerRadius: 11), stopping: model.isSending))
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(viewState.isSearchingDocumentLibrary || (!model.isSending && model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && viewState.contextAttachments.isEmpty))
-                .opacity(!model.isSending && !viewState.isSearchingDocumentLibrary && model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && viewState.contextAttachments.isEmpty ? 0.55 : 1)
                 .accessibilityLabel(model.isSending ? "Stop response" : "Send message")
                 .help(model.isSending ? "Stop response" : (viewState.makeWordDocument ? "Create or fill a Word document (⌘Return)" : "Send message (⌘Return)"))
             }
@@ -2460,7 +2444,7 @@ private struct ChatHistoryPopover: View {
                 HStack(spacing: 8) {
                     Image(systemName: thread.id == model.activeThreadID ? "checkmark.circle.fill" : "bubble.left")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(thread.id == model.activeThreadID ? CaelvyrTheme.ink : Color.secondary)
+                        .foregroundStyle(thread.id == model.activeThreadID ? CaelvyrTheme.violet : Color.secondary)
                         .frame(width: 18)
 
                     VStack(alignment: .leading, spacing: 3) {
@@ -2510,7 +2494,7 @@ private struct ChatHistoryPopover: View {
         .padding(.trailing, 4)
         .padding(.vertical, 5)
         .background(
-            thread.id == model.activeThreadID ? CaelvyrTheme.ink.opacity(0.08) : Color.clear,
+            thread.id == model.activeThreadID ? CaelvyrTheme.lavender : Color.clear,
             in: RoundedRectangle(cornerRadius: 8)
         )
     }
@@ -2732,7 +2716,7 @@ private struct AssistantCommandPalette: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .contentShape(RoundedRectangle(cornerRadius: 8))
                                     .background(
-                                        index == selectedIndex ? accent.opacity(0.10) : Color.clear,
+                                        index == selectedIndex || command.isSelected ? CaelvyrTheme.lavender.opacity(index == selectedIndex ? 1 : 0.48) : Color.clear,
                                         in: RoundedRectangle(cornerRadius: 8)
                                     )
                                 }

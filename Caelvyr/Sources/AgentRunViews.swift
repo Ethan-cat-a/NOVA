@@ -35,12 +35,10 @@ struct AgentRunBar: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10).frame(height: 28)
-                        .background(.black, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SendActionStyle(shape: Capsule()))
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .opacity(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.4 : 1)
                 .help("Stop this reply and send a new message in Safe mode (⌘Return). Files won’t be reattached.")
             }
             .padding(.leading, 12).padding(.trailing, 5).padding(.vertical, 5)
@@ -60,13 +58,20 @@ struct AgentRunButton: View {
     var body: some View {
         Button { showDetails.toggle() } label: {
             HStack(spacing: 6) {
-                Image(systemName: "checklist")
+                if run.end == nil {
+                    AgentActivityMark()
+                } else {
+                    Image(systemName: "checklist")
+                }
                 Text(run.end == nil ? "Plan · " + run.title : "Plan & activity · " + run.title)
                     .lineLimit(1).truncationMode(.middle)
                 Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(run.end == nil ? CaelvyrTheme.violet : Color.secondary)
             }
             .font(.system(size: 11, weight: .medium))
-            .frame(minHeight: 22)
+            .padding(.horizontal, run.end == nil ? 8 : 0)
+            .frame(minHeight: 24)
+            .background(run.end == nil ? CaelvyrTheme.lavender.opacity(0.65) : Color.clear, in: Capsule())
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -97,6 +102,7 @@ struct AgentRunDetails: View {
                         Button { toggle(item.id) } label: {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Image(systemName: item.checked ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(item.checked ? CaelvyrTheme.violet : Color.secondary)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: item.title)
                                         .strikethrough(item.checked)
@@ -122,6 +128,7 @@ struct AgentRunDetails: View {
                     ForEach(run.events.reversed()) { event in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Image(systemName: event.symbol).frame(width: 14)
+                                .foregroundStyle(run.end == nil && event.id == run.events.last?.id ? CaelvyrTheme.violet : Color.secondary)
                             Text(verbatim: event.title)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 2)
@@ -136,7 +143,7 @@ struct AgentRunDetails: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         .font(.system(size: 12))
-        .padding(16).frame(width: 322, height: 318)
+        .padding(16).frame(width: 322, height: 336)
         .background(CaelvyrTheme.canvas)
         .environment(\.colorScheme, .light)
     }

@@ -279,6 +279,7 @@ struct SelectionAnswerBubbleView: View {
         .tint(CaelvyrTheme.ink)
         .onAppear { updatePulse(model.isThinking) }
         .onChange(of: model.isThinking) { updatePulse($0) }
+        .onChange(of: reduceMotion) { _ in updatePulse(model.isThinking) }
         .onChange(of: model.promptRevision) { _ in
             followUpPrompt = ""
             dictation.cancel()
@@ -326,11 +327,9 @@ struct SelectionAnswerBubbleView: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 34, height: 34)
-                        .background(CaelvyrTheme.ink, in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SendActionStyle(shape: Circle()))
                 .disabled(model.isThinking || dictation.isStarting || dictation.isRecording || dictation.isFinishing || followUpPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .opacity(followUpPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.48 : 1)
                 .accessibilityLabel("Ask Caelvyr")
                 .help("Send this follow-up using the selected text")
             }
@@ -375,7 +374,7 @@ struct SelectionAnswerBubbleView: View {
         HStack(spacing: 2.5) {
             ForEach(0..<3) { index in
                 Circle()
-                    .fill(CaelvyrTheme.ink.opacity(isPulsing ? 0.95 : 0.42))
+                    .fill(CaelvyrTheme.violet.opacity(isPulsing || reduceMotion ? 0.95 : 0.42))
                     .frame(width: 4, height: 4)
                     .offset(y: isPulsing && !reduceMotion ? CGFloat(index == 1 ? -2 : 1) : 0)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.42).repeatForever(autoreverses: true).delay(Double(index) * 0.12), value: isPulsing)
@@ -447,7 +446,7 @@ private struct SelectionSpeechBubbleShape: InsettableShape {
 }
 
 struct QuickStartGuideView: View {
-    private let accent = CaelvyrTheme.ink
+    private let accent = CaelvyrTheme.deepViolet
 
     var body: some View {
         ScrollView {

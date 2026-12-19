@@ -50,10 +50,29 @@ private final class SelectionBubblePanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-enum CaelvyrTheme {
-    static let canvas = Color.white
-    static let ink = Color.black
-    static let control = Color(white: 0.96)
+private struct ThinkingEyes: View {
+    let size: CGFloat
+    let blinking: Bool
+
+    var body: some View {
+        // Cover just the original white eyes, in the artwork's tilted coordinate space.
+        ZStack {
+            Rectangle().fill(.black).frame(width: size * 0.205, height: size * 0.15)
+            HStack(spacing: size * 0.038) {
+                ForEach(0..<2, id: \.self) { _ in
+                    Capsule()
+                        .fill(LinearGradient(colors: [CaelvyrTheme.lavender, CaelvyrTheme.glow],
+                                             startPoint: .top, endPoint: .bottom))
+                        .frame(width: size * 0.066, height: size * 0.126)
+                        .shadow(color: CaelvyrTheme.glow, radius: size * 0.041)
+                }
+            }
+            .scaleEffect(y: blinking ? 0.1 : 1)
+        }
+        .rotationEffect(.degrees(-15))
+        .offset(x: size * 0.066, y: -size * 0.054)
+        .accessibilityHidden(true)
+    }
 }
 
 struct NovaAvatarView: View {
@@ -71,18 +90,8 @@ struct NovaAvatarView: View {
             .scaledToFit()
             .frame(width: size, height: size)
             .overlay {
-                // Eyelids follow the tilt and position of the two eyes in the artwork.
-                if isActive && !reduceMotion {
-                    ZStack {
-                        ForEach([false, true], id: \.self) { lower in
-                            Rectangle().fill(.black)
-                                .frame(width: size * 0.215, height: size * 0.082)
-                                .scaleEffect(y: blinking ? 1 : 0, anchor: lower ? .bottom : .top)
-                                .offset(y: size * (lower ? 0.04 : -0.04))
-                        }
-                    }
-                    .rotationEffect(.degrees(-15))
-                    .offset(x: size * 0.065, y: -size * 0.05)
+                if isActive {
+                    ThinkingEyes(size: size, blinking: blinking && !reduceMotion)
                 }
             }
             .task(id: isActive && !reduceMotion) {
@@ -100,8 +109,8 @@ struct NovaAvatarView: View {
             }
             .scaleEffect(isActive && isBreathing && !reduceMotion ? 1.17 : 1.11)
             .shadow(
-                color: CaelvyrTheme.ink.opacity(isActive && isBreathing ? 0.2 : 0.08),
-                radius: isActive && isBreathing ? size * 0.22 : size * 0.07
+                color: isActive ? CaelvyrTheme.violet.opacity(isBreathing ? 0.28 : 0.17) : .black.opacity(0.08),
+                radius: isActive && isBreathing && !reduceMotion ? size * 0.19 : size * 0.07
             )
             .onAppear { updateBreathing(isActive) }
             .onChange(of: isActive) { updateBreathing($0) }
@@ -111,7 +120,7 @@ struct NovaAvatarView: View {
 
     private func updateBreathing(_ active: Bool) {
         guard active, !reduceMotion else {
-            withAnimation(.easeOut(duration: 0.18)) { isBreathing = false }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { isBreathing = false }
             return
         }
         withAnimation(.easeInOut(duration: 1.25).repeatForever(autoreverses: true)) {
@@ -131,17 +140,19 @@ private struct DrawerGripView: View {
     let onToggle: () -> Void
     let onDragChanged: (Bool) -> Void
     let onDragEnded: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         ZStack(alignment: .trailing) {
             Capsule()
                 .fill(LinearGradient(
-                    colors: [Color(white: 0.18), CaelvyrTheme.ink],
+                    colors: [CaelvyrTheme.glow, CaelvyrTheme.violet, CaelvyrTheme.deepViolet],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ))
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.68), lineWidth: 1))
-                .shadow(color: Color.black.opacity(0.14), radius: 5, x: -2, y: 0)
+                .shadow(color: CaelvyrTheme.violet.opacity(hovering || state.isDragging ? 0.45 : 0.22),
+                        radius: 5, x: -2, y: 0)
                 .frame(width: 20, height: 92)
 
             VStack(spacing: 10) {
@@ -169,6 +180,7 @@ private struct DrawerGripView: View {
         }
         .frame(width: 28, height: 108, alignment: .trailing)
         .contentShape(Rectangle())
+        .onHover { hovering = $0 }
         .onTapGesture(perform: onToggle)
         .simultaneousGesture(
             DragGesture(minimumDistance: 5)
