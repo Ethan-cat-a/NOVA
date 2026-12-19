@@ -7,22 +7,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 3.6.1</title>
-      <pubDate>Sat, 19 Dec 2026 16:20:44 GMT</pubDate>
-      <sparkle:version>83</sparkle:version>
-      <sparkle:shortVersionString>3.6.1</sparkle:shortVersionString>
+      <title>Version 3.7.0</title>
+      <pubDate>Sat, 19 Dec 2026 16:47:25 GMT</pubDate>
+      <sparkle:version>84</sparkle:version>
+      <sparkle:shortVersionString>3.7.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.6.1.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.7.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Chat, the side drawer and the welcome screen now share the violet buttons, lavender outlines and white reading area from Quick Actions.
-• The compact mode picker leaves more room for messages. The composer groups attachments, documents and Send in one rounded field.
-• The sidebar shows cleaner chat previews. Use Find an action or ⌘K to open the command palette.
-• Account, Preferences, Memory, document review, Agent controls and the Quick Start Guide use the same colors. Your permission choices and keyboard shortcuts stay the same.
+• Select a passage, press ⌃⇧Space, then choose … → Make flashcards. You can also copy the passage and use the lightning button. Check up to five suggested cards in the bubble and save the ones you want.
+• In Caelvyr, press ⌘K and choose Flashcards. Try to recall the answer before revealing it. Rate each card to schedule the next review. Missed cards return in 10 minutes.
+• Use All cards to edit or delete a card. Saved cards and review dates stay on this Mac. Generation uses your chosen AI provider, and review works offline.
+• The existing chat layout and three Quick Actions suggestions stay the same. There are no new notifications or permanent study controls.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.6.1/Caelvyr-3.6.1.zip" length="6952990" type="application/octet-stream" sparkle:edSignature="CYzZv3c2Sclpm6sYiSysmaZ15llGcs+NmvVYvjzdjace5ajLgEqVIzNzs94LJna1wNlpsSBIQlS9FYoAoomcBQ=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.7.0/Caelvyr-3.7.0.zip" length="7191907" type="application/octet-stream" sparkle:edSignature="etAoOOKNfP8S7MogKtha6/OPTzhTDhXSpWTVnNaARwlfoODAw6SkOba2im7tydqy65oqiF57d/vogeLYtJynCw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: ktalZyEtaMMLsgsSsntG1T/xFsDLkEswa8nX4nfaAnjyZpPkKVU7YYKaWec5FAh0OADiswVKZbDTaleNf/eTDA==
-length: 1933
+edSignature: ABU1Qq4REZWvW3QmA1WeKsA0ntpfsCUPo9H5hhi4LHTD0hAEkiPRLDaiOuv9OQH7HqsmS/VCvcHEMK8nut+qCg==
+length: 2070
 -->
