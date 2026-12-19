@@ -970,16 +970,22 @@ struct AssistantView: View {
                 .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
             }
             .menuStyle(.borderlessButton)
+            .disabled(model.isSending)
             .accessibilityLabel("Choose Caelvyr mode")
             .help("Choose a response style")
 
             HStack(spacing: 8) {
-                Text(model.currentMode.subtitle)
-                    .font(.system(size: 10, weight: .regular))
-                    .foregroundStyle(muted)
-                    .lineLimit(1)
-                    .padding(.leading, 2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if model.currentMode == .csAgent {
+                    AgentAccessPicker(model: model)
+                    Spacer(minLength: 0)
+                } else {
+                    Text(model.currentMode.subtitle)
+                        .font(.system(size: 10, weight: .regular))
+                        .foregroundStyle(muted)
+                        .lineLimit(1)
+                        .padding(.leading, 2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 creditMeter
             }
         }
@@ -1968,11 +1974,15 @@ struct AssistantView: View {
                             )
                         }
                         Menu("Agent tools and permissions") {
-                            Button("Reset approvals in this chat") {
+                            Button("Reset to Safe and disconnect") {
                                 model.resetAgentPermissions()
                                 showFeedback("Agent will ask again for each tool.")
                             }
                             Divider()
+                            Button("Show controls in the selected app…") {
+                                model.input = "Use computer_controls to show me the available controls in the selected app. Do not click anything."
+                            }
+                            .disabled(model.pointerTarget == nil || model.isSending)
                             Button("Inspect a folder in Terminal…") { model.input = "Use terminal_inspect to list the files in a folder I choose, then explain the project structure." }
                             Button("Search Vaeltrio…") { model.input = "Search Vaeltrio for " + model.input }
                             Button("Summarize Vaeltrio tab…") { model.input = "Use vaeltrio_page to summarize my active tab or selection." }

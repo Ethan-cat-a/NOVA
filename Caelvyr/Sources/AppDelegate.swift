@@ -312,6 +312,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             userDriverDelegate: nil
         )
         createPanel()
+        chatModel.revealAgentApproval = { [weak self] in
+            guard let self else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            if let window = self.standardWindow, window.isVisible || window.isMiniaturized {
+                window.deminiaturize(nil)
+                window.makeKeyAndOrderFront(nil)
+            } else {
+                self.setDrawerOpen(true, animated: true)
+            }
+        }
         createApplicationMenu()
         createMenuBarItem()
         registerGlobalHotKey()
@@ -1382,7 +1392,7 @@ private struct UpdaterPreferencesView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    Text("Direct requests go to this endpoint using the selected mode’s model. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Agent tool calls show an approval prompt before using desktop tools. Terminal and browser requests require approval every time.")
+                    Text("Direct requests go to this endpoint using the selected mode’s model. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Choose computer access under Caelvyr Agent. Terminal and dedicated browser tools require approval every time. Pointer access is opt-in for one selected app.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

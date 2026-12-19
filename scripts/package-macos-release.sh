@@ -45,6 +45,11 @@ if [[ ! -d "$app" ]]; then
   exit 66
 fi
 
+pointer="$app/Contents/XPCServices/com.novatechnologies.novacopilot.Pointer.xpc"
+codesign --verify --strict "$pointer"
+pointer_archs="$(lipo -archs "$pointer/Contents/MacOS/Pointer")"
+[[ " $pointer_archs " == *" arm64 "* && " $pointer_archs " == *" x86_64 "* ]] || exit 71
+
 # Keep the outer ad-hoc signature consistent with this non-notarized distribution.
 # Do not use --deep or --options runtime: Sparkle ships separately signed XPC helpers,
 # and library validation cannot validate third-party Team IDs when this app has none.

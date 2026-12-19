@@ -220,7 +220,7 @@ enum CSAgentComputerTools {
             request.timeoutInterval = 10
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
-            request.setValue("Caelvyr-Agent/3.0.0", forHTTPHeaderField: "User-Agent")
+            request.setValue("Caelvyr-Agent/3.1.0", forHTTPHeaderField: "User-Agent")
             let (data, response) = try await NovaNetworkSession.shared.data(for: request)
             guard data.count <= 1_000_000 else { throw CSAgentComputerToolError.gitHubResponseTooLarge }
             guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }

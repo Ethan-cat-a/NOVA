@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Current guide: Caelvyr 3.0.0 · macOS 13 or later**
+**Current guide: Caelvyr 3.1.0 · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -40,11 +40,28 @@ The selected mode also guides quick answers in the speech bubble. The bubble has
 
 Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. You can also set up OpenRouter, an OpenAI-compatible endpoint, or local Ollama. For a direct provider, choose separate model IDs for **Rapid**, **Precision**, and **Agent**; Word Doc requests use Agent. Leave Precision or Agent blank to reuse the Rapid model. Existing shared model settings are carried into all three fields. Hosted providers may bill you for their API usage. Provider keys are stored in macOS Keychain, and direct requests go to the provider you configured.
 
+## Use the computer pointer
+
+1. Open a regular window in the app you want to use. In **Caelvyr Agent**, click **Safe** below the mode picker.
+2. Pick an access level. Select the app under **Pointer**, then choose **Apply**. Only enable access for an app you trust. If macOS asks, you can grant Accessibility in **System Settings → Privacy & Security → Accessibility** and reconnect. Leave Pointer off to keep using other tools without Accessibility.
+3. Try “Show the controls in Calculator, then point to the 7 key without pressing it.” The blue pointer is separate from your mouse. A move highlights a target. A click presses an actual control through Accessibility. Scrolling works in areas with a vertical scrollbar.
+4. Use **Stop** in the floating bar or the chat to cancel pending steps. Completed clicks cannot be undone by Stop. **Reset** in the access picker clears remembered tool approvals and disconnects the app.
+
+| Level | What runs automatically |
+| --- | --- |
+| Safe | No automatic pointer steps. You can still remember a supported tool approval for the chat. |
+| Medium | Calculations, attached-document searches, pointer movement and scrolling. Sharing controls and clicking require approval. |
+| Unrestricted | Medium actions plus public GitHub reads, listing controls, selecting native tabs and pressing supported Calculator keys. Other clicks require approval. This level resets to Safe after one reply. |
+
+Access applies to the available tools only. A selected app is required for pointer actions. Changing chats or providers, leaving Agent, stopping, or restarting clears the connection. macOS stores the underlying Accessibility permission separately. You can revoke it in System Settings.
+
+The selected model can receive up to 44 control labels at a time. Labels may include sensitive information. The pointer does not capture screenshots, extract text field values, type passwords or accept arbitrary screen coordinates. Some apps, custom canvases, games and web content may expose few or no controls. Open a standard window, dismiss any dialog yourself, and retry if the window changes. Pointer sessions allow up to eight tool calls per reply.
+
 ## Let Agent use tools
 
 Choose **Caelvyr Agent** and open the paperclip → **Agent tools and permissions**. Pick a prompt starter, finish your request and send it. For example, try “Search Vaeltrio for the history of the printing press” or “Show the largest files in a folder I choose.”
 
-Review the action, provider and exact request in the chat. Choose **Allow once** or **Deny**. Browser, Terminal and app actions always require fresh approval. For local calculations, attached-document search and public GitHub reads with direct providers, you can also allow that tool for the chat. To revoke these permissions, choose **Reset approvals in this chat** in the tools menu.
+Review the action, provider and exact request in the chat. Choose **Allow once** or **Deny**. Dedicated browser, Terminal and app handoff tools require fresh approval. The pointer follows the access level above. For local calculations, attached-document search and public GitHub reads with direct providers, you can also allow that tool for the chat. To revoke these permissions, choose **Reset to Safe and disconnect** in the tools menu.
 
 - **Vaeltrio** — Install [Vaeltrio 2.2.1](https://github.com/Ethan-cat-a/Nova-OS/releases/tag/v2.2.1) or later. Search in a new tab or ask about the active page or selection. Edit up to 6,000 characters in Vaeltrio before sharing. Private tabs and local pages are excluded. The two apps exchange text through temporary named macOS pasteboards. Use this on a trusted Mac.
 - **Terminal** — Choose a folder for a read-only listing (`ls -1p .` or `ls -lhp .`), location (`pwd`) or disk space check (`df -h .`). Edit the output before sharing. For other commands, paste the output yourself. Caelvyr has no arbitrary shell access.
