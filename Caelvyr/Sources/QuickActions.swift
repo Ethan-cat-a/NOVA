@@ -6,6 +6,8 @@ enum QuickAction: String, CaseIterable {
     case grammar = "Grammar", shorten = "Shorten", professional = "Professional"
     case reply = "Reply", translate = "Translate", quiz = "Quiz me", debug = "Debug"
 
+    case flashcards = "Make flashcards"
+
     var icon: String {
         switch self {
         case .explain: return "sparkles"
@@ -18,6 +20,7 @@ enum QuickAction: String, CaseIterable {
         case .translate: return "globe"
         case .quiz: return "questionmark.circle"
         case .debug: return "ladybug"
+        case .flashcards: return "rectangle.stack.fill"
         }
     }
 
@@ -39,6 +42,13 @@ enum QuickAction: String, CaseIterable {
             let language = Locale.preferredLanguages.first ?? "en"
             let name = Locale(identifier: "en").localizedString(forIdentifier: language) ?? language
             return "Translate into " + name + "." + edit
+        case .flashcards:
+            return """
+            Make 1 to 5 distinct flashcards in the language of the passage, based only on its facts.
+            Each question must stand alone without the passage. Give the answer in one or two short sentences.
+            Output only a JSON array of objects with string fields "question" and "answer". No Markdown.
+            Limit questions to 300 characters and answers to 800. If the source has no facts, return [].
+            """
         case .quiz: return "Ask one short question about the selection. Wait for my attempt before explaining the answer."
         case .debug: return "Identify the likely cause of this code issue. Suggest a minimal fix and how to verify it. Do not execute anything."
         }

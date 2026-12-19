@@ -76,6 +76,7 @@ struct AssistantView: View {
     @State private var showsCommandPalette = false
     @State private var showsChatHistory = false
     @State private var showsMemory = false
+    @State private var showsFlashcards = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsDocumentLibrary = false
     @State private var historySearchText = ""
@@ -291,6 +292,7 @@ struct AssistantView: View {
                 }
             )
         }
+        .sheet(isPresented: $showsFlashcards) { FlashcardReview(store: .shared) }
         .sheet(isPresented: $showsMemory) { MemoryEditor(model: model) }
         .sheet(item: $viewState.wordDraftReview) { draft in
             WordDocumentEditor(draft: draft)
@@ -331,6 +333,14 @@ struct AssistantView: View {
                     model.newChat()
                     inputFocused = true
                 }
+            ),
+            AssistantPaletteCommand(
+                id: "flashcards",
+                title: "Flashcards",
+                subtitle: "Review due cards and manage your saved questions",
+                symbol: "rectangle.stack.fill",
+                searchTerms: "study review revise revision flash cards quiz spaced repetition",
+                action: { showsFlashcards = true }
             ),
             AssistantPaletteCommand(
                 id: "memory",
@@ -889,6 +899,7 @@ struct AssistantView: View {
             Menu {
                 Button { model.newChat() } label: { Label("New chat", systemImage: "plus.message") }
                 Button { showsMemory = true } label: { Label("Memory…", systemImage: "brain") }
+                Button { showsFlashcards = true } label: { Label("Flashcards…", systemImage: "rectangle.stack.fill") }
                 Button { showsCommandPalette = true } label: {
                     Label("Command palette…", systemImage: "command")
                 }

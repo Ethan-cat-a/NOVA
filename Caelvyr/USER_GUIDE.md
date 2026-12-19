@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.6.1 by Cometbound · macOS 13 or later**
+**Caelvyr 3.7.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -37,6 +37,16 @@ Hover over a reply for **Shorten** and **Continue**. Both send a follow-up witho
 1. Highlight a passage. Press **⌃⇧Space** (Control–Shift–Space) to show Quick Actions near the pointer. Press the same shortcut again to close it. The usual **⌘⇧Space** shortcut still opens the assistant.
 2. Live selection uses existing Accessibility permission. If the shortcut is unavailable, choose **Services → Ask Caelvyr About Selection** in the source app’s menu bar, or copy the passage and click the purple lightning button. These paths do not require Accessibility.
 3. Check the preview and provider. Caelvyr chooses three suggestions locally. Open **…** for more. Choosing an action sends the selection to the provider. Long passages are limited to the first 15,000 characters. For longer material use a document attachment.
+
+### Make and review flashcards
+
+1. In Quick Actions, choose **… → Make flashcards**. Caelvyr sends the selected text to the provider shown in the bubble. Generating cards uses the same provider limits as other Quick Actions.
+2. Check the questions and answers against your source. Uncheck any you want to skip, then click **Save**. You can save up to five cards at once. Duplicate questions are skipped. Closing the bubble without saving discards the drafts.
+3. In Caelvyr, press **⌘K** and choose **Flashcards**, or use **… → Flashcards** in the header. Try to recall each answer before choosing **Show answer**.
+4. Rate your recall. **Again** brings the card back in 10 minutes. **Hard** shortens the interval to at least one day. **Good** and **Easy** increase the interval. Each button shows the next delay. When you finish, Caelvyr shows the next review time.
+5. Choose **All cards** and open **…** beside a card to edit or delete it. Editing keeps the review date.
+
+Saved questions, answers and review dates live on this Mac. Reviewing uses no network or AI credits. Caelvyr shows due cards when you open Flashcards and sends no reminders.
 
 ### Replace selected text
 

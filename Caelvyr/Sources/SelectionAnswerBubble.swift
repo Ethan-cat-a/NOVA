@@ -13,6 +13,7 @@ final class SelectionAnswerModel: ObservableObject {
     private var activeRequestID = UUID()
     private var pendingText = ""
     private(set) var lastSelectedText = ""
+    private(set) var cardDrafts: [CardText] = []
     private(set) var quickAction: QuickAction = .explain
     var editingSelection: Bool { quickAction.isEdit && history.count == 1 }
     private var lastMode: NovaMode = .fast
@@ -40,7 +41,7 @@ final class SelectionAnswerModel: ObservableObject {
     }
 
     var canFollowUp: Bool {
-        !isThinking && errorMessage == nil && !response.isEmpty && !history.isEmpty
+        quickAction != .flashcards && !isThinking && errorMessage == nil && !response.isEmpty && !history.isEmpty
     }
 
     var copyText: String {
@@ -90,6 +91,7 @@ final class SelectionAnswerModel: ObservableObject {
         let requestID = UUID()
         activeRequestID = requestID
         pendingText = ""
+        cardDrafts = []
         response = ""
         errorMessage = nil
         isThinking = true
@@ -130,7 +132,12 @@ final class SelectionAnswerModel: ObservableObject {
                 }
                 guard self.activeRequestID == requestID else { return }
                 self.flush()
-                if self.response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if self.quickAction == .flashcards {
+                    self.cardDrafts = CardText.parse(self.response)
+                    if self.cardDrafts.isEmpty {
+                        self.errorMessage = "No usable cards came back. Try again or select a passage with more detail."
+                    }
+                } else if self.response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     self.errorMessage = "Caelvyr returned an empty reply. Try again."
                 }
                 self.isThinking = false
@@ -161,6 +168,7 @@ final class SelectionAnswerModel: ObservableObject {
         flushTask = nil
         pendingText = ""
         history = []
+        cardDrafts = []
         response = ""
         errorMessage = nil
         lastSelectedText = ""
@@ -254,10 +262,14 @@ struct SelectionAnswerBubbleView: View {
 
             Rectangle().fill(CaelvyrTheme.violet.opacity(0.16)).frame(height: 1)
 
-            transcript
-
-            followUpComposer
-            bubbleActions
+            if model.quickAction == .flashcards {
+                FlashcardDraftsView(model: model, store: .shared, onDismiss: onDismiss)
+                    .id(model.promptRevision)
+            } else {
+                transcript
+                followUpComposer
+                bubbleActions
+            }
         }
         .padding(.leading, tailOnLeft ? 26 : 18)
         .padding(.trailing, tailOnLeft ? 18 : 26)
@@ -481,6 +493,10 @@ struct SelectionAnswerBubbleView: View {
     }
 
     private var statusText: String {
+        if model.quickAction == .flashcards {
+            if model.isThinking { return "Reading your selection…" }
+            return model.errorMessage == nil ? "Keep only the cards you want" : "Try another passage"
+        }
         if savedInHistory { return "Saved to chat history" }
         if model.isThinking { return model.response.isEmpty ? "Thinking…" : "Writing your answer…" }
         if model.errorMessage != nil { return "Couldn’t finish the answer" }
@@ -575,6 +591,12 @@ struct QuickStartGuideView: View {
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+
+                guideSection("Flashcards", icon: "rectangle.stack.fill") {
+                    guideStep("Make", "Select text, open Quick Actions and choose … → Make flashcards. Check the answers before saving.")
+                    guideStep("Review", "Press ⌘K in Caelvyr and choose Flashcards. Show the answer, then rate how well you knew it. Review works offline.")
+                    guideStep("Edit", "Choose All cards and open … beside a question to change or delete it.")
                 }
 
                 guideSection("Open Caelvyr whenever you need it", icon: "command") {

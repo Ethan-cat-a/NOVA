@@ -223,6 +223,7 @@ enum AgentRunTests {
         precondition(results.last?.outcome == .declined && results.last?.wasSentToProvider == true)
         print("Cloud tool marker, denial and follow-up passed without external requests.")
         try await quickActions(client: client, reply: reply)
+        try await flashcards(client: client)
         try await memoryAndStudy(client: client, reply: reply)
     }
 
@@ -256,6 +257,77 @@ enum AgentRunTests {
         let warm = durations.dropFirst().sorted()
         print(String(format: "Offscreen Quick Actions (ms) first %.1f, 40 repeats median %.1f, p95 %.1f.",
                      durations[0], (warm[19] + warm[20]) / 2, warm[37]))
+    }
+
+    private static func flashcards(client: NovaAPIClient) async throws {
+        let source = #"Here are your cards: [{"question":"  What is 氷? ","answer":"Ice 🧊","intervalDays":999},{"question":"what   is 氷?","answer":"Duplicate"},{"question":"Missing","answer":" "},{"question":"How cold?","answer":"Below freezing."}]"#
+        let parsed = CardText.parse(source)
+        precondition(parsed.count == 2 && parsed[0].question == "What is 氷?" && parsed[0].answer == "Ice 🧊")
+        precondition(CardText.parse("[]").isEmpty && CardText.parse("oops").isEmpty)
+        precondition(CardText.parse(String(repeating: "a", count: 32769) + source).isEmpty)
+        let many = (0..<9).map { CardText(question: "Question \($0)", answer: "Answer") }
+        let data = try JSONEncoder().encode(many)
+        precondition(CardText.parse(String(decoding: data, as: UTF8.self)).count == 5)
+        let config = AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "study")
+        let bubble = SelectionAnswerModel(client: client) { config }
+        let chunk = try JSONSerialization.data(withJSONObject: ["choices":[["delta":["content":source]]]])
+        AgentFixture.set("data: {\"choices\":[{\"delta\":{\"content\":\"No cards\"}}]}\n",
+                         "data: " + String(decoding: chunk, as: UTF8.self) + "\ndata: [DONE]\n")
+        bubble.ask(about: "ice", mode: .csAgent, action: .flashcards)
+        try await wait { !bubble.isThinking }
+        precondition(bubble.cardDrafts.isEmpty && bubble.errorMessage != nil)
+        bubble.retry()
+        try await wait { !bubble.isThinking }
+        precondition(bubble.cardDrafts == parsed && bubble.errorMessage == nil && bubble.chatSnapshot() == nil)
+        precondition(!bubble.canFollowUp && !bubble.editingSelection)
+        precondition(AgentFixture.requests.count == 2 && AgentFixture.requests.allSatisfy {
+            $0.contains("flashcards") && $0.contains("BEGIN SELECTION_") && !$0.contains("\"tools\"")
+        })
+        bubble.cancel()
+        precondition(bubble.cardDrafts.isEmpty)
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("cards.json")
+        let store = FlashcardStore(file: file)
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        precondition(!store.loadFailed && !FileManager.default.fileExists(atPath: file.path))
+        let count = try store.add(parsed, at: now)
+        let duplicates = try store.add(parsed, at: now)
+        precondition(count == 2 && duplicates == 0 && store.dueCount(at: now) == 2)
+        let card = store.cards[0]
+        precondition(card.intervalDays == 0 && card.days(after: .easy) == 4)
+        try store.rate(card, .again, at: now)
+        precondition(store.dueCount(at: now.addingTimeInterval(599)) == 1)
+        precondition(store.dueCount(at: now.addingTimeInterval(600)) == 2)
+        do {
+            try store.rate(card, .good, at: now)
+            preconditionFailure("Duplicate rating accepted")
+        } catch FlashcardStore.Failure.missing {}
+        try store.rate(store.cards[0], .good, at: now)
+        let reloaded = FlashcardStore(file: file)
+        precondition(reloaded.cards == store.cards && reloaded.dueCount(at: now) == 0)
+        let known = reloaded.cards[1]
+        precondition(known.days(after: .good) == 4 && known.days(after: .easy) == 6 && known.days(after: .hard) == 1)
+        do {
+            try reloaded.edit(known, text: parsed[0])
+            preconditionFailure("Duplicate edit accepted")
+        } catch FlashcardStore.Failure.duplicate {}
+        try reloaded.edit(known, text: CardText(question: "New question", answer: "New answer"))
+        precondition(reloaded.cards[1].due == known.due && reloaded.cards[1].text.answer == "New answer")
+        try reloaded.remove(reloaded.cards[0])
+        precondition(FlashcardStore(file: file).cards.count == 1)
+        let invalid = Data("bad data".utf8)
+        try invalid.write(to: file)
+        let broken = FlashcardStore(file: file)
+        precondition(broken.loadFailed)
+        do {
+            try broken.add(parsed)
+            preconditionFailure("Overwrote damaged study library")
+        } catch FlashcardStore.Failure.unavailable {}
+        let untouched = try Data(contentsOf: file)
+        precondition(untouched == invalid && AgentFixture.requests.count == 2)
+        print("Flashcard generation, retry, local review scheduling, edits, deletion and safe storage passed.")
     }
 
     private static func quickActions(client: NovaAPIClient, reply: String) async throws {
