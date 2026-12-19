@@ -6,7 +6,7 @@
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
   <p><strong>Caelvyr 3.5.0 for Mac adds opt-in memory and quick quizzes in Ask Caelvyr. Windows 2.3.0 adds approval-gated Agent tools.</strong></p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.2/Caelvyr-3.4.2.dmg"><strong>Download Caelvyr for macOS · 3.4.2 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.5.0/Caelvyr-3.5.0.dmg"><strong>Download Caelvyr for macOS · 3.5.0 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.3.0/Caelvyr-Windows-2.3.0.exe"><strong>Download Caelvyr for Windows · 2.3.0 EXE</strong></a>
     &nbsp; · &nbsp;
@@ -68,7 +68,7 @@
         <li>Answer actions appear on hover, with Copy, Try again and DOCX/PDF export for document drafts</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.2/Caelvyr-3.4.2.dmg"><strong>↓ Download Caelvyr for Mac · 3.4.2 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.5.0/Caelvyr-3.5.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.5.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
       <p><a href="Caelvyr/RELEASE_NOTES_v3.5.0.md">Caelvyr 3.5.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
@@ -103,9 +103,9 @@
   </tr>
 </table>
 
-> Current downloads: Caelvyr 3.4.2 for macOS and 2.3.0 for Windows.
+> Current downloads: Caelvyr 3.5.0 for macOS and 2.3.0 for Windows.
 
-> **Mac install:** The 3.4.2 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
+> **Mac install:** The 3.5.0 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
 

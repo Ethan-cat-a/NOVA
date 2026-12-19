@@ -7,19 +7,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 3.4.2</title>
-      <pubDate>Sat, 19 Dec 2026 14:15:02 GMT</pubDate>
-      <sparkle:version>80</sparkle:version>
-      <sparkle:shortVersionString>3.4.2</sparkle:shortVersionString>
+      <title>Version 3.5.0</title>
+      <pubDate>Sat, 19 Dec 2026 14:37:53 GMT</pubDate>
+      <sparkle:version>81</sparkle:version>
+      <sparkle:shortVersionString>3.5.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.4.2.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.5.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• The New chat button in the sidebar now stays violet when you switch apps. Its white pencil icon and label match the other violet controls.
+• Press ⌘K and choose Memory to add personal notes. Memory starts off. Enable it to send checked notes to your chat provider. The violet count shows how many are active. Use pause to skip one message.
+• Try Explain simpler or Quiz me in Ask Caelvyr. Save to chat keeps the selection and follow-ups on this Mac. Bubbles use no memory or computer tools and use Rapid when Agent is selected.
+• Hover over a reply to Shorten it or Continue without losing your draft.
+• New messages fade in and violet dots show when Caelvyr is thinking. Reduce Motion keeps these effects still.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.2/Caelvyr-3.4.2.zip" length="6561187" type="application/octet-stream" sparkle:edSignature="dh+hlFGb59sRsCODCn5O2RRL2Tldef5G71MTyYj/4KXUaWtaJzsTn79pBT0HBYmmtVT+uuSu7EI7LAcMsdIiCw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.5.0/Caelvyr-3.5.0.zip" length="6766092" type="application/octet-stream" sparkle:edSignature="Y6a7vmSNkBzB7q6CFW6A6ZbP/01FtFBefJ/Ig7GK3bqGw/Qp40q86S8le6aLddPF99qpG1ux9+ME9tpqI82zDg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: KxkAgCFTG2n6Saay3BzCBJU4D654WtO2TOgSj461h9lWWav2OYyt8kOYHzQhvxEqXOgXpGS4S1wLGXUbH/P7Dw==
-length: 1527
+edSignature: 6wlrc7Him0h5AKw/i3/r4wPiCUnhiGMu8kgEHSQgaNIqveaBGrbCjnSyQOdHa3qLjAlHv2LNifbZvi6RXa2pCw==
+length: 1968
 -->
