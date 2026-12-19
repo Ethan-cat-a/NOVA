@@ -19,6 +19,15 @@
   </p>
 </div>
 
+<div align="center">
+  <h2>Quick Actions on Mac</h2>
+  <p>Highlight text and press <kbd>⌃</kbd> + <kbd>⇧</kbd> + <kbd>Space</kbd>. Caelvyr suggests actions for the text you selected.</p>
+  <a href="docs/images/caelvyr-quick-actions.png">
+    <img src="docs/images/caelvyr-quick-actions.png" width="412" alt="Caelvyr suggests Reply for an email, Debug for an error and Explain for a passage. A sample rewrite shows Replace, Save to chat and Copy." />
+  </a>
+  <p><sub>Three examples of the same toolbar and a draft you can review before replacing the original.</sub></p>
+</div>
+
 ---
 
 ## Choose your platform
