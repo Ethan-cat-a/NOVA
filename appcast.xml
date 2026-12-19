@@ -7,29 +7,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 2.17.0</title>
-      <pubDate>Sat, 19 Dec 2026 07:40:31 GMT</pubDate>
-      <sparkle:version>69</sparkle:version>
-      <sparkle:shortVersionString>2.17.0</sparkle:shortVersionString>
+      <title>Version 3.0.0</title>
+      <pubDate>Sat, 19 Dec 2026 09:38:41 GMT</pubDate>
+      <sparkle:version>70</sparkle:version>
+      <sparkle:shortVersionString>3.0.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v2.17.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.0.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Added a compact follow-up field to the answer bubble with text input, one-tap dictation and an explicit Ask button.
-• Requests microphone and speech-recognition access only after you tap the microphone.
-• Prefers on-device speech recognition when macOS supports it for the current language. Otherwise, Apple may process audio online.
-• Keeps the transcript editable in the bubble. It is sent to your selected AI provider only after you review it and tap Ask.
-• Stops recording when you tap the microphone again or after 55 seconds.
+• Review each desktop request in the chat. See the action, details and provider before choosing Allow once or Deny.
+• Search in a new Vaeltrio tab or summarize the current page with Vaeltrio 2.2.1. Edit the excerpt before sharing it.
+• Inspect a folder you choose with four fixed read-only commands. Review the output before sending it to your AI provider.
+• Open an app you choose, paste text from another app or copy an editable draft. You control the final paste and send.
+• Find prompt starters and reset chat permissions under the paperclip → Agent tools and permissions. Only calculations, attachment searches and public GitHub reads can be remembered for a chat.
 
-• Marketing version: 2.17.0
-• Build number: 69
-• Minimum supported macOS: 13
-• Universal app for Apple silicon and Intel
-• The app is ad-hoc signed and not notarized; macOS may ask for approval on first launch.
+Desktop requests depend on model support. Follow-ups can use additional credits or provider tokens.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v2.17.0/Caelvyr-2.17.0.zip" length="6737405" type="application/octet-stream" sparkle:edSignature="QSYCM0oteVqApuwEwMYlvpjmQ1/KvQ7SG0MGY006uUL3M38CSuAaxn6+DPoxZTElGH5g7ITYKzek+1qNQ3S6Bw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.0.0/Caelvyr-3.0.0.zip" length="6840277" type="application/octet-stream" sparkle:edSignature="tWCKYMtVrSOfwTvEfIZXO1Ife52kMLx5exR6+8/vb+czrr5LgGKE2GRc4JzKi9maml8wKeZNbnwipMLDupTACw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: gnkXXEcxhy0ndTmMUt4i3gbEo8ViSMgqq1DHYELdenJEltesg2Wr1n5k4GH0+HgdJZF09kFfJ43bLKrrbaVpDg==
-length: 2155
+edSignature: IjRSaGG3gOYJ5pBQ7wYWKjbWi4N8mCJ9R9O+KVzh8Rp0wB8KDbp9C/iG63ohgiCl5Gsp3np1qmHdKyQbZlgqDQ==
+length: 2167
 -->
