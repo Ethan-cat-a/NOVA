@@ -50,31 +50,6 @@ private final class SelectionBubblePanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-private struct ThinkingEyes: View {
-    let size: CGFloat
-    let blinking: Bool
-
-    var body: some View {
-        // Cover just the original white eyes, in the artwork's tilted coordinate space.
-        ZStack {
-            Rectangle().fill(.black).frame(width: size * 0.205, height: size * 0.15)
-            HStack(spacing: size * 0.038) {
-                ForEach(0..<2, id: \.self) { _ in
-                    Capsule()
-                        .fill(LinearGradient(colors: [CaelvyrTheme.lavender, CaelvyrTheme.glow],
-                                             startPoint: .top, endPoint: .bottom))
-                        .frame(width: size * 0.066, height: size * 0.126)
-                        .shadow(color: CaelvyrTheme.glow, radius: size * 0.041)
-                }
-            }
-            .scaleEffect(y: blinking ? 0.1 : 1)
-        }
-        .rotationEffect(.degrees(-15))
-        .offset(x: size * 0.066, y: -size * 0.054)
-        .accessibilityHidden(true)
-    }
-}
-
 struct NovaAvatarView: View {
     let size: CGFloat
     var isActive = false
@@ -84,16 +59,7 @@ struct NovaAvatarView: View {
     @State private var blinking = false
 
     var body: some View {
-        Image(nsImage: NSImage(named: "CaelvyrIcon") ?? NSApp.applicationIconImage)
-            .resizable()
-            .interpolation(.high)
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .overlay {
-                if isActive {
-                    ThinkingEyes(size: size, blinking: blinking && !reduceMotion)
-                }
-            }
+        CaelvyrLogo(size: size, active: isActive, blinking: isActive && blinking && !reduceMotion)
             .task(id: isActive && !reduceMotion) {
                 blinking = false
                 guard isActive && !reduceMotion else { return }
@@ -107,7 +73,7 @@ struct NovaAvatarView: View {
                     }
                 } catch { return }
             }
-            .scaleEffect(isActive && isBreathing && !reduceMotion ? 1.17 : 1.11)
+            .scaleEffect(isActive && isBreathing && !reduceMotion ? 1.045 : 1)
             .shadow(
                 color: isActive ? CaelvyrTheme.violet.opacity(isBreathing ? 0.28 : 0.17) : .black.opacity(0.08),
                 radius: isActive && isBreathing && !reduceMotion ? size * 0.19 : size * 0.07
@@ -828,14 +794,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     private func makeMenuBarAvatarImage() -> NSImage? {
         // Let macOS tint the white mark for light, dark and highlighted menu bars.
-        guard let icon = NSImage(named: "MenuBarIcon") else { return nil }
-        let mark = Image(nsImage: icon)
-            .resizable()
-            .interpolation(.high)
-            .frame(width: 22, height: 22)
-            .luminanceToAlpha()
-            .frame(width: 18, height: 18)
-            .clipped()
+        let mark = CaelvyrMark(size: 21, monochrome: true).frame(width: 18, height: 18)
         let renderer = ImageRenderer(content: mark)
         renderer.scale = 2
         guard let image = renderer.nsImage else { return nil }

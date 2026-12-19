@@ -385,7 +385,7 @@ struct AssistantView: View {
                 id: "ask-copied-text",
                 title: "Ask Caelvyr about copied text",
                 subtitle: "Show a streaming answer bubble for clipboard text",
-                symbol: "sparkles",
+                symbol: "bolt.fill",
                 searchTerms: "selection clipboard copied text ask explain bubble",
                 action: askAboutCopiedText
             ),
@@ -783,16 +783,7 @@ struct AssistantView: View {
             .accessibilityLabel("Check for Updates Now")
             .help(updateStatus.message ?? "Check for Updates Now")
 
-            Button(action: askAboutCopiedText) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(CaelvyrTheme.deepViolet)
-                    .frame(width: 29, height: 29)
-                    .background(CaelvyrTheme.lavender, in: RoundedRectangle(cornerRadius: 8))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Ask Caelvyr about copied text")
-            .help("Ask Caelvyr about copied text in a streaming answer bubble")
+            AskCaelvyrButton(compact: true, action: askAboutCopiedText)
 
             Button { showsChatHistory = true } label: {
                 Image(systemName: "clock.arrow.circlepath")
@@ -903,7 +894,7 @@ struct AssistantView: View {
                 }
                 .disabled(updateStatus.isChecking)
                 Divider()
-                Button(action: askAboutCopiedText) { Label("Ask Caelvyr about copied text", systemImage: "sparkles") }
+                Button(action: askAboutCopiedText) { Label("Ask Caelvyr about copied text", systemImage: "bolt.fill") }
                 Button(action: onShowGuide) { Label("Quick Start Guide", systemImage: "questionmark.circle") }
                 Divider()
                 Button { runClipboardQuickAction(.summarize) } label: { Label("Summarize copied text", systemImage: "text.alignleft") }
@@ -1275,9 +1266,9 @@ struct AssistantView: View {
             clipboardQuickActions
             if viewState.showFirstRunTip {
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .foregroundStyle(accent)
-                    Text("For an instant answer from selected text, use Services → Ask Caelvyr About Selection. Or copy a passage and use Ask Caelvyr here or from the sparkle button above.")
+                    Image(systemName: "bolt.fill")
+                        .foregroundStyle(CaelvyrTheme.violet)
+                    Text("For an instant answer from selected text, use Services → Ask Caelvyr About Selection. Or copy a passage and use Ask Caelvyr here or from the purple lightning button above.")
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Guide", action: onShowGuide)
                         .buttonStyle(.borderless)
@@ -1333,59 +1324,22 @@ struct AssistantView: View {
 
     private var clipboardQuickActions: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("ASK ABOUT COPIED TEXT")
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(0.9)
-                    .foregroundStyle(muted)
-                Spacer()
-                Text("Copy a passage first")
-                    .font(.system(size: 9.5, weight: .medium))
-                    .foregroundStyle(muted.opacity(0.9))
-            }
-
-            Button(action: askAboutCopiedText) {
-                HStack(spacing: 10) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 14, weight: .semibold))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Ask Caelvyr")
-                            .font(.system(size: 12, weight: .semibold))
-                        Text("Get a streaming answer in a small bubble")
-                            .font(.system(size: 9.5, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.84))
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: "arrow.up.right")
-                        .font(.system(size: 10, weight: .bold))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(accent, in: RoundedRectangle(cornerRadius: 9))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Ask Caelvyr about copied text")
-            .help("Show a streaming answer bubble for copied text")
+            AskCaelvyrButton(action: askAboutCopiedText)
 
             HStack(spacing: 8) {
                 ForEach([ClipboardQuickAction.summarize, .rewrite]) { action in
                     Button { runClipboardQuickAction(action) } label: {
                         Label(action.title, systemImage: action.icon)
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(accent)
+                            .foregroundStyle(CaelvyrTheme.deepViolet)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
+                            .background(CaelvyrTheme.lavender.opacity(0.72), in: RoundedRectangle(cornerRadius: 9))
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
-        .padding(10)
-        .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
     }
 
     private func starter(_ title: String, subtitle: String, icon: String, action: @escaping () -> Void) -> some View {

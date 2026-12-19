@@ -1,13 +1,13 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.4.0 by Cometbound · macOS 13 or later**
+**Caelvyr 3.4.1 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
 
 Pull the violet handle from the right edge of the screen to open the drawer. The current mode and selected chat have a lavender background. Send, Ask and Steer turn violet when ready. During a reply, the avatar’s eyes glow violet and the Agent activity dot pulses. To keep these highlights steady, enable **System Settings → Accessibility → Display → Reduce motion**.
 
-- Click the Caelvyr logo in the menu bar to open the drawer. Look for the crescent and two eyes. The separate “C” is gone. **⌘⇧Space** requests the current tab in Vaeltrio 2.0 and toggles the drawer in other apps.
+- Click the Caelvyr logo in the menu bar to open the drawer. Look for the comet with two eyes and a star. **⌘⇧Space** requests the current tab in Vaeltrio 2.0 and toggles the drawer in other apps.
 - Press **⌘K** in Vaeltrio and type **Caelvyr** to open the answer bubble, prepare a study guide or review a project patch. You can edit the excerpt before sharing it.
 - Press **⌘K** to find chats, modes, attachments, study notes, and other actions.
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
@@ -15,7 +15,7 @@ Pull the violet handle from the right edge of the screen to open the drawer. The
 ## Ask Caelvyr first
 
 1. Copy a passage or question in any app.
-2. Click the sparkle button in the Caelvyr header, or use the large **Ask Caelvyr** button on the welcome screen. You can also find the action with **⌘K**.
+2. Click the purple lightning button in the Caelvyr header, or use the large **Ask Caelvyr** button on the welcome screen. You can also find the action with **⌘K**.
 3. A small Caelvyr speech bubble streams the answer without changing your current chat.
 
 ## Ask about a live selection
@@ -26,7 +26,7 @@ Pull the violet handle from the right edge of the screen to open the drawer. The
 
 When the first answer finishes, type a follow-up in the bubble or tap its microphone to dictate one. On first use, allow microphone and speech-recognition access. Review the editable transcript and tap **Ask** to send it with the selected text to your chosen AI provider. Caelvyr uses on-device recognition when the current language supports it; otherwise Apple may process the audio online. Stop recording with the mic button; dictation also stops automatically after 55 seconds.
 
-Choosing the Service sends the selected text to your active provider. Caelvyr does not monitor your screen or clipboard. If an app does not expose its selection to Services, copy the passage and use the sparkle button in Caelvyr.
+Choosing the Service sends the selected text to your active provider. Caelvyr does not monitor your screen or clipboard. If an app does not expose its selection to Services, copy the passage and use the purple lightning button in Caelvyr.
 
 The **…** menu also has this action. **Summarize** and **Rewrite** remain available when you want to review a clipboard action before sending it.
 

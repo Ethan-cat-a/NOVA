@@ -173,13 +173,14 @@ struct SelectionAnswerBubbleView: View {
             HStack(spacing: 9) {
                 NovaAvatarView(size: 30, isActive: model.isThinking)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Caelvyr")
+                    Text("Ask Caelvyr")
+                        .foregroundStyle(CaelvyrTheme.deepViolet)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                     HStack(spacing: 5) {
                         if model.isThinking {
                             thinkingIndicator
                         } else if model.errorMessage == nil {
-                            Image(systemName: "sparkle").font(.system(size: 9, weight: .semibold))
+                            Image(systemName: "bolt.fill").foregroundStyle(CaelvyrTheme.violet).font(.system(size: 9, weight: .semibold))
                         }
                         Text(statusText)
                             .font(.system(size: 10, weight: .medium))
@@ -193,20 +194,20 @@ struct SelectionAnswerBubbleView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(CaelvyrTheme.deepViolet)
                         .frame(width: 25, height: 25)
-                        .background(Color.primary.opacity(0.055), in: Circle())
+                        .background(CaelvyrTheme.lavender, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .help("Close answer bubble")
                 .accessibilityLabel("Close answer bubble")
             }
 
-            Divider().overlay(Color.primary.opacity(0.04))
+            Rectangle().fill(CaelvyrTheme.violet.opacity(0.16)).frame(height: 1)
 
             ScrollView {
                 if !model.response.isEmpty {
-                    if let attributed = try? AttributedString(markdown: model.response) {
+                    if let attributed = try? AttributedString(markdown: model.response, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
                         Text(attributed)
                             .font(.system(size: 13))
                             .lineSpacing(3)
@@ -257,9 +258,9 @@ struct SelectionAnswerBubbleView: View {
                         .font(.system(size: 10.5, weight: .semibold))
                         .buttonStyle(.borderless)
                 }
-                Text("Source text is used for this answer")
+                Text("This answer uses your selected text.")
                     .font(.system(size: 9))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
         }
@@ -269,14 +270,17 @@ struct SelectionAnswerBubbleView: View {
         .frame(width: 410, height: 376)
         .background {
             SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft)
-                .fill(CaelvyrTheme.canvas)
+                .fill(LinearGradient(colors: [CaelvyrTheme.lavender.opacity(0.78), .white],
+                                     startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.21)))
+                .background(CaelvyrTheme.canvas, in: SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft))
                 .overlay {
                     SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft)
-                        .strokeBorder(CaelvyrTheme.ink.opacity(0.14), lineWidth: 1)
+                        .strokeBorder(LinearGradient(colors: [CaelvyrTheme.glow, CaelvyrTheme.violet.opacity(0.3), CaelvyrTheme.violet],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
                 }
-                .shadow(color: Color.black.opacity(0.22), radius: 18, x: 0, y: 8)
+                .shadow(color: CaelvyrTheme.deepViolet.opacity(0.23), radius: 18, x: 0, y: 8)
         }
-        .tint(CaelvyrTheme.ink)
+        .tint(CaelvyrTheme.violet)
         .onAppear { updatePulse(model.isThinking) }
         .onChange(of: model.isThinking) { updatePulse($0) }
         .onChange(of: reduceMotion) { _ in updatePulse(model.isThinking) }
@@ -306,16 +310,21 @@ struct SelectionAnswerBubbleView: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
                     .frame(maxWidth: .infinity)
-                    .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 11))
+                    .background(CaelvyrTheme.lavender.opacity(0.5), in: RoundedRectangle(cornerRadius: 11))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 11)
+                            .strokeBorder(followUpFieldFocused ? CaelvyrTheme.violet : .clear)
+                            .allowsHitTesting(false)
+                    }
 
                 Button {
                     dictation.toggle(initialText: followUpPrompt)
                 } label: {
                     Image(systemName: dictation.isRecording ? "stop.fill" : "mic.fill")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(dictation.isRecording ? Color.white : CaelvyrTheme.ink)
+                        .foregroundStyle(dictation.isRecording ? Color.white : CaelvyrTheme.deepViolet)
                         .frame(width: 34, height: 34)
-                        .background(dictation.isRecording ? Color.red : CaelvyrTheme.ink.opacity(0.10), in: Circle())
+                        .background(dictation.isRecording ? Color.red : CaelvyrTheme.lavender, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isThinking || dictation.isStarting || dictation.isFinishing)
@@ -344,9 +353,9 @@ struct SelectionAnswerBubbleView: View {
                     .font(.system(size: 9))
                     .foregroundStyle(dictation.isRecording ? Color.red : Color.secondary)
             } else {
-                Text("Edit or dictate a follow-up, then tap Ask.")
+                Text("Type or dictate a question, then press Return.")
                     .font(.system(size: 9))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -464,7 +473,7 @@ struct QuickStartGuideView: View {
 
                 guideSection("Ask Caelvyr first", icon: "sparkles") {
                     guideStep("1", "Copy a passage or question in any app.")
-                    guideStep("2", "Click the sparkle button in Caelvyr’s header, or use the large Ask Caelvyr button on the welcome screen.")
+                    guideStep("2", "Click the purple lightning button in Caelvyr’s header, or use the large Ask Caelvyr button on the welcome screen.")
                     guideStep("3", "The answer streams in a small bubble without changing your current chat. You can also find this action with ⌘K.")
                 }
 
@@ -472,7 +481,7 @@ struct QuickStartGuideView: View {
                     guideStep("1", "Select the text you want explained.")
                     guideStep("2", "Choose Services → Ask Caelvyr About Selection from the source app’s menu bar.")
                     guideStep("3", "A small Caelvyr bubble appears near your pointer and streams the answer.")
-                    Text("If an app does not expose its selection to Services, copy the passage and use the sparkle button in Caelvyr instead.")
+                    Text("If an app does not expose its selection to Services, copy the passage and use the purple lightning button in Caelvyr instead.")
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
