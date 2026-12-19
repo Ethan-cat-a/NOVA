@@ -44,6 +44,12 @@ final class FloatingPanel: NSPanel {
     }
 }
 
+@MainActor
+private final class SelectionBubblePanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
 struct NovaAvatarView: View {
     let size: CGFloat
     var isActive = false
@@ -417,7 +423,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             ?? NSScreen.main
             ?? NSScreen.screens.first
         let width: CGFloat = 410
-        let height: CGFloat = 326
+        let height: CGFloat = 376
         let visible = screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let tailOnLeft = pointer.x < visible.midX
         let minimumX = visible.minX + 8
@@ -432,7 +438,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         )
 
         if selectionAnswerPanel == nil {
-            let panel = NSPanel(
+            let panel = SelectionBubblePanel(
                 contentRect: NSRect(origin: origin, size: NSSize(width: width, height: height)),
                 styleMask: [.borderless, .nonactivatingPanel],
                 backing: .buffered,
@@ -445,6 +451,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             panel.backgroundColor = .clear
             panel.hasShadow = false
             panel.hidesOnDeactivate = false
+            panel.becomesKeyOnlyIfNeeded = true
             panel.level = .floating
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
             panel.contentView = NSHostingView(rootView: SelectionAnswerBubbleView(

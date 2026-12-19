@@ -1,3 +1,10 @@
+# Caelvyr for macOS Version 2.17.0 (2026-12-19)
+
+- Adds text and voice follow-ups to the floating Ask Caelvyr answer bubble.
+- Requests microphone and speech-recognition permissions only when the user taps the microphone.
+- Prefers on-device recognition when supported; keeps transcripts editable and requires a separate Ask action before sending them to the selected AI provider.
+- Bumps the Mac marketing version to 2.17.0 and build number to 69.
+
 # Caelvyr for macOS Version 2.15.0 (2026-12-18)
 
 - Adds approval-gated Agent tool calls for direct providers: local calculations, attached-document search, public GitHub reads, Google Search in Chrome, and current Chrome page reading.

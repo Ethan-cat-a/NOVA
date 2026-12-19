@@ -1,12 +1,12 @@
 # Caelvyr Product Ideas
 
-Updated December 18, 2026. This is a brainstorm backlog, not a committed release plan.
+Updated December 19, 2026. This is a brainstorm backlog, not a committed release plan.
 
 ## Direction: Caelvyr Study
 
 Make Caelvyr useful from the material a person is already reading: select text, ask a question, and keep learning without switching apps.
 
-**Current status:** The selected-text Service shipped in 2.6.0, reviewed study-note preparation in 2.7.0, editable DOCX/PDF export in 2.8.0, and the command palette in 2.9.0. Version 2.11.0 added the streaming answer bubble and copied-text entry points; 2.16.0 brings Ask Caelvyr forward in the header and onboarding.
+**Current status:** The selected-text Service shipped in 2.6.0, reviewed study-note preparation in 2.7.0, editable DOCX/PDF export in 2.8.0, and the command palette in 2.9.0. Version 2.11.0 added the streaming answer bubble and copied-text entry points; 2.16.0 brings Ask Caelvyr forward in the header and onboarding; 2.17.0 adds voice follow-ups with an editable transcript and explicit send step.
 
 ### 1. Ask Caelvyr about selected text — shipped in 2.6.0
 
@@ -74,7 +74,7 @@ These are backlog suggestions, not release promises. Mac BYOK/Ollama shipped in 
 These are proposals shared by the user, inspired by SupaSidebar, Dottie.ai and Vellum. They are candidates, not release commitments.
 
 1. **Vaeltrio ad and tracker blocking:** Use WebKit `WKContentRuleList` for built-in content rules, enabled by default with a clear setting to pause blocking and manage exceptions. Keep filter updates transparent and check page compatibility and resource use before calling it lightweight.
-2. **Caelvyr voice to bubble:** Add a one-tap microphone action for the selection answer bubble and composer using Apple's Speech framework. Request microphone and speech access only after the user taps, prefer on-device recognition when available, and keep dictation optional.
+2. **Caelvyr voice to bubble — shipped in 2.17.0:** The selection answer bubble has a one-tap microphone action. Permission is requested after the user taps, on-device recognition is preferred when available, and the editable transcript requires an explicit send.
 3. **Opt-in local memory:** Offer an editable `memory.json` for project names, coding preferences and formatting rules. Show what will be included, let users edit or clear it, and only add it to a request when memory is enabled.
 4. **Agent prompt-injection and approval polish — shipped in Caelvyr 2.16.0:** Tool results are fenced with unique untrusted-data boundaries before the next provider request. An expandable, session-only log shows the approved arguments, the exact framed content prepared for the provider, and whether that follow-up request returned successfully.
 5. **Vaeltrio as an Agent target:** Add approved, read-only access to the active Vaeltrio page and search, matching the existing browser context features. Review the requested page and data before each approval. For repository cleanup, list old `release/*` branches and remove only branches confirmed merged and no longer needed.
@@ -89,8 +89,7 @@ These are proposals shared by the user, inspired by SupaSidebar, Dottie.ai and V
 
 ## Suggested order
 
-1. Prototype optional voice to bubble with explicit permissions and local recognition where available.
-2. Prototype Vaeltrio content blocking and validate site compatibility and resource use.
-3. Add opt-in, editable local memory with per-request visibility and controls.
-4. Add Vaeltrio Agent access with the existing approval model; clean up only verified stale branches.
+1. Prototype opt-in, editable local memory with per-request visibility and controls.
+2. Prototype Vaeltrio content blocking and validate site compatibility and resource use when requested.
+3. Add Vaeltrio Agent access with the existing approval model; clean up only verified stale branches.
 5. Add a README demo GIF for the approved Agent tool flow.

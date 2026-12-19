@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Current guide: Caelvyr 2.16.0 · macOS 13 or later**
+**Current guide: Caelvyr 2.17.0 · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -21,6 +21,8 @@ This guide is reviewed and updated with each Caelvyr release. Open it in the app
 1. Select the text you want explained.
 2. In the source app’s menu bar, choose **Services → Ask Caelvyr About Selection**. Some apps also show this under the right-click **Services** menu.
 3. A small Caelvyr speech bubble appears near your pointer and streams the answer.
+
+When the first answer finishes, type a follow-up in the bubble or tap its microphone to dictate one. On first use, allow microphone and speech-recognition access. Review the editable transcript and tap **Ask** to send it with the selected text to your chosen AI provider. Caelvyr uses on-device recognition when the current language supports it; otherwise Apple may process the audio online. Stop recording with the mic button; dictation also stops automatically after 55 seconds.
 
 Choosing the Service sends the selected text to your active provider. Caelvyr does not monitor your screen or clipboard. If an app does not expose its selection to Services, copy the passage and use the sparkle button in Caelvyr.
 
