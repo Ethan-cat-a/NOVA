@@ -136,6 +136,7 @@ final class SelectionAnswerModel: ObservableObject {
     private func append(_ text: String, for requestID: UUID) {
         guard activeRequestID == requestID else { return }
         guard !text.isEmpty else { return }
+        if response.isEmpty && pendingText.isEmpty { response = text; return }
         pendingText.append(text)
         guard flushTask == nil else { return }
         flushTask = Task { [weak self] in

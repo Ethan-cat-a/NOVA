@@ -1,11 +1,16 @@
 import AppKit
 import SwiftUI
+import Sparkle
 import UniformTypeIdentifiers
 
 private final class StreamingAutoScrollScheduler: ObservableObject {
     private let minimumInterval: TimeInterval = 1.0 / 30.0
     private var lastScrollUptime: TimeInterval = 0
     private var pendingScroll: DispatchWorkItem?
+    private var scrollEnd: DispatchWorkItem?
+    // Only a change in follow mode should invalidate the entire assistant.
+    var viewportBottom: CGFloat = .infinity
+    var contentBottom: CGFloat = .infinity
 
     func schedule(_ action: @escaping () -> Void) {
         guard pendingScroll == nil else { return }
@@ -21,7 +26,16 @@ private final class StreamingAutoScrollScheduler: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: workItem)
     }
 
+    func userScrolled(onEnd: @escaping () -> Void) {
+        cancel()
+        let work = DispatchWorkItem(block: onEnd)
+        scrollEnd = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16, execute: work)
+    }
+
     func cancel() {
+        scrollEnd?.cancel()
+        scrollEnd = nil
         pendingScroll?.cancel()
         pendingScroll = nil
     }
@@ -57,8 +71,6 @@ struct AssistantView: View {
     @State private var isUserScrollingConversation = false
     @State private var isWorkspaceSidebarVisible = true
     @State private var workspaceSearchText = ""
-    @State private var conversationViewportBottomY: CGFloat = .infinity
-    @State private var conversationContentBottomY: CGFloat = .infinity
     @StateObject private var streamingAutoScroll = StreamingAutoScrollScheduler()
     @State private var showsUpdateNotes = false
     @State private var showsCommandPalette = false
@@ -183,7 +195,7 @@ struct AssistantView: View {
         }
         .animation(.easeOut(duration: 0.16), value: showsCommandPalette)
         .onExitCommand(perform: onHide)
-        .onDisappear { streamingAutoScroll.cancel() }
+        .onDisappear { streamingAutoScroll.cancel(); isUserScrollingConversation = false }
         .fileImporter(
             isPresented: $viewState.showsContextImporter,
             allowedContentTypes: [.image, .pdf, .plainText, .rtf, UTType(filenameExtension: "md") ?? .plainText] + WordDocument.importTypes + ContextTextExtractor.sourceCodeTypes,
@@ -193,15 +205,9 @@ struct AssistantView: View {
         .onDrop(of: [UTType.fileURL.identifier], isTargeted: $viewState.isTargetingContext, perform: handleContextDrop)
         .onAppear {
             inputFocused = true
-            if let error = model.lastError { showNotice("Caelvyr", message: error) }
             consumePendingSelectedTextRequest()
             consumeBrowserRequest()
-            if accountStore.hasSession {
-                Task {
-                    await accountStore.refreshOwnerStatus()
-                    await accountStore.refreshCreditBalance()
-                }
-            }
+            Task { await accountStore.refreshOverviewIfNeeded() }
         }
         .onChange(of: model.lastError) { value in
             if let value, !model.isSending { showNotice("Caelvyr", message: value) }
@@ -222,6 +228,7 @@ struct AssistantView: View {
         }
         .onChange(of: model.activeThreadID) { _ in
             streamingAutoScroll.cancel()
+            isUserScrollingConversation = false
             viewState.useDocumentLibrary = false
             viewState.useGitContext = false
             viewState.makeWordDocument = false
@@ -639,7 +646,7 @@ struct AssistantView: View {
 
             HStack(spacing: 6) {
                 Circle().fill(connectionIndicatorColor).frame(width: 6, height: 6)
-                Text(model.isConnected ? "NOVA V8 connected" : connectionIndicatorTitle)
+                Text(connectionIndicatorTitle)
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(muted)
                     .lineLimit(1)
@@ -1142,12 +1149,9 @@ struct AssistantView: View {
                                     onSaveWord: { viewState.wordDraftReview = WordDraftReview(text: message.content) },
                                     onReviewProjectPatch: { projectPatchPresentation = .review(message) },
                                     onStreamTextUpdate: {
-                                        guard isConversationAtBottom else {
-                                            streamingAutoScroll.cancel()
-                                            return
-                                        }
+                                        guard isConversationAtBottom, !isUserScrollingConversation else { return }
                                         streamingAutoScroll.schedule {
-                                            guard isConversationAtBottom else { return }
+                                            guard isConversationAtBottom, !isUserScrollingConversation else { return }
                                             proxy.scrollTo("conversation-bottom", anchor: .bottom)
                                         }
                                     }
@@ -1185,16 +1189,23 @@ struct AssistantView: View {
                     }
                 }
                 .onPreferenceChange(ConversationViewportBottomPreferenceKey.self) { value in
-                    conversationViewportBottomY = value
+                    streamingAutoScroll.viewportBottom = value
                     updateConversationScrollPosition()
                 }
                 .onPreferenceChange(ConversationContentBottomPreferenceKey.self) { value in
-                    conversationContentBottomY = value
+                    streamingAutoScroll.contentBottom = value
                     updateConversationScrollPosition()
                 }
                 .onChange(of: model.currentThread.messages.count) { _ in
                     guard isConversationAtBottom else { return }
                     withAnimation(.easeOut(duration: 0.18)) {
+                        proxy.scrollTo("conversation-bottom", anchor: .bottom)
+                    }
+                }
+                .onChange(of: model.isSending) { sending in
+                    guard !sending, isConversationAtBottom, !isUserScrollingConversation else { return }
+                    streamingAutoScroll.schedule {
+                        guard isConversationAtBottom, !isUserScrollingConversation else { return }
                         proxy.scrollTo("conversation-bottom", anchor: .bottom)
                     }
                 }
@@ -1209,6 +1220,9 @@ struct AssistantView: View {
 
                 if !isConversationAtBottom {
                     Button {
+                        streamingAutoScroll.cancel()
+                        isUserScrollingConversation = false
+                        isConversationAtBottom = true
                         withAnimation(.easeOut(duration: 0.2)) {
                             proxy.scrollTo("conversation-bottom", anchor: .bottom)
                         }
@@ -1234,18 +1248,18 @@ struct AssistantView: View {
     }
 
     private func updateConversationScrollPosition() {
-        guard conversationViewportBottomY.isFinite,
-              conversationContentBottomY.isFinite,
+        guard streamingAutoScroll.viewportBottom.isFinite,
+              streamingAutoScroll.contentBottom.isFinite,
               !model.isSending || isUserScrollingConversation else { return }
-        let isAtBottom = conversationContentBottomY <= conversationViewportBottomY + 64
+        let isAtBottom = streamingAutoScroll.contentBottom <= streamingAutoScroll.viewportBottom + 64
         guard isConversationAtBottom != isAtBottom else { return }
         isConversationAtBottom = isAtBottom
     }
 
     private func handleConversationScroll() {
-        isUserScrollingConversation = true
+        if !isUserScrollingConversation { isUserScrollingConversation = true }
         updateConversationScrollPosition()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+        streamingAutoScroll.userScrolled {
             updateConversationScrollPosition()
             isUserScrollingConversation = false
         }
@@ -2922,6 +2936,23 @@ final class UpdaterStatus: ObservableObject {
         isChecking = true
     }
 
+    func finishFailure(_ error: NSError) {
+        dismiss()
+        let reason = error.domain == SUSparkleErrorDomain ? SUError(rawValue: Int32(clamping: error.code)) : nil
+        switch reason {
+        case .installationCanceledError, .installationAuthorizeLaterError:
+            return
+        case .runningFromDiskImageError, .runningTranslocated, .installationWriteNoPermissionError:
+            finish("Move Caelvyr to Applications and reopen it there to update.", isError: true, dismissAfter: 12)
+        case .signatureError, .validationError:
+            finish("Update verification failed. Keep this version and check again later.", isError: true, dismissAfter: 12)
+        case .appcastError, .downloadError:
+            finish("Couldn’t download the update. Check your connection and try again.", isError: true)
+        default:
+            finish("Update stopped (\(error.code)). Try again shortly.", isError: true)
+        }
+    }
+
     func foundUpdate(version: String, description: String?, format: String?) {
         availableVersion = version
         releaseNotes = Self.releaseNoteLines(description, format: format)
@@ -2946,6 +2977,7 @@ final class UpdaterStatus: ObservableObject {
     }
 
     func dismiss() {
+        isChecking = false
         clearWorkItem?.cancel()
         clearWorkItem = nil
         message = nil
@@ -3157,10 +3189,9 @@ private final class ConversationScrollObserverView: NSView {
 
         if let boundsObserver { NotificationCenter.default.removeObserver(boundsObserver) }
         observedClipView = clipView
-        clipView.postsBoundsChangedNotifications = true
         boundsObserver = NotificationCenter.default.addObserver(
-            forName: NSView.boundsDidChangeNotification,
-            object: clipView,
+            forName: NSScrollView.didLiveScrollNotification,
+            object: scrollView,
             queue: .main
         ) { [weak self] _ in
             self?.onScroll()
@@ -3399,7 +3430,7 @@ private struct StreamingResponseText: View {
                     .accessibilityLabel(buffer.text)
             }
         }
-        .onChange(of: buffer.text) { _ in onTextUpdate() }
+        .onChange(of: buffer.text.utf8.count) { _ in onTextUpdate() }
     }
 }
 

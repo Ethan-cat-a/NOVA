@@ -55,6 +55,8 @@ private struct ComputerAccessForm: View {
     }
     @State private var apps: [NSRunningApplication] = []
     @State private var problem: String?
+    @State private var permissionMissing = false
+    @State private var requestedAccess = false
     @State private var connecting = false
     @State private var visible = true
 
@@ -69,7 +71,7 @@ private struct ComputerAccessForm: View {
             ForEach(AgentAccess.allCases) { level in
                 Button {
                     if access != level {
-                        allApps = level == .unrestricted
+                        allApps = false
                         target = nil
                         problem = nil
                         access = level
@@ -107,6 +109,19 @@ private struct ComputerAccessForm: View {
             if let problem {
                 Text(problem).font(.caption).foregroundColor(.orange).fixedSize(horizontal: false, vertical: true)
             }
+            if permissionMissing && (allApps || target != nil) {
+                HStack {
+                    Button(requestedAccess ? "Open Accessibility Settings…" : "Request Accessibility Access…") {
+                        if requestedAccess, let settings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                            NSWorkspace.shared.open(settings)
+                        } else {
+                            checkAccess(requestIfMissing: true)
+                        }
+                    }
+                    Button("Recheck") { checkAccess() }
+                }
+                .controlSize(.small)
+            }
             HStack {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
@@ -117,10 +132,13 @@ private struct ComputerAccessForm: View {
                     Task { @MainActor in
                         defer { connecting = false }
                         do {
-                            if allApps || target != nil { try await ComputerUse.requestPermission() }
+                            if allApps || target != nil { try await ComputerUse.checkPermission() }
                             guard visible, !model.isSending, thread == model.activeThreadID else { return }
                             model.configureAgent(access, target: target, allApps: allApps)
                             dismiss()
+                        } catch PointerPermissionError.accessRequired {
+                            permissionMissing = true
+                            problem = PointerPermissionError.accessRequired.localizedDescription
                         } catch { problem = error.localizedDescription }
                     }
                 }
@@ -137,6 +155,26 @@ private struct ComputerAccessForm: View {
             apps = NSWorkspace.shared.runningApplications.filter { ComputerUse.eligible($0) }
                 .sorted { ($0.localizedName ?? "") < ($1.localizedName ?? "") }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            if visible, permissionMissing, allApps || target != nil { checkAccess() }
+        }
         .onDisappear { visible = false }
+    }
+
+    private func checkAccess(requestIfMissing: Bool = false) {
+        guard !connecting else { return }
+        connecting = true
+        Task { @MainActor in
+            defer { connecting = false }
+            guard visible else { return }
+            do {
+                try await ComputerUse.checkPermission(requestIfMissing: requestIfMissing)
+                permissionMissing = false
+                problem = nil
+            } catch {
+                if requestIfMissing && error is PointerPermissionError { requestedAccess = true }
+                problem = error.localizedDescription
+            }
+        }
     }
 }

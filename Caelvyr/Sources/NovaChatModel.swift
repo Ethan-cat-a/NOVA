@@ -11,10 +11,15 @@ final class NovaResponseStreamBuffer: ObservableObject {
 
     func append(_ chunk: String) {
         guard !chunk.isEmpty else { return }
+        if text.isEmpty {
+            text = chunk
+            return
+        }
         pendingText.append(chunk)
         guard flushTask == nil else { return }
 
-        let delay: UInt64 = text.count < 2_000 ? 25_000_000 : (text.count < 8_000 ? 45_000_000 : 65_000_000)
+        let bytes = text.utf8.count
+        let delay: UInt64 = bytes < 2_000 ? 25_000_000 : (bytes < 8_000 ? 40_000_000 : 55_000_000)
         flushTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delay)
             guard !Task.isCancelled else { return }
@@ -71,10 +76,12 @@ final class NovaChatModel: ObservableObject {
 
     private let storageKey = "com.novatech.NOVACompanion.threads.v1"
     private var requestTask: Task<Void, Never>?
+    private var connectionRevision = 0
     private var failedRequest: RetryableRequest?
     private var retryableRequests: [UUID: RetryableRequest] = [:]
     private var responseStreams: [UUID: NovaResponseStreamBuffer] = [:]
     private var streamCheckpointTask: Task<Void, Never>?
+    private var saveRevision = 0
     private var agentToolApprovalContinuation: CheckedContinuation<AgentToolApprovalDecision, Never>?
     private var agentToolApprovalThreadID: UUID?
     private var approvedAgentToolsByThread: [UUID: Set<String>] = [:]
@@ -140,13 +147,19 @@ final class NovaChatModel: ObservableObject {
         threads = initialThreads
         activeThreadID = initialThreads[0].id
 
-        Task { await checkConnection() }
+        if NovaAccountStore.shared.usesCaelvyrCloud {
+            Task { [weak self] in await self?.checkConnection(silent: true) }
+        } else {
+            connectionStatus = "Check connection"
+        }
     }
 
     func setMode(_ mode: NovaMode) {
         guard !isSending else { return }
-        if mode != currentMode { resetAgentPermissions() }
+        guard mode != currentMode else { return }
+        resetAgentPermissions()
         updateThread(activeThreadID) { $0.mode = mode; $0.updatedAt = Date() }
+        save()
     }
 
     func newChat() {
@@ -251,8 +264,10 @@ final class NovaChatModel: ObservableObject {
         return true
     }
 
-    func checkConnection() async {
-        guard !isCheckingConnection else { return }
+    func checkConnection(silent: Bool = false) async {
+        guard !isCheckingConnection, !isSending else { return }
+        if silent && !NovaAccountStore.shared.usesCaelvyrCloud { return }
+        let revision = connectionRevision
         isCheckingConnection = true
         defer { isCheckingConnection = false }
         connectionStatus = "Checking Caelvyr…"
@@ -260,6 +275,7 @@ final class NovaChatModel: ObservableObject {
         do {
             if NovaAccountStore.shared.usesCaelvyrCloud {
                 let health = try await NovaAPIClient.shared.healthCheck()
+                guard revision == connectionRevision else { return }
                 if health.ok == true && health.keyConfigured == true {
                     isConnected = true
                     connectionStatus = "Caelvyr connected"
@@ -271,13 +287,16 @@ final class NovaChatModel: ObservableObject {
                     connectionStatus = "Caelvyr needs attention"
                 }
             } else {
-                connectionStatus = try await NovaAPIClient.shared.testDirectProviderConnection()
+                let status = try await NovaAPIClient.shared.testDirectProviderConnection()
+                guard revision == connectionRevision else { return }
+                connectionStatus = status
                 isConnected = true
             }
         } catch {
+            guard revision == connectionRevision else { return }
             isConnected = false
             connectionStatus = "Connection unavailable"
-            lastError = error.localizedDescription
+            if !silent { lastError = error.localizedDescription }
         }
     }
 
@@ -492,6 +511,7 @@ final class NovaChatModel: ObservableObject {
         existingResponseMessageID: UUID? = nil,
         preservedDraft: String? = nil
     ) {
+        connectionRevision &+= 1
         input = preservedDraft ?? ""
         lastError = nil
         failedRequest = nil
@@ -553,7 +573,7 @@ final class NovaChatModel: ObservableObject {
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
                 guard !Task.isCancelled, let self, let streamBuffer,
                       self.streamingMessageID == responseID else { return }
-                self.persistStreamCheckpoint(streamBuffer, messageID: responseID, threadID: threadID)
+                await self.persistStreamCheckpoint(streamBuffer, messageID: responseID, threadID: threadID)
             }
         }
         streamingMessageID = responseID
@@ -637,6 +657,7 @@ final class NovaChatModel: ObservableObject {
                     guard let self else { return }
                     self.appendText(delta, to: responseID, threadID: threadID)
                 }
+                self.isConnected = true
                 self.flushStreamIntoMessage(responseID, threadID: threadID)
                 if makeWordDocument {
                     self.updateMessage(responseID, threadID: threadID) { message in
@@ -734,6 +755,7 @@ final class NovaChatModel: ObservableObject {
     func clearDisplayedError() { lastError = nil }
 
     func providerSettingsDidChange() {
+        connectionRevision &+= 1
         resetAgentPermissions()
         isConnected = false
         lastError = nil
@@ -741,8 +763,8 @@ final class NovaChatModel: ObservableObject {
     }
 
     private func finishResponse(_ messageID: UUID, threadID: UUID, error: String?) {
-        flushStreamIntoMessage(messageID, threadID: threadID)
         if let error {
+            isConnected = false
             lastError = error
             updateMessage(messageID, threadID: threadID) { message in
                 message.content = message.content.isEmpty ? "Caelvyr error: \(error)" : message.content + "\n\nConnection note: \(error)"
@@ -760,7 +782,6 @@ final class NovaChatModel: ObservableObject {
 
     private func appendMessage(_ message: ChatMessage, to threadID: UUID) {
         updateThread(threadID) { $0.messages.append(message); $0.updatedAt = Date() }
-        save()
     }
 
     private func appendText(_ text: String, to messageID: UUID, threadID: UUID) {
@@ -775,13 +796,20 @@ final class NovaChatModel: ObservableObject {
         updateMessage(messageID, threadID: threadID) { $0.content = completeText }
     }
 
-    private func persistStreamCheckpoint(_ stream: NovaResponseStreamBuffer, messageID: UUID, threadID: UUID) {
+    private func persistStreamCheckpoint(_ stream: NovaResponseStreamBuffer, messageID: UUID, threadID: UUID) async {
         let content = stream.completeText
         guard !content.isEmpty,
               let message = threads.first(where: { $0.id == threadID })?.messages.first(where: { $0.id == messageID }),
               message.content != content else { return }
         updateMessage(messageID, threadID: threadID) { $0.content = content }
-        save()
+        let snapshot = threads
+        let revision = saveRevision
+        let data = await Task.detached(priority: .utility) {
+            try? JSONEncoder().encode(snapshot)
+        }.value
+        // Never overwrite a newer save, a deleted chat or a completed response.
+        guard !Task.isCancelled, revision == saveRevision, streamingMessageID == messageID, let data else { return }
+        UserDefaults.standard.set(data, forKey: storageKey)
     }
 
     private func updateMessage(_ messageID: UUID, threadID: UUID, transform: (inout ChatMessage) -> Void) {
@@ -793,8 +821,11 @@ final class NovaChatModel: ObservableObject {
 
     private func updateThread(_ id: UUID, transform: (inout ChatThread) -> Void) {
         guard let index = threads.firstIndex(where: { $0.id == id }) else { return }
+        let oldDate = threads[index].updatedAt
         transform(&threads[index])
-        threads.sort { $0.updatedAt > $1.updatedAt }
+        if index != 0, threads[index].updatedAt != oldDate {
+            threads.sort { $0.updatedAt > $1.updatedAt }
+        }
     }
 
     private func discardRetryableRequests(in threadID: UUID) {
@@ -805,6 +836,7 @@ final class NovaChatModel: ObservableObject {
     }
 
     private func save() {
+        saveRevision &+= 1
         if threads.count > 40 {
             for evictedThread in threads.dropFirst(40) {
                 for message in evictedThread.messages {

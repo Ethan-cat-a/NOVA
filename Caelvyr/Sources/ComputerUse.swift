@@ -87,9 +87,19 @@ private final class PointerLink {
             DispatchQueue.global().asyncAfter(deadline: .now() + 7) { complete(nil) }
         }
         try Task.checkCancellation()
-        if let error = result.error { throw NovaAPIError.providerConfiguration(error) }
+        if let error = result.error {
+            if request.operation == .status || request.operation == .prompt {
+                throw PointerPermissionError.accessRequired
+            }
+            throw NovaAPIError.providerConfiguration(error)
+        }
         return result
     }
+}
+
+enum PointerPermissionError: LocalizedError {
+    case accessRequired
+    var errorDescription: String? { "Pointer access is off. Allow Caelvyr in Privacy & Security → Accessibility, then try again." }
 }
 
 @MainActor
@@ -204,9 +214,21 @@ final class ComputerUse {
             .contains { $0.caseInsensitiveCompare(id) == .orderedSame }
     }
 
-    static func requestPermission() async throws {
+    static func checkPermission(requestIfMissing: Bool = false) async throws {
         let link = PointerLink()
-        _ = try await link.send(.init(operation: .prompt, pid: 0))
+        try await verifyAccess(requestIfMissing: requestIfMissing) { operation in
+            _ = try await link.send(.init(operation: operation, pid: 0))
+        }
+    }
+
+    static func verifyAccess(requestIfMissing: Bool, send: (PointerRequest.Operation) async throws -> Void) async throws {
+        try Task.checkCancellation()
+        do {
+            try await send(.status)
+        } catch PointerPermissionError.accessRequired where requestIfMissing {
+            try Task.checkCancellation()
+            try await send(.prompt)
+        }
     }
 
 }

@@ -147,9 +147,23 @@ struct NovaAccountView: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Use Caelvyr as a guest without creating an account. Your guest profile is created automatically when you chat.")
-                        .font(.system(size: 10)).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if store.needsSessionUnlock {
+                        Text("Your saved profile couldn’t be read. Unlock it to keep using the same account.")
+                            .font(.caption).fixedSize(horizontal: false, vertical: true)
+                        Button("Unlock saved profile…") {
+                            store.restoreSessionIfNeeded(interactive: true)
+                            if store.needsSessionUnlock {
+                                form.errorMessage = "Keychain didn’t open the profile. Try again or sign in."
+                            } else {
+                                form.errorMessage = nil
+                                Task { await store.refreshOverviewIfNeeded() }
+                            }
+                        }
+                    } else {
+                        Text("Use Caelvyr as a guest without creating an account. Your guest profile is created automatically when you chat.")
+                            .font(.system(size: 10)).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     ownerCodeSection
                     refillCodeSection
@@ -172,8 +186,9 @@ struct NovaAccountView: View {
         .background(CaelvyrTheme.canvas)
         .tint(CaelvyrTheme.ink)
         .task {
-            await store.refreshOwnerStatus()
-            if store.usesCaelvyrCloud { await store.refreshCreditBalance() }
+            store.restoreSessionIfNeeded()
+            if store.usesCaelvyrCloud { await store.refreshOverviewIfNeeded() }
+            else { await store.refreshOwnerStatus() }
         }
         .onChange(of: store.hasSession) { signedIn in
             if signedIn && !store.isGuest { dismiss() }

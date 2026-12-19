@@ -62,6 +62,7 @@ struct NovaAvatarView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isBreathing = false
+    @State private var blinking = false
 
     var body: some View {
         Image(nsImage: NSImage(named: "CaelvyrIcon") ?? NSApp.applicationIconImage)
@@ -69,7 +70,35 @@ struct NovaAvatarView: View {
             .interpolation(.high)
             .scaledToFit()
             .frame(width: size, height: size)
-            .scaleEffect(isActive && isBreathing ? 1.17 : 1.11)
+            .overlay {
+                // Eyelids follow the tilt and position of the two eyes in the artwork.
+                if isActive && !reduceMotion {
+                    ZStack {
+                        ForEach([false, true], id: \.self) { lower in
+                            Rectangle().fill(.black)
+                                .frame(width: size * 0.215, height: size * 0.082)
+                                .scaleEffect(y: blinking ? 1 : 0, anchor: lower ? .bottom : .top)
+                                .offset(y: size * (lower ? 0.04 : -0.04))
+                        }
+                    }
+                    .rotationEffect(.degrees(-15))
+                    .offset(x: size * 0.065, y: -size * 0.05)
+                }
+            }
+            .task(id: isActive && !reduceMotion) {
+                blinking = false
+                guard isActive && !reduceMotion else { return }
+                do {
+                    try await Task.sleep(nanoseconds: 1_200_000_000)
+                    while !Task.isCancelled {
+                        withAnimation(.easeIn(duration: 0.08)) { blinking = true }
+                        try await Task.sleep(nanoseconds: 110_000_000)
+                        withAnimation(.easeOut(duration: 0.12)) { blinking = false }
+                        try await Task.sleep(nanoseconds: 4_300_000_000)
+                    }
+                } catch { return }
+            }
+            .scaleEffect(isActive && isBreathing && !reduceMotion ? 1.17 : 1.11)
             .shadow(
                 color: CaelvyrTheme.ink.opacity(isActive && isBreathing ? 0.2 : 0.08),
                 radius: isActive && isBreathing ? size * 0.22 : size * 0.07
@@ -145,7 +174,7 @@ private struct DrawerGripView: View {
             DragGesture(minimumDistance: 5)
                 .onChanged { _ in
                     let began = !state.isDragging
-                    state.isDragging = true
+                    if began { state.isDragging = true }
                     onDragChanged(began)
                 }
                 .onEnded { _ in
@@ -184,7 +213,7 @@ private struct DrawerSurfaceShape: Shape {
 
 private struct DrawerPanelContent: View {
     @ObservedObject var state: EdgeHandleViewState
-    let assistant: AssistantView
+    let assistant: () -> AssistantView?
     let onToggle: () -> Void
     let onDragChanged: (Bool) -> Void
     let onDragEnded: () -> Void
@@ -200,8 +229,8 @@ private struct DrawerPanelContent: View {
                 .frame(width: 28, height: 108, alignment: .trailing)
 
             Group {
-                if state.isDrawerOpen {
-                    assistant
+                if state.isDrawerOpen, let content = assistant() {
+                    content
                         .clipShape(DrawerSurfaceShape())
                         .overlay(DrawerSurfaceShape().stroke(Color.white.opacity(0.42), lineWidth: 1))
                         .shadow(color: Color.black.opacity(0.14), radius: 12, x: -5, y: 0)
@@ -219,7 +248,21 @@ private struct DrawerPanelContent: View {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var pendingBrowserURLs: [URL] = []
-    private let chatModel = NovaChatModel()
+    // A closed drawer only needs the grip. Load chat history on first use.
+    private lazy var chatModel: NovaChatModel = {
+        let model = NovaChatModel()
+        model.revealAgentApproval = { [weak self] in
+            guard let self else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            if let window = self.standardWindow, window.isVisible || window.isMiniaturized {
+                window.deminiaturize(nil)
+                window.makeKeyAndOrderFront(nil)
+            } else {
+                self.setDrawerOpen(true, animated: true)
+            }
+        }
+        return model
+    }()
     private let panelState = PanelState()
     private let updateStatus = UpdaterStatus()
     private var panel: FloatingPanel!
@@ -235,6 +278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private let selectionAnswerModel = SelectionAnswerModel()
     private let edgeHandleViewState = EdgeHandleViewState()
     private var edgeHandleScreen: NSScreen?
+    private var drawerDragActive = false
     private var drawerDragStartOrigin = NSPoint.zero
     private var drawerDragStartPointer = NSPoint.zero
     private var isEdgeLauncherHidden = false
@@ -255,16 +299,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             userDriverDelegate: nil
         )
         createPanel()
-        chatModel.revealAgentApproval = { [weak self] in
-            guard let self else { return }
-            NSApp.activate(ignoringOtherApps: true)
-            if let window = self.standardWindow, window.isVisible || window.isMiniaturized {
-                window.deminiaturize(nil)
-                window.makeKeyAndOrderFront(nil)
-            } else {
-                self.setDrawerOpen(true, animated: true)
-            }
-        }
         createApplicationMenu()
         createMenuBarItem()
         registerGlobalHotKey()
@@ -294,7 +328,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     @objc private func restoreDrawer(_ notification: Notification?) {
         guard standardWindow?.isVisible != true,
               !isEdgeLauncherHidden,
-              !edgeHandleViewState.isDragging,
+              !isPanelAnimating, !edgeHandleViewState.isDragging,
               let screen = screenContainingPanel() ?? primaryScreen() else { return }
         positionDrawer(on: screen, open: edgeHandleViewState.isDrawerOpen)
         panel.orderFrontRegardless()
@@ -680,6 +714,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     @objc private func checkForUpdates() {
+        guard !updateStatus.isChecking else { return }
+        guard updaterController.updater.canCheckForUpdates else {
+            if !updateStatus.hasAvailableUpdate {
+                updateStatus.finish("Updates are busy. Try again in a moment.")
+            }
+            return
+        }
         updateStatus.beginCheck()
         updaterController.checkForUpdates(nil)
     }
@@ -715,7 +756,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
-        guard updateStatus.isChecking else { return }
         updateStatus.foundUpdate(
             version: item.displayVersionString,
             description: item.itemDescription,
@@ -727,7 +767,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let nsError = error as NSError
         let userInfo = nsError.userInfo
         let userInitiated = userInfo[SPUNoUpdateFoundUserInitiatedKey] as? Bool == true
-        guard userInitiated else { return }
+        guard userInitiated || updateStatus.isChecking else { return }
 
         let reason = (userInfo[SPUNoUpdateFoundReasonKey] as? NSNumber)?.intValue
         let latestVersionReasons = [
@@ -746,9 +786,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         updateStatus.finishUpToDate()
     }
 
-    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
-        guard updateStatus.isChecking else { return }
-        updateStatus.finish("Update check stopped. Try again.", isError: true)
+    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
+        guard updateCheck == .updates || updateStatus.isChecking else { return }
+        if let error {
+            let failure = error as NSError
+            if failure.domain == SUSparkleErrorDomain, failure.code == SUError.noUpdateError.rawValue {
+                if updateStatus.isChecking { updaterDidNotFindUpdate(updater, error: error) }
+                return
+            }
+            updateStatus.finishFailure(failure)
+        } else if updateStatus.isChecking {
+            updateStatus.dismiss()
+        }
     }
 
     private func createMenuBarItem() {
@@ -798,7 +847,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             panel.makeKeyAndOrderFront(nil)
         }
         let target = drawerOrigin(on: screen, open: open, y: panel.frame.origin.y)
-        guard animated else {
+        guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
             edgeHandleViewState.isDrawerOpen = open
             panel.level = .floating
             panel.setFrameOrigin(target)
@@ -808,7 +857,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
         isPanelAnimating = true
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = open ? 0.32 : 0.25
+            context.duration = open ? 0.23 : 0.19
             context.timingFunction = CAMediaTimingFunction(controlPoints: 0.18, 0.88, 0.22, 1.0)
             panel.animator().setFrameOrigin(target)
         } completionHandler: { [weak self] in
@@ -832,8 +881,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     private func updateDrawerDrag(began: Bool) {
-        guard let screen = screenContainingPanel() ?? edgeHandleScreen ?? screenUnderPointer() else { return }
+        guard !isPanelAnimating else { return }
         if began {
+            guard let screen = screenContainingPanel() ?? edgeHandleScreen ?? screenUnderPointer() else { return }
+            edgeHandleScreen = screen
+            drawerDragActive = true
             drawerDragStartOrigin = panel.frame.origin
             drawerDragStartPointer = NSEvent.mouseLocation
             if !edgeHandleViewState.isDrawerOpen {
@@ -841,6 +893,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
                 panel.level = .floating
             }
         }
+        guard drawerDragActive, let screen = edgeHandleScreen else { return }
         let visible = screen.visibleFrame
         let closedX = visible.maxX - drawerGripWidth
         let openX = visible.maxX - drawerWidth
@@ -851,47 +904,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let minimumY = visible.minY + 12
         let maximumY = max(minimumY, visible.maxY - drawerHeight - 12)
         let y = min(max(drawerDragStartOrigin.y + deltaY, minimumY), maximumY)
-        panel.setFrameOrigin(NSPoint(x: x, y: y))
-        panel.orderFrontRegardless()
+        let origin = NSPoint(x: x.rounded(), y: y.rounded())
+        if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
     }
 
     private func finishDrawerDrag() {
-        guard let screen = screenContainingPanel() ?? edgeHandleScreen ?? screenUnderPointer() else { return }
+        guard drawerDragActive, let screen = edgeHandleScreen else { return }
+        drawerDragActive = false
         let visible = screen.visibleFrame
-        let openX = visible.maxX - drawerWidth
-        let closedX = visible.maxX - drawerGripWidth
-        let midpointX = openX + (closedX - openX) / 2
-        // At halfway, choose open so a partial pull does not make the drawer disappear.
-        let shouldOpen = panel.frame.origin.x <= midpointX
-        let minimumY = visible.minY + 12
-        let maximumY = max(minimumY, visible.maxY - drawerHeight - 12)
-        let y = min(max(panel.frame.origin.y, minimumY), maximumY)
-        let range = max(1, maximumY - minimumY)
-        saveVerticalPosition(y, for: screen, visibleFrame: visible)
-        let target = drawerOrigin(on: screen, open: shouldOpen, y: y)
-        isPanelAnimating = true
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.22
-            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.24, 1.0)
-            panel.animator().setFrameOrigin(target)
-        } completionHandler: { [weak self] in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.panel.level = .floating
-                if self.isEdgeLauncherHidden {
-                    self.edgeHandleViewState.isDrawerOpen = false
-                    self.panel.orderOut(nil)
-                } else {
-                    self.edgeHandleViewState.isDrawerOpen = shouldOpen
-                    self.panel.orderFrontRegardless()
-                    if shouldOpen {
-                        NSApp.activate(ignoringOtherApps: true)
-                        self.panel.makeKeyAndOrderFront(nil)
-                    }
-                }
-                self.isPanelAnimating = false
-            }
-        }
+        saveVerticalPosition(panel.frame.minY, for: screen, visibleFrame: visible)
+        let exposed = visible.maxX - panel.frame.minX - drawerGripWidth
+        setDrawerOpen(Self.snapOpen(exposed: exposed, travel: drawerWidth - drawerGripWidth), animated: true)
+    }
+
+    static func snapOpen(exposed: CGFloat, travel: CGFloat) -> Bool {
+        exposed >= travel / 2
     }
 
     private func createPanel() {
@@ -919,10 +946,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
         panel.standardWindowButton(.zoomButton)?.isHidden = true
         panel.onEscape = { [weak self] in self?.hidePanel() }
-        let assistant = makeAssistantView(isWindowPresentation: false)
         panel.contentView = NSHostingView(rootView: DrawerPanelContent(
             state: edgeHandleViewState,
-            assistant: assistant,
+            assistant: { [weak self] in self?.makeAssistantView(isWindowPresentation: false) },
             onToggle: { [weak self] in self?.togglePanel() },
             onDragChanged: { [weak self] began in self?.updateDrawerDrag(began: began) },
             onDragEnded: { [weak self] in self?.finishDrawerDrag() }

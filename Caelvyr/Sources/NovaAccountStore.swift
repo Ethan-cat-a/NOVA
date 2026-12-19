@@ -3,6 +3,7 @@ import Combine
 import CryptoKit
 import Foundation
 import Security
+import LocalAuthentication
 
 struct NovaAuthSession: Codable {
     let accessToken: String
@@ -39,6 +40,12 @@ final class NovaAccountStore: ObservableObject {
     private let providerSettingsDefaultsKey = "com.caelvyr.ai-provider-settings.v1"
     private let oauthCallbackScheme = "com.novatechnologies.novacopilot"
     private var pendingPKCEVerifier: String?
+    private var lastOverviewRefresh: Date?
+    private var refreshingOverview = false
+    private var sessionTask: Task<String, Error>?
+    private var sessionRevision = 0
+    private var sessionLoaded = false
+    @Published private(set) var needsSessionUnlock = false
 
     var email: String? { session?.email }
     var hasSession: Bool { session != nil }
@@ -47,8 +54,34 @@ final class NovaAccountStore: ObservableObject {
     var usesCaelvyrCloud: Bool { aiProviderConfiguration.provider == .caelvyrCloud }
 
     private init() {
-        session = loadSession()
         aiProviderConfiguration = loadAIProviderConfiguration()
+        if usesCaelvyrCloud { restoreSessionIfNeeded() }
+    }
+
+    func restoreSessionIfNeeded(interactive: Bool = false) {
+        guard !sessionLoaded, interactive || !needsSessionUnlock else { return }
+        do {
+            session = try loadSession(interactive: interactive)
+            sessionLoaded = true
+            needsSessionUnlock = false
+        } catch {
+            // A locked or declined item must never look like a new guest profile.
+            needsSessionUnlock = true
+        }
+    }
+
+    func refreshOverviewIfNeeded() async {
+        guard usesCaelvyrCloud, !refreshingOverview else { return }
+        restoreSessionIfNeeded()
+        guard session != nil, !isRefreshingCreditBalance,
+              lastOverviewRefresh.map({ Date().timeIntervalSince($0) >= 60 }) ?? true else { return }
+        refreshingOverview = true
+        lastOverviewRefresh = Date()
+        defer { refreshingOverview = false }
+        await refreshCreditBalance()
+        if let session, session.expiresAt.timeIntervalSinceNow > 60, creditServiceUnavailable {
+            await refreshOwnerStatus()
+        }
     }
 
     func saveAIProviderSettings(
@@ -87,10 +120,19 @@ final class NovaAccountStore: ObservableObject {
         }
         UserDefaults.standard.set(data, forKey: providerSettingsDefaultsKey)
         aiProviderConfiguration = configuration
+        if usesCaelvyrCloud { restoreSessionIfNeeded() }
     }
 
     func savedProviderAPIKeyExists(for provider: AIProvider) -> Bool {
-        (try? providerAPIKey(for: provider))?.isEmpty == false
+        guard provider != .caelvyrCloud else { return false }
+        // Checking Preferences only needs the presence of an item, never its secret.
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: providerKeychainService,
+            kSecAttrAccount as String: provider.rawValue,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        return SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess
     }
 
     func providerAPIKey(for provider: AIProvider) throws -> String? {
@@ -180,7 +222,6 @@ final class NovaAccountStore: ObservableObject {
         accept(tokenResponse, accessToken: accessToken, refreshToken: refreshToken, fallbackEmail: normalizedEmail)
         await refreshOwnerStatus()
         await refreshCreditBalance()
-        statusMessage = nil
     }
 
     func refreshOwnerStatus() async {
@@ -188,6 +229,7 @@ final class NovaAccountStore: ObservableObject {
         do {
             let token = try await accessTokenForRequest()
             let data = try await rpc(path: "/rest/v1/rpc/nova_copilot_owner_status", body: [:], token: token)
+            guard session?.accessToken == token else { return }
             isOwner = (try? JSONDecoder().decode(Bool.self, from: data)) ?? false
         } catch {
             // Preserve the last server-confirmed owner state during a transient outage.
@@ -203,7 +245,10 @@ final class NovaAccountStore: ObservableObject {
             let token = try await accessTokenForRequest()
             let data = try await rpc(path: "/rest/v1/rpc/nova_copilot_token_status", body: [:], token: token)
             let status = try JSONDecoder().decode(TokenStatusResponse.self, from: data)
+            guard session?.accessToken == token else { return }
             applyUsageStatus(status)
+            lastOverviewRefresh = Date()
+            if status.isOwner == nil { await refreshOwnerStatus() }
         } catch {
             creditServiceUnavailable = true
         }
@@ -384,16 +429,27 @@ final class NovaAccountStore: ObservableObject {
             accept(tokenResponse, accessToken: accessToken, refreshToken: refreshToken, fallbackEmail: email)
             await refreshOwnerStatus()
             await refreshCreditBalance()
-            statusMessage = nil
         } catch {
             statusMessage = error.localizedDescription
         }
     }
 
     func accessTokenForRequest() async throws -> String {
-        guard let current = session else { return try await signInAnonymously() }
-        if current.expiresAt.timeIntervalSinceNow > 60 { return current.accessToken }
+        restoreSessionIfNeeded(interactive: true)
+        guard sessionLoaded else { throw NovaAccountError.message("Unlock your saved profile from Caelvyr Account and try again.") }
+        if let current = session, current.expiresAt.timeIntervalSinceNow > 60 { return current.accessToken }
+        if let sessionTask { return try await sessionTask.value }
+        // Chat and Ask Caelvyr can need the same rotated refresh token at once.
+        let revision = sessionRevision
+        let task = Task { try await self.renewSession(revision: revision) }
+        sessionTask = task
+        defer { if sessionRevision == revision { sessionTask = nil } }
+        return try await task.value
+    }
 
+    private func renewSession(revision: Int) async throws -> String {
+        guard revision == sessionRevision else { throw CancellationError() }
+        guard let current = session else { return try await signInAnonymously(revision: revision) }
         do {
             let result = try await request(path: "/auth/v1/token?grant_type=refresh_token", body: [
                 "refresh_token": current.refreshToken
@@ -403,36 +459,40 @@ final class NovaAccountStore: ObservableObject {
                   let refreshToken = response.refreshToken else {
                 throw NovaAccountError.message("Your session expired. Sign in again.")
             }
+            guard revision == sessionRevision else { throw CancellationError() }
             accept(response, accessToken: accessToken, refreshToken: refreshToken, fallbackEmail: current.email)
             return accessToken
-        } catch {
+        } catch SessionFailure.invalidRefresh {
+            // Transport failures, rate limits and server errors must not erase a profile.
+            guard revision == sessionRevision else { throw CancellationError() }
+            if current.isAnonymous == true { return try await signInAnonymously(revision: revision) }
             clearSession()
-            if current.isAnonymous == true { return try await signInAnonymously() }
             throw NovaAccountError.message("Your session expired. Please sign in again.")
         }
     }
 
-    private func signInAnonymously() async throws -> String {
+    private func signInAnonymously(revision: Int) async throws -> String {
         let result = try await request(path: "/auth/v1/signup", body: ["data": [String: String]()])
         let tokenResponse = try JSONDecoder().decode(TokenResponse.self, from: result.data)
         guard let accessToken = tokenResponse.accessToken,
               let refreshToken = tokenResponse.refreshToken else {
             throw NovaAccountError.message("Caelvyr couldn’t start a guest profile. Try again or sign in.")
         }
+        guard revision == sessionRevision else { throw CancellationError() }
         accept(tokenResponse, accessToken: accessToken, refreshToken: refreshToken, fallbackEmail: nil)
-        statusMessage = nil
         return accessToken
     }
 
     func signOut() async {
-        if let session {
+        let previous = session
+        clearSession()
+        if let session = previous {
             var request = URLRequest(url: endpoint("/auth/v1/logout"))
             request.httpMethod = "POST"
             request.setValue(publishableKey, forHTTPHeaderField: "apikey")
             request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
             _ = try? await NovaNetworkSession.shared.data(for: request)
         }
-        clearSession()
     }
 
     private func request(path: String, body: [String: Any]) async throws -> (data: Data, response: HTTPURLResponse) {
@@ -452,9 +512,18 @@ final class NovaAccountStore: ObservableObject {
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
             let errorResponse = try? JSONDecoder().decode(AuthErrorResponse.self, from: data)
+            if path == "/auth/v1/token?grant_type=refresh_token",
+               Self.refreshRejected(status: httpResponse.statusCode, code: errorResponse?.error_code) {
+                throw SessionFailure.invalidRefresh
+            }
             throw NovaAccountError.message(errorResponse?.message ?? errorResponse?.msg ?? "Account request failed (HTTP \(httpResponse.statusCode)).")
         }
         return (data, httpResponse)
+    }
+
+    static func refreshRejected(status: Int, code: String?) -> Bool {
+        guard [400, 401, 403].contains(status), let code else { return false }
+        return ["refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired"].contains(code)
     }
 
     private func accept(_ response: TokenResponse, accessToken: String, refreshToken: String, fallbackEmail: String?) {
@@ -465,9 +534,15 @@ final class NovaAccountStore: ObservableObject {
             refreshToken: refreshToken,
             expiresAt: expiry,
             email: response.user?.email ?? fallbackEmail,
-            isAnonymous: response.user?.isAnonymous ?? false
+            isAnonymous: response.user?.isAnonymous ?? (fallbackEmail == nil && response.user?.email == nil)
         )
+        sessionRevision &+= 1
+        sessionTask = nil
+        sessionLoaded = true
+        needsSessionUnlock = false
+        lastOverviewRefresh = nil
         session = newSession
+        statusMessage = nil
         saveSession(newSession)
     }
 
@@ -499,6 +574,11 @@ final class NovaAccountStore: ObservableObject {
     }
 
     private func clearSession() {
+        sessionRevision &+= 1
+        sessionTask = nil
+        sessionLoaded = true
+        needsSessionUnlock = false
+        lastOverviewRefresh = nil
         session = nil
         isOwner = false
         fiveHourUsagePercent = 0
@@ -517,18 +597,26 @@ final class NovaAccountStore: ObservableObject {
         SecItemDelete(query as CFDictionary)
     }
 
-    private func loadSession() -> NovaAuthSession? {
-        let query: [String: Any] = [
+    private func loadSession(interactive: Bool) throws -> NovaAuthSession? {
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: keychainService,
             kSecAttrAccount as String: keychainAccount,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
         ]
+        if !interactive {
+            let context = LAContext()
+            context.interactionNotAllowed = true
+            query[kSecUseAuthenticationContext as String] = context
+        }
         var result: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
-        return try? JSONDecoder().decode(NovaAuthSession.self, from: data)
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw NovaAccountError.message("Your saved session isn’t available.")
+        }
+        return try JSONDecoder().decode(NovaAuthSession.self, from: data)
     }
 
     private func saveSession(_ session: NovaAuthSession) {
@@ -538,11 +626,19 @@ final class NovaAccountStore: ObservableObject {
             kSecAttrService as String: keychainService,
             kSecAttrAccount as String: keychainAccount
         ]
-        SecItemDelete(query as CFDictionary)
+        let update = [kSecValueData as String: data]
+        let result = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+        if result == errSecSuccess { return }
+        guard result == errSecItemNotFound else {
+            statusMessage = "Keychain couldn’t update the saved session."
+            return
+        }
         var attributes = query
         attributes[kSecValueData as String] = data
         attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(attributes as CFDictionary, nil)
+        if SecItemAdd(attributes as CFDictionary, nil) != errSecSuccess {
+            statusMessage = "Keychain couldn’t save the session."
+        }
     }
 }
 
@@ -617,7 +713,10 @@ private struct TokenStatusResponse: Decodable {
     }
 }
 
+private enum SessionFailure: Error { case invalidRefresh }
+
 private struct AuthErrorResponse: Decodable {
+    let error_code: String?
     let message: String?
     let msg: String?
 }

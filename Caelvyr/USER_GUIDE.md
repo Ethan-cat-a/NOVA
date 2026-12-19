@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.2.1 by Cometbound · macOS 13 or later**
+**Caelvyr 3.2.2 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -43,7 +43,9 @@ Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. 
 ## Use the computer pointer
 
 1. Open a regular window in the app you want to use. In **Caelvyr Agent**, click **Safe** below the mode picker.
-2. Select **Unrestricted → All supported running apps → Enable for this chat** to work across apps. You can also choose a single running app or turn the pointer off. Safe and Medium support one app at a time. Only enable access for an app you trust. If macOS asks, you can grant Accessibility in **System Settings → Privacy & Security → Accessibility** and reconnect. Leave Pointer off to keep using other tools without Accessibility.
+2. Choose **Unrestricted**. Leave **Pointer · Off** for chat and public web search without Accessibility. To control apps, choose **Pointer → All supported running apps** or a specific app, then **Enable for this chat**. Safe and Medium support one app at a time.
+   - Caelvyr checks for existing access silently. If needed, click **Request Accessibility Access…** and review Caelvyr in **System Settings → Privacy & Security → Accessibility**. Return to the picker, click **Recheck** if needed, then **Apply** or **Enable for this chat**. Rechecking alone never enables control.
+   - If macOS dismisses the picker, reopen it and select the app again. After an update, macOS can require approval again for this ad-hoc signed app. Keep one copy of Caelvyr in Applications and run it from there.
 3. Try “Show the controls in Calculator, then point to the 7 key without pressing it.” The black-and-white Caelvyr pointer is separate from your mouse. A move highlights a target. A click presses an actual control through Accessibility. Scrolling works in areas with a vertical scrollbar.
 4. Use **Stop** in the floating bar or the chat to cancel pending steps. Completed clicks cannot be undone by Stop. **Reset** in the access picker clears remembered tool approvals and disconnects the app.
 

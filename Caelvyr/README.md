@@ -3,9 +3,9 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-3.2.1-111111?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 3.2.1 gives the Dock, chat and Ask Caelvyr a new icon. The menu bar shows just the logo.</p>
-  <p><a href="RELEASE_NOTES_v3.2.1.md">Read the Caelvyr 3.2.1 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-3.2.2-111111?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 3.2.2 checks pointer permissions silently, defers loading chats until first use and improves scrolling during replies.</p>
+  <p><a href="RELEASE_NOTES_v3.2.2.md">Read the Caelvyr 3.2.2 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.2.1/Caelvyr-3.2.1.dmg"><strong>↓ Download Caelvyr for Mac · 3.2.1 DMG</strong></a></p>
 </div>
 

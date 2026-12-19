@@ -1,0 +1,86 @@
+import Foundation
+import Sparkle
+
+// Runs without loading chat history, making network requests or asking macOS for permissions.
+@main
+struct Reliability {
+    @MainActor
+    static func main() async throws {
+        for granted in [false, true] {
+            for explicit in [false, true] {
+                var operations = [PointerRequest.Operation]()
+                do {
+                    try await ComputerUse.verifyAccess(requestIfMissing: explicit) { operation in
+                        operations.append(operation)
+                        if !granted { throw PointerPermissionError.accessRequired }
+                    }
+                    precondition(granted)
+                } catch PointerPermissionError.accessRequired {
+                    precondition(!granted)
+                }
+                precondition(operations == (!granted && explicit ? [.status, .prompt] : [.status]))
+            }
+        }
+        enum Unavailable: Error { case disconnected }
+        var calls = 0
+        do {
+            try await ComputerUse.verifyAccess(requestIfMissing: true) { _ in
+                calls += 1
+                throw Unavailable.disconnected
+            }
+            fatalError("A failed helper connection must not grant access")
+        } catch Unavailable.disconnected { precondition(calls == 1) }
+        print("Pointer checks passed with simulated replies. Only a deliberate request can prompt.")
+
+        let status = UpdaterStatus()
+        status.beginCheck()
+        precondition(status.isChecking)
+        status.dismiss()
+        precondition(!status.isChecking && status.message == nil)
+        status.beginCheck()
+        status.foundUpdate(version: "3.2.2", description: "• New version", format: "plain-text")
+        precondition(status.hasReleaseNotes && status.hasAvailableUpdate && !status.isChecking)
+        for code: SUError in [.installationCanceledError, .installationAuthorizeLaterError, .runningFromDiskImageError,
+                              .runningTranslocated, .validationError, .signatureError, .downloadError] {
+            status.beginCheck()
+            status.finishFailure(NSError(domain: SUSparkleErrorDomain, code: Int(code.rawValue)))
+            precondition(!status.isChecking && !status.hasAvailableUpdate)
+            if code == .installationCanceledError || code == .installationAuthorizeLaterError {
+                precondition(status.message == nil && !status.isError)
+            } else {
+                precondition(status.message != nil && status.isError)
+            }
+        }
+        status.beginCheck()
+        status.finishUpToDate()
+        precondition(!status.isChecking && !status.isError)
+        status.dismiss()
+        print("Update availability, note display, cancellation, errors and recovery passed.")
+
+        for status in [400, 401, 403, 408, 429, 500, 503] {
+            precondition(NovaAccountStore.refreshRejected(status: status, code: "refresh_token_not_found") == [400,401,403].contains(status))
+            precondition(!NovaAccountStore.refreshRejected(status: status, code: "request_timeout"))
+            precondition(!NovaAccountStore.refreshRejected(status: status, code: nil))
+        }
+        precondition(!AppDelegate.snapOpen(exposed: 212, travel: 425))
+        precondition(AppDelegate.snapOpen(exposed: 212.5, travel: 425))
+        precondition(AppDelegate.snapOpen(exposed: 425, travel: 425))
+        print("Session error classification and drawer thresholds passed.")
+
+        let stream = NovaResponseStreamBuffer()
+        stream.append("")
+        stream.append("Hello")
+        precondition(stream.text == "Hello")
+        let chunk = "中👩🏽‍💻e\u{301}\n"
+        for _ in 0..<3000 { stream.append(chunk) }
+        let expected = "Hello" + String(repeating: chunk, count: 3000)
+        precondition(stream.completeText.utf8.elementsEqual(expected.utf8))
+        stream.flush()
+        stream.flush()
+        precondition(stream.text.utf8.elementsEqual(expected.utf8))
+        stream.append("done")
+        try await Task.sleep(nanoseconds: 180_000_000)
+        precondition(stream.text == expected + "done")
+        print("Immediate first text and lossless streaming passed for \(stream.text.utf8.count) UTF-8 bytes.")
+    }
+}
