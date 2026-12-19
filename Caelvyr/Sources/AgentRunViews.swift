@@ -42,11 +42,11 @@ struct AgentRunBar: View {
                 .help("Stop this reply and send a new message in Safe mode (⌘Return). Files won’t be reattached.")
             }
             .padding(.leading, 12).padding(.trailing, 5).padding(.vertical, 5)
-            .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 13))
+            .caelvyrCard(highlighted: true)
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(CaelvyrTheme.canvas)
-        .overlay(alignment: .top) { Divider() }
+        .overlay(alignment: .top) { CaelvyrRule() }
     }
 }
 

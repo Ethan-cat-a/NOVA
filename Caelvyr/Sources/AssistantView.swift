@@ -88,9 +88,9 @@ struct AssistantView: View {
     @StateObject private var accountStore = NovaAccountStore.shared
     @StateObject private var documentLibrary = DocumentLibraryStore.shared
 
-    private let accent = CaelvyrTheme.ink
+    private let accent = CaelvyrTheme.deepViolet
     private let ink = Color.primary
-    private let muted = Color.secondary
+    private let muted = CaelvyrTheme.secondaryInk
     private let selectedTextDefaultPrompt = "Explain this selected text in plain language, define key terms, and give one short example."
     private let studyGuidePrompt = """
         Create a polished study guide from the supplied source material. Begin with a descriptive Markdown title, then include a short overview, key ideas and definitions, important steps or formulas when present, and brief examples grounded in the source. Add a Sources section with the exact supplied file names and PDF page numbers when available. Finish with five self-test questions and a separate answer key. Do not invent facts, formulas, dates, page numbers, or citations. Mark uncertainty and mention if the extracted source is incomplete. Return only the complete guide, with no conversational preface or closing.
@@ -100,7 +100,7 @@ struct AssistantView: View {
         HStack(spacing: 0) {
             if isWindowPresentation && isWorkspaceSidebarVisible {
                 workspaceSidebar
-                Divider()
+                Rectangle().fill(CaelvyrTheme.rule).frame(width: 1)
             }
 
             VStack(spacing: 0) {
@@ -141,9 +141,8 @@ struct AssistantView: View {
                     .padding(.vertical, 7)
                     .background((updateStatus.isError ? Color.orange : accent).opacity(0.07))
                 }
-                Divider()
                 modeBar
-                Divider()
+                CaelvyrRule()
                 conversation
                 if let request = model.pendingAgentToolApproval {
                     AgentApprovalCard(request: request) { decision in
@@ -169,12 +168,11 @@ struct AssistantView: View {
             minHeight: isWindowPresentation ? 600 : 500
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CaelvyrTheme.canvas)
-        .tint(CaelvyrTheme.ink)
+        .caelvyrPanel()
         .overlay {
             if showsCommandPalette {
                 ZStack {
-                    Color.black.opacity(0.19)
+                    CaelvyrTheme.deepViolet.opacity(0.14)
                         .ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture {
@@ -502,10 +500,10 @@ struct AssistantView: View {
     private var workspaceSidebar: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                NovaAvatarView(size: 28, isActive: model.isSending)
+                NovaAvatarView(size: 34, isActive: model.isSending)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Caelvyr")
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .font(.system(size: 17, weight: .bold, design: .rounded))
                     Text(CaelvyrBrand.byline)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(muted)
@@ -532,13 +530,13 @@ struct AssistantView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 19)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 11)
             }
-            .buttonStyle(SendActionStyle(shape: RoundedRectangle(cornerRadius: 6, style: .continuous)))
+            .buttonStyle(SendActionStyle(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)))
             .accessibilityLabel("Start a new chat")
 
             HStack(spacing: 7) {
-                Image(systemName: "magnifyingglass").foregroundStyle(muted)
+                Image(systemName: "magnifyingglass").foregroundStyle(accent)
                 TextField("Search chats", text: $workspaceSearchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 11))
@@ -546,14 +544,14 @@ struct AssistantView: View {
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 8)
-            .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+            .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 13))
+            .overlay(RoundedRectangle(cornerRadius: 13).stroke(CaelvyrTheme.rule, lineWidth: 1))
 
             HStack {
                 Text("RECENT CHATS")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .tracking(0.8)
-                    .foregroundStyle(muted)
+                    .foregroundStyle(accent)
                 Spacer()
                 Text("\(matchingWorkspaceThreads.count)")
                     .font(.system(size: 9, weight: .medium))
@@ -583,17 +581,18 @@ struct AssistantView: View {
                 .scrollIndicators(.visible)
             }
 
-            Divider()
+            CaelvyrRule()
 
             Text("WORKSPACE TOOLS")
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: 10, weight: .bold))
                 .tracking(0.8)
-                .foregroundStyle(muted)
+                .foregroundStyle(accent)
                 .padding(.horizontal, 4)
 
             Button { showsMemory = true } label: {
                 Label("Memory", systemImage: "brain")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 7)
@@ -603,7 +602,8 @@ struct AssistantView: View {
 
             Button { showsDocumentLibrary = true } label: {
                 Label("My Documents", systemImage: "folder")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 7)
@@ -616,7 +616,8 @@ struct AssistantView: View {
                 chooseProjectFolderForPatch()
             } label: {
                 Label("Open coding project…", systemImage: "folder.badge.gearshape")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 7)
@@ -661,28 +662,32 @@ struct AssistantView: View {
                 Button(action: openWord) { Label("Open Microsoft Word", systemImage: "doc.richtext") }
             } label: {
                 Label("Tools and apps", systemImage: "wrench.and.screwdriver")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 7)
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
             .help("Documents, Git status, Word and connected app actions")
 
-            HStack(spacing: 6) {
-                Circle().fill(connectionIndicatorColor).frame(width: 6, height: 6)
-                Text(connectionIndicatorTitle)
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(muted)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
+            Button { showsCommandPalette = true } label: {
+                HStack {
+                    Label("Find an action", systemImage: "command")
+                    Spacer()
+                    Text("⌘K").monospaced()
+                }
+                .padding(.horizontal, 2)
             }
-            .padding(.horizontal, 4)
-            .padding(.top, 2)
+            .buttonStyle(LavenderButtonStyle())
+            .help("Open command palette")
         }
-        .padding(11)
+        .padding(14)
         .frame(width: 250)
-        .background(CaelvyrTheme.canvas)
+        .background(LinearGradient(colors: [CaelvyrTheme.lavender.opacity(0.68), .white, CaelvyrTheme.control],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 
     private func workspaceThreadRow(_ thread: ChatThread) -> some View {
@@ -696,11 +701,11 @@ struct AssistantView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(thread.title)
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .foregroundStyle(ink)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(thread.id == model.activeThreadID ? accent : ink)
                         .lineLimit(1)
-                    Text(workspacePreview(for: thread))
-                        .font(.system(size: 9.5))
+                    Text(thread.historyPreview(limit: 80))
+                        .font(.system(size: 10.5))
                         .foregroundStyle(muted)
                         .lineLimit(2)
                 }
@@ -708,10 +713,10 @@ struct AssistantView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 7)
-            .contentShape(RoundedRectangle(cornerRadius: 8))
+            .contentShape(RoundedRectangle(cornerRadius: 13))
             .background(
                 thread.id == model.activeThreadID ? CaelvyrTheme.lavender : Color.clear,
-                in: RoundedRectangle(cornerRadius: 8)
+                in: RoundedRectangle(cornerRadius: 13)
             )
         }
         .buttonStyle(.plain)
@@ -728,18 +733,19 @@ struct AssistantView: View {
         .accessibilityLabel("Open chat: \(thread.title)")
     }
 
-    private func workspacePreview(for thread: ChatThread) -> String {
-        guard let message = thread.messages.reversed().first(where: {
-            !(($0.displayContent ?? $0.content).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }) else { return "No messages yet" }
-        let content = (message.displayContent ?? message.content)
-            .replacingOccurrences(of: "\n", with: " ")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return String(content.prefix(80))
+    private var connectionLabel: some View {
+        HStack(spacing: 5) {
+            Circle().fill(connectionIndicatorColor).frame(width: 6, height: 6)
+            Text(connectionIndicatorTitle)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(muted)
+                .lineLimit(1)
+        }
+        .help(model.lastError ?? connectionIndicatorTitle)
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: isWindowPresentation ? 8 : 5) {
             if isWindowPresentation && !isWorkspaceSidebarVisible {
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) { isWorkspaceSidebarVisible = true }
@@ -748,44 +754,41 @@ struct AssistantView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(muted)
                         .frame(width: 28, height: 29)
-                        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                        .caelvyrPill()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Show chat sidebar")
                 .help("Show chat sidebar")
             }
-            NovaAvatarView(size: 40, isActive: model.isSending)
+            if !isWindowPresentation || !isWorkspaceSidebarVisible {
+                NovaAvatarView(size: 34, isActive: model.isSending)
+            }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("Caelvyr")
+                Text(isWindowPresentation && isWorkspaceSidebarVisible ? model.currentThread.title : "Caelvyr")
                     .font(.system(size: 17, weight: .semibold, design: .rounded))
                     .tracking(-0.15)
                     .foregroundStyle(ink)
                     .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                Button {
-                    if let error = model.lastError {
-                        let title = model.connectionStatus == "Connection unavailable" ? "Connection unavailable" : "Request failed"
-                        showNotice(title, message: error)
-                    } else if !model.isConnected, !model.isSending, !model.isCheckingConnection {
-                        Task { await model.checkConnection() }
+                    .truncationMode(.tail)
+                if model.isSending || model.isCheckingConnection || (model.isConnected && model.lastError == nil) {
+                    connectionLabel
+                } else {
+                    Button {
+                        if let error = model.lastError {
+                            let title = model.connectionStatus == "Connection unavailable" ? "Connection unavailable" : "Request failed"
+                            showNotice(title, message: error)
+                        } else {
+                            Task { await model.checkConnection() }
+                        }
+                    } label: {
+                        connectionLabel
                     }
-                } label: {
-                    HStack(spacing: 5) {
-                        Circle().fill(connectionIndicatorColor).frame(width: 6, height: 6)
-                        Text(connectionIndicatorTitle)
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(muted)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
+                    .buttonStyle(.plain)
+                    .help(model.lastError ?? "Click to retry the Caelvyr connection")
                 }
-                .buttonStyle(.plain)
-                .disabled(model.isSending || model.isCheckingConnection || (model.isConnected && model.lastError == nil))
-                .help(model.lastError ?? (model.isConnected ? "Caelvyr is connected" : "Click to retry the Caelvyr connection"))
             }
-            .layoutPriority(1)
-            Spacer(minLength: 4)
+            .frame(minWidth: 68, maxWidth: .infinity, alignment: .leading)
             Button(action: onCheckForUpdates) {
                 HStack(spacing: 5) {
                     Image(systemName: updateStatus.isChecking ? "arrow.triangle.2.circlepath" : "arrow.down.circle")
@@ -796,7 +799,7 @@ struct AssistantView: View {
                 .foregroundStyle(accent)
                 .padding(.horizontal, 8)
                 .frame(height: 29)
-                .background(accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 8))
+                .caelvyrPill()
             }
             .buttonStyle(.plain)
             .disabled(updateStatus.isChecking)
@@ -808,9 +811,9 @@ struct AssistantView: View {
             Button { showsChatHistory = true } label: {
                 Image(systemName: "clock.arrow.circlepath")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(muted)
+                    .foregroundStyle(accent)
                     .frame(width: 29, height: 29)
-                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                    .caelvyrPill()
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Search chat history")
@@ -864,9 +867,9 @@ struct AssistantView: View {
             Button { showsAccountSheet = true } label: {
                 Image(systemName: accountStore.hasSession ? "person.crop.circle.badge.checkmark" : "person.crop.circle")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(accountStore.hasSession ? accent : muted)
+                    .foregroundStyle(accent)
                     .frame(width: 29, height: 29)
-                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                    .caelvyrPill()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(accountStore.hasSession ? "Caelvyr account" : "Sign in to Caelvyr")
@@ -875,9 +878,9 @@ struct AssistantView: View {
             Button(action: onTogglePresentation) {
                 Image(systemName: isWindowPresentation ? "sidebar.left" : "macwindow")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(muted)
+                    .foregroundStyle(accent)
                     .frame(width: 29, height: 29)
-                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                    .caelvyrPill()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isWindowPresentation ? "Switch to side drawer" : "Open resizable window")
@@ -928,87 +931,106 @@ struct AssistantView: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(muted)
+                    .foregroundStyle(accent)
                     .frame(width: 29, height: 29)
-                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                    .caelvyrPill()
             }
-            .menuStyle(.borderlessButton)
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(.plain)
             .help("More options and chat history")
 
             Button(action: onHide) {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(muted)
+                    .foregroundStyle(accent)
                     .frame(width: 27, height: 27)
-                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
+                    .caelvyrPill()
             }
             .buttonStyle(.plain)
             .help("Hide (⌘⇧Space to reopen)")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(CaelvyrTheme.canvas)
+        .padding(.horizontal, isWindowPresentation ? 20 : 12)
+        .padding(.top, 14)
+        .padding(.bottom, 6)
+        .background(LinearGradient(colors: [CaelvyrTheme.control, .white], startPoint: .top, endPoint: .bottom))
         .sheet(isPresented: $showsAccountSheet) {
             NovaAccountView(store: accountStore)
         }
     }
 
+    @ViewBuilder
     private var modeBar: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Menu {
-                ForEach(NovaMode.allCases) { mode in
-                    Button {
-                        model.setMode(mode)
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: mode.symbol)
-                                .frame(width: 16)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(mode.title)
-                                Text(mode.subtitle)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 12)
-                            if model.currentMode == mode {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 10, weight: .semibold))
-                            }
-                        }
-                        .frame(minWidth: 250, alignment: .leading)
-                    }
-                    .help(mode.subtitle)
-                }
-            } label: {
-                ModeLabel(mode: model.currentMode)
+        HStack(spacing: 10) {
+            modePicker
+                .frame(width: ModeLabel.width)
+            if isWindowPresentation {
+                modeDetail
+            } else {
+                Spacer(minLength: 0)
             }
-            // The borderless macOS menu strips custom label backgrounds and colors.
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .disabled(model.isSending)
-            .accessibilityLabel("Choose Caelvyr mode")
-            .accessibilityValue(model.currentMode.title)
-            .help("Choose a response style")
-
-            HStack(spacing: 8) {
-                if model.currentMode == .csAgent {
-                    AgentAccessPicker(model: model)
-                    Spacer(minLength: 0)
-                } else {
-                    Text(model.currentMode.subtitle)
-                        .font(.system(size: 10, weight: .regular))
-                        .foregroundStyle(muted)
-                        .lineLimit(1)
-                        .padding(.leading, 2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                creditMeter
-            }
+            creditMeter
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(CaelvyrTheme.canvas)
+        .padding(.horizontal, isWindowPresentation ? 20 : 12)
+        .padding(.vertical, 10)
+        if !isWindowPresentation && model.currentMode == .csAgent {
+            AgentAccessPicker(model: model)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 8)
+        }
+    }
+
+    private var modeDetail: some View {
+        HStack {
+            if model.currentMode == .csAgent {
+                AgentAccessPicker(model: model)
+            } else {
+                Text(model.currentMode.subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(muted)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var modePicker: some View {
+        Menu {
+            ForEach(NovaMode.allCases) { mode in
+                Button {
+                    model.setMode(mode)
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: mode.symbol)
+                            .frame(width: 16)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(mode.title)
+                            Text(mode.subtitle)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 12)
+                        if model.currentMode == mode {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 10, weight: .semibold))
+                        }
+                    }
+                    .frame(minWidth: 250, alignment: .leading)
+                }
+                .help(mode.subtitle)
+            }
+        } label: {
+            ModeLabel(mode: model.currentMode)
+        }
+        // The borderless macOS menu strips custom label backgrounds and colors.
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .disabled(model.isSending)
+        .accessibilityLabel("Choose Caelvyr mode")
+        .accessibilityValue(model.currentMode.title)
+        .help("Choose a response style")
     }
 
     private var creditMeter: some View {
@@ -1060,8 +1082,8 @@ struct AssistantView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
-            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(nsColor: .separatorColor).opacity(0.7), lineWidth: 0.7))
+            .background(CaelvyrTheme.control, in: Capsule())
+            .overlay(Capsule(style: .circular).strokeBorder(CaelvyrTheme.rule))
             .contentShape(RoundedRectangle(cornerRadius: 9))
         }
         .buttonStyle(.plain)
@@ -1182,8 +1204,10 @@ struct AssistantView: View {
                                 }
                             }
                     }
-                    .padding(.horizontal, 15)
-                    .padding(.top, 17)
+                    .frame(maxWidth: 820)
+                    .padding(.horizontal, isWindowPresentation ? 24 : 14)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, isWindowPresentation ? 24 : 16)
                     .padding(.bottom, 15)
                     .background {
                         ConversationScrollObserver(onScroll: handleConversationScroll)
@@ -1243,7 +1267,7 @@ struct AssistantView: View {
                             .padding(.horizontal, 11)
                             .padding(.vertical, 8)
                             .background(CaelvyrTheme.canvas, in: Capsule())
-                            .overlay(Capsule().stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+                            .overlay(Capsule().stroke(CaelvyrTheme.rule, lineWidth: 1))
                             .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
                     }
                     .buttonStyle(.plain)
@@ -1278,28 +1302,24 @@ struct AssistantView: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 15) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Your AI, one shortcut away.")
-                    .font(.system(size: 25, weight: .bold, design: .rounded))
-                    .tracking(-0.7)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("What can I help with?")
+                    .font(.system(size: isWindowPresentation ? 30 : 24, weight: .bold, design: .rounded))
+                    .tracking(-0.6)
                     .foregroundStyle(ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Copy a passage in any app, then ask Caelvyr from the header or this welcome screen.")
-                    .font(.system(size: 12.5))
-                    .lineSpacing(3)
+                Text("Ask a question below or use text you’ve copied.")
+                    .font(.system(size: 13))
                     .foregroundStyle(muted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+
             clipboardQuickActions
+
             if viewState.showFirstRunTip {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "bolt.fill")
                         .foregroundStyle(CaelvyrTheme.violet)
-                    Text("For an instant answer from selected text, use Services → Ask Caelvyr About Selection. Or copy a passage and use Ask Caelvyr here or from the purple lightning button above.")
+                    Text("Select text and press ⌃⇧Space for Quick Actions, or choose Ask Caelvyr About Selection in Services.")
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Guide", action: onShowGuide)
-                        .buttonStyle(.borderless)
-                        .font(.system(size: 10, weight: .semibold))
                     Spacer(minLength: 0)
                     Button { viewState.dismissFirstRunTip() } label: {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
@@ -1312,41 +1332,52 @@ struct AssistantView: View {
                 .padding(9)
                 .background(accent.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
             }
-            VStack(spacing: 8) {
+            VStack(spacing: 9) {
                 starter("Help me write something", subtitle: "Email, essay, or a clear reply", icon: "pencil.line") {
                     model.input = "Help me write something. Ask any essential questions first, then draft it clearly."
                     inputFocused = true
                 }
-                DisclosureGroup("More examples", isExpanded: $viewState.showMoreExamples) {
-                    VStack(spacing: 8) {
-                        starter("Explain this simply", subtitle: "Make a difficult concept easier", icon: "sparkles") {
-                            model.input = "Explain this concept simply, step by step, with a quick example: "
-                            inputFocused = true
-                        }
-                        starter("Help with code", subtitle: "Debug, build, or improve a project", icon: "chevron.left.forwardslash.chevron.right") {
-                            model.setMode(.csAgent)
-                            model.input = "Help me debug or improve this code:\n"
-                            inputFocused = true
-                        }
+                if isWindowPresentation {
+                    moreStarters
+                } else {
+                    DisclosureGroup("More examples", isExpanded: $viewState.showMoreExamples) {
+                        moreStarters.padding(.top, 8)
                     }
-                    .padding(.top, 8)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(accent)
                 }
             }
+
             HStack(spacing: 5) {
-                Image(systemName: "command.circle").font(.system(size: 11))
-                Text("⌘⇧Space opens Caelvyr · ⌘K finds any action")
+                if !isWindowPresentation || !isWorkspaceSidebarVisible {
+                    Text("⌘K to find an action")
+                }
                 Spacer(minLength: 0)
                 Button("Quick Start Guide", action: onShowGuide)
                     .buttonStyle(.borderless)
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(accent)
             }
-            .font(.system(size: 10, weight: .medium))
+            .font(.system(size: 11, weight: .medium))
             .foregroundStyle(muted.opacity(0.92))
             .padding(.top, 2)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 9)
+        .frame(maxWidth: 560, alignment: .leading)
+        .padding(.vertical, isWindowPresentation ? 20 : 6)
+    }
+
+    private var moreStarters: some View {
+        VStack(spacing: 9) {
+            starter("Explain this simply", subtitle: "Make a difficult concept easier", icon: "sparkles") {
+                model.input = "Explain this concept simply, step by step, with a quick example: "
+                inputFocused = true
+            }
+            starter("Help with code", subtitle: "Debug, build, or improve a project", icon: "chevron.left.forwardslash.chevron.right") {
+                model.setMode(.csAgent)
+                model.input = "Help me debug or improve this code:\n"
+                inputFocused = true
+            }
+        }
     }
 
     private var clipboardQuickActions: some View {
@@ -1357,13 +1388,9 @@ struct AssistantView: View {
                 ForEach([ClipboardQuickAction.summarize, .rewrite]) { action in
                     Button { runClipboardQuickAction(action) } label: {
                         Label(action.title, systemImage: action.icon)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(CaelvyrTheme.deepViolet)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(CaelvyrTheme.lavender.opacity(0.72), in: RoundedRectangle(cornerRadius: 9))
+                            .frame(maxWidth: .infinity, minHeight: 34)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(LavenderButtonStyle())
                 }
             }
         }
@@ -1376,17 +1403,16 @@ struct AssistantView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(accent)
                     .frame(width: 32, height: 32)
-                    .background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+                    .caelvyrPill()
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(ink)
-                    Text(subtitle).font(.system(size: 10.5)).foregroundStyle(muted)
+                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(ink)
+                    Text(subtitle).font(.system(size: 11.5)).foregroundStyle(muted)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.up.left").font(.system(size: 10, weight: .semibold)).foregroundStyle(muted.opacity(0.75))
             }
             .padding(9)
-            .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+            .caelvyrCard(radius: 16)
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
@@ -1829,7 +1855,7 @@ struct AssistantView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background(CaelvyrTheme.control, in: Capsule())
-        .overlay(Capsule().stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+        .overlay(Capsule().stroke(CaelvyrTheme.rule, lineWidth: 1))
         .help("\(attachment.kind.label) · \(attachment.extractedText.count.formatted()) characters extracted. Review or remove this file.")
     }
 
@@ -1880,7 +1906,7 @@ struct AssistantView: View {
                 .font(.system(size: 10))
                 .foregroundStyle(Color.orange)
             }
-            HStack(alignment: .bottom, spacing: 8) {
+            HStack(alignment: .bottom, spacing: 6) {
                 Menu {
                     Button {
                         if documentLibrary.folders.isEmpty {
@@ -1916,16 +1942,14 @@ struct AssistantView: View {
                 } label: {
                     Image(systemName: "books.vertical")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle((viewState.useDocumentLibrary || viewState.useGitContext) ? CaelvyrTheme.violet : muted)
-                        .frame(width: 32, height: 38)
-                        .background(
-                            (viewState.useDocumentLibrary || viewState.useGitContext) ? CaelvyrTheme.violet.opacity(0.10) : CaelvyrTheme.control,
-                            in: RoundedRectangle(cornerRadius: 10)
-                        )
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke((viewState.useDocumentLibrary || viewState.useGitContext) ? CaelvyrTheme.violet.opacity(0.35) : Color(nsColor: .separatorColor), lineWidth: 1))
+                        .frame(width: 34, height: 34)
+                        .foregroundStyle(viewState.useDocumentLibrary || viewState.useGitContext ? Color.white : accent)
+                        .background(viewState.useDocumentLibrary || viewState.useGitContext ? CaelvyrTheme.violet : CaelvyrTheme.lavender, in: Circle())
                 }
-                .menuStyle(.borderlessButton)
-                .frame(width: 32, height: 38)
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .frame(width: 34, height: 34)
                 .accessibilityLabel(viewState.useGitContext ? "Git status enabled for next message" : (viewState.useDocumentLibrary ? "My Documents enabled for next message" : "Use My Documents for next message"))
                 .help("Choose My Documents or Git context, or manage Memory")
 
@@ -2009,13 +2033,13 @@ struct AssistantView: View {
                 } label: {
                     Image(systemName: "paperclip")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(muted)
-                        .frame(width: 32, height: 38)
-                        .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+                        .frame(width: 34, height: 34)
+                        .caelvyrPill()
                 }
-                .menuStyle(.borderlessButton)
-                .frame(width: 32, height: 38)
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .frame(width: 34, height: 34)
                 .help("Attach source files, capture a screen, add copied text, or open CS Agent tools")
 
                 TextField(
@@ -2034,11 +2058,9 @@ struct AssistantView: View {
                     .focused($inputFocused)
                     .disabled(viewState.isSearchingDocumentLibrary)
                     .onSubmit { sendMessage() }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .frame(minHeight: 38)
-                    .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 11))
-                    .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 34)
 
                 Button { sendMessage() } label: {
                     HStack(spacing: 5) {
@@ -2052,14 +2074,18 @@ struct AssistantView: View {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, viewState.makeWordDocument || model.isSending ? 10 : 0)
-                    .frame(minWidth: 38, minHeight: 38)
+                    .frame(minWidth: 34, minHeight: 34)
                 }
-                .buttonStyle(SendActionStyle(shape: RoundedRectangle(cornerRadius: 11), stopping: model.isSending))
+                .buttonStyle(SendActionStyle(shape: Capsule(), stopping: model.isSending))
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(viewState.isSearchingDocumentLibrary || (!model.isSending && model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && viewState.contextAttachments.isEmpty))
                 .accessibilityLabel(model.isSending ? "Stop response" : "Send message")
                 .help(model.isSending ? "Stop response" : (viewState.makeWordDocument ? "Create or fill a Word document (⌘Return)" : "Send message (⌘Return)"))
             }
+            .padding(7)
+            .caelvyrCard(radius: 21, highlighted: inputFocused || viewState.isTargetingContext)
+            .shadow(color: CaelvyrTheme.violet.opacity(inputFocused ? 0.12 : 0.06), radius: 9, y: 3)
+
             if viewState.isExtractingContext {
                 HStack(spacing: 7) {
                     ProgressView().controlSize(.small).scaleEffect(0.75)
@@ -2142,11 +2168,12 @@ struct AssistantView: View {
             .font(.system(size: 9, weight: .medium))
             .foregroundStyle(muted.opacity(0.82))
         }
-        .padding(.horizontal, 13)
-        .padding(.top, 11)
+        .frame(maxWidth: 820)
+        .padding(.horizontal, isWindowPresentation ? 24 : 12)
+        .padding(.top, 12)
         .padding(.bottom, 11)
         .background(CaelvyrTheme.canvas)
-        .overlay(alignment: .top) { Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1) }
+
     }
 }
 
@@ -2174,7 +2201,7 @@ private struct AgentApprovalCard: View {
                     .padding(9)
             }
             .frame(minHeight: 40, idealHeight: 65, maxHeight: 100)
-            .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
+            .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 9))
             if request.allowsChat {
                 Toggle("Allow this tool for this chat", isOn: $remember)
                     .toggleStyle(.checkbox).font(.system(size: 12))
@@ -2189,14 +2216,13 @@ private struct AgentApprovalCard: View {
                     decide(remember ? .allowForChat : .allowOnce)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Color.primary)
+                .tint(CaelvyrTheme.violet)
                 .foregroundStyle(CaelvyrTheme.canvas)
             }
         }
         .padding(14)
-        .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 17))
-        .overlay(RoundedRectangle(cornerRadius: 17).stroke(Color.primary.opacity(0.14)))
-        .shadow(color: .black.opacity(0.06), radius: 8, y: 3)
+        .caelvyrCard(highlighted: true)
+        .shadow(color: CaelvyrTheme.violet.opacity(0.12), radius: 8, y: 3)
         .frame(maxWidth: 640)
         .padding(12)
     }
@@ -2259,7 +2285,7 @@ private struct DocumentLibraryManagerSheet: View {
             HStack(spacing: 9) {
                 Image(systemName: "books.vertical.fill")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(CaelvyrTheme.ink)
+                    .foregroundStyle(CaelvyrTheme.deepViolet)
                 Text("My Documents")
                     .font(.system(size: 17, weight: .bold))
                 Spacer()
@@ -2277,14 +2303,14 @@ private struct DocumentLibraryManagerSheet: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 72)
-                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
+                    .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 10))
             } else {
                 ScrollView {
                     VStack(spacing: 6) {
                         ForEach(store.folders) { folder in
                             HStack(spacing: 9) {
                                 Image(systemName: "folder.fill")
-                                    .foregroundStyle(CaelvyrTheme.ink)
+                                    .foregroundStyle(CaelvyrTheme.deepViolet)
                                 Text(folder.name)
                                     .font(.system(size: 12, weight: .medium))
                                     .lineLimit(1)
@@ -2300,7 +2326,7 @@ private struct DocumentLibraryManagerSheet: View {
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
-                            .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 9))
+                            .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 9))
                         }
                     }
                 }
@@ -2327,6 +2353,7 @@ private struct DocumentLibraryManagerSheet: View {
         .padding(20)
         .frame(width: 430)
         .frame(minHeight: 320)
+        .caelvyrPanel()
     }
 
     private func addFolders() {
@@ -2409,7 +2436,7 @@ private struct ChatHistoryPopover: View {
             .padding(.horizontal, 9)
             .padding(.vertical, 8)
             .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(CaelvyrTheme.rule, lineWidth: 1))
 
             if matchingThreads.isEmpty {
                 VStack(spacing: 7) {
@@ -2435,8 +2462,7 @@ private struct ChatHistoryPopover: View {
         }
         .padding(14)
         .frame(width: 360, height: 390)
-        .background(CaelvyrTheme.canvas)
-        .tint(CaelvyrTheme.ink)
+        .caelvyrPanel()
     }
 
     private func historyRow(_ thread: ChatThread) -> some View {
@@ -2460,7 +2486,7 @@ private struct ChatHistoryPopover: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
-                        Text(preview(for: thread))
+                        Text(thread.historyPreview(limit: 120))
                             .font(.system(size: 10))
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
@@ -2499,17 +2525,20 @@ private struct ChatHistoryPopover: View {
             in: RoundedRectangle(cornerRadius: 8)
         )
     }
+}
 
-    private func preview(for thread: ChatThread) -> String {
-        guard let message = thread.messages.reversed().first(where: {
-            !(($0.displayContent ?? $0.content).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }) else {
-            return "No messages yet"
+extension ChatThread {
+    func historyPreview(limit: Int) -> String {
+        for message in messages.reversed() {
+            let text = (message.displayContent ?? message.content).drop(while: { $0.isWhitespace })
+            guard !text.isEmpty else { continue }
+            let snippet = String(text.prefix(limit)).replacingOccurrences(of: "\n", with: " ")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard message.role == .assistant else { return snippet }
+            return snippet.replacingOccurrences(of: "**", with: "")
+                .replacingOccurrences(of: "`", with: "")
         }
-        let content = (message.displayContent ?? message.content)
-            .replacingOccurrences(of: "\n", with: " ")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return String(content.prefix(120))
+        return "No messages yet"
     }
 }
 
@@ -2520,8 +2549,8 @@ private struct ContextReviewPopover: View {
     let onCreateStudyNotes: () -> Void
 
     private let ink = Color.primary
-    private let muted = Color.secondary
-    private let accent = CaelvyrTheme.ink
+    private let muted = CaelvyrTheme.secondaryInk
+    private let accent = CaelvyrTheme.deepViolet
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
@@ -2564,7 +2593,7 @@ private struct ContextReviewPopover: View {
                     .padding(9)
             }
             .frame(height: 190)
-            .background(Color(nsColor: .underPageBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 8))
 
             HStack {
                 Text(attachment.wasTruncated
@@ -2588,6 +2617,7 @@ private struct ContextReviewPopover: View {
         }
         .padding(14)
         .frame(width: 390)
+        .caelvyrPanel()
     }
 }
 
@@ -2658,7 +2688,7 @@ private struct AssistantCommandPalette: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 4)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 5))
+                    .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 5))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
@@ -2766,9 +2796,8 @@ private struct AssistantCommandPalette: View {
             .padding(.vertical, 9)
         }
         .frame(width: width)
-        .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(nsColor: .separatorColor).opacity(0.7), lineWidth: 1))
-        .shadow(color: .black.opacity(0.18), radius: 26, y: 12)
+        .caelvyrCard(radius: 20, highlighted: true)
+        .shadow(color: CaelvyrTheme.deepViolet.opacity(0.2), radius: 24, y: 10)
         .onChange(of: searchText) { _ in selectedIndex = 0 }
         .onAppear { searchFocused = true }
         .onExitCommand(perform: onDismiss)
@@ -2853,8 +2882,7 @@ private struct WordDocumentEditor: View {
         }
         .padding(18)
         .frame(minWidth: 500, minHeight: 420)
-        .background(CaelvyrTheme.canvas)
-        .tint(CaelvyrTheme.ink)
+        .caelvyrPanel()
         .alert("Couldn’t save the document", isPresented: Binding(
             get: { saveError != nil },
             set: { if !$0 { saveError = nil } }
@@ -3010,7 +3038,7 @@ private struct UpdateReleaseNotesPopover: View {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "sparkle")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(CaelvyrTheme.ink)
+                                .foregroundStyle(CaelvyrTheme.deepViolet)
                                 .padding(.top, 2)
                             Text(note)
                                 .font(.system(size: 12))
@@ -3031,6 +3059,7 @@ private struct UpdateReleaseNotesPopover: View {
         }
         .padding(16)
         .frame(width: 310)
+        .caelvyrPanel()
     }
 }
 
@@ -3041,8 +3070,8 @@ private struct ClipboardActionPopover: View {
     let onRun: (RewriteTone) -> Void
 
     private let ink = Color.primary
-    private let muted = Color.secondary
-    private let accent = CaelvyrTheme.ink
+    private let muted = CaelvyrTheme.secondaryInk
+    private let accent = CaelvyrTheme.deepViolet
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
@@ -3068,7 +3097,7 @@ private struct ClipboardActionPopover: View {
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
                 .padding(10)
-                .background(Color(nsColor: .underPageBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
+                .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 9))
 
             Text(characterCountLabel)
                 .font(.system(size: 10, weight: .medium))
@@ -3103,6 +3132,7 @@ private struct ClipboardActionPopover: View {
         }
         .padding(16)
         .frame(width: 320)
+        .caelvyrPanel()
     }
 
     private var characterCountLabel: String {
@@ -3225,24 +3255,25 @@ private struct MessageBubble: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 if !isUser {
-                    Text("CAELVYR").font(.system(size: 9, weight: .bold)).tracking(0.7).foregroundStyle(Color.secondary)
+                    Text("Caelvyr")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundStyle(CaelvyrTheme.deepViolet)
                 }
                 if !isUser && isStreaming, let streamBuffer {
                     StreamingResponseText(buffer: streamBuffer, onTextUpdate: onStreamTextUpdate)
                 } else if !isUser && !isStreaming {
                     MarkdownResponseView(content: message.content, accent: accent, onCopyCode: onCopyCode)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13.5))
                         .lineSpacing(3)
                         .foregroundStyle(Color.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityAction(named: Text("Copy response")) { onCopy() }
                 } else {
                     Text(message.displayContent ?? message.content)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13.5))
                         .lineSpacing(3)
                         .textSelection(.enabled)
                         .foregroundColor(isUser ? .white : Color(nsColor: .labelColor))
-                        .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityAction(named: Text("Copy response")) {
                             if !isUser { onCopy() }
                         }
@@ -3380,20 +3411,18 @@ private struct MessageBubble: View {
                     .padding(.top, 7)
                 }
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, 9)
-            .background(isUser ? accent : CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isUser ? Color.clear : Color(nsColor: .separatorColor), lineWidth: 1))
-            .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
-            if isUser {
-                Image(systemName: "person.fill")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 24, height: 24)
-                    .background(accent, in: RoundedRectangle(cornerRadius: 8))
-            } else {
-                Spacer(minLength: 0).frame(maxWidth: 4)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+                if isUser {
+                    shape.fill(CaelvyrTheme.action)
+                } else {
+                    shape.fill(CaelvyrTheme.wash)
+                        .overlay(shape.strokeBorder(CaelvyrTheme.rule))
+                }
             }
+            .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
         }
         .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
         .onHover { isHovered = $0 }
@@ -3410,7 +3439,7 @@ private struct MessageBubble: View {
         }
         .frame(maxHeight: 115)
         .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(CaelvyrTheme.rule, lineWidth: 1))
     }
 }
 
@@ -3429,7 +3458,7 @@ private struct StreamingResponseText: View {
                 .padding(.vertical, 4)
             } else {
                 Text(buffer.text)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13.5))
                     .lineSpacing(3)
                     .textSelection(.enabled)
                     .foregroundColor(Color(nsColor: .labelColor))
@@ -3464,7 +3493,7 @@ private struct MarkdownResponseView: View {
         switch block.style {
         case .paragraph:
             markdownText(block.text)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13.5))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         case .heading(let level):
@@ -3477,7 +3506,7 @@ private struct MarkdownResponseView: View {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Circle().fill(accent).frame(width: 4, height: 4).padding(.leading, 3)
                 markdownText(block.text)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13.5))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -3488,7 +3517,7 @@ private struct MarkdownResponseView: View {
                     .foregroundStyle(accent)
                     .frame(minWidth: 15, alignment: .trailing)
                 markdownText(block.text)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13.5))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -3537,7 +3566,7 @@ private struct MarkdownCodeBlock: View {
                                 .font(.system(size: 9, weight: .semibold))
                         }
                         .buttonStyle(.plain)
-                        .foregroundStyle(CaelvyrTheme.ink)
+                        .foregroundStyle(CaelvyrTheme.deepViolet)
                         .help("Copy this code block")
                     }
                 }
@@ -3548,7 +3577,7 @@ private struct MarkdownCodeBlock: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(10)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 8))
+        .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.08), lineWidth: 1))
         .onHover { isHovered = $0 }
         .animation(.easeOut(duration: 0.12), value: isHovered)

@@ -36,10 +36,10 @@ struct NovaAccountView: View {
             HStack(spacing: 10) {
                 Image(systemName: store.hasSession ? "person.crop.circle.badge.checkmark" : "person.crop.circle")
                     .font(.system(size: 26))
-                    .foregroundStyle(CaelvyrTheme.ink)
+                    .foregroundStyle(CaelvyrTheme.deepViolet)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Caelvyr Account").font(.system(size: 17, weight: .bold, design: .rounded))
-                    Text(store.usesCaelvyrCloud ? "Usage limits · owner unlimited" : "Direct provider selected")
+                    Text(store.usesCaelvyrCloud ? "Profile and usage" : "Direct provider selected")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -48,13 +48,13 @@ struct NovaAccountView: View {
             if store.hasSession {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(store.isGuest ? "GUEST PROFILE" : "SIGNED IN")
-                        .font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                        .font(.system(size: 10, weight: .bold)).foregroundStyle(CaelvyrTheme.deepViolet)
                     Text(store.isGuest ? "This device’s guest profile" : (store.email ?? "Caelvyr account"))
                         .font(.system(size: 13, weight: .medium))
                     if !store.usesCaelvyrCloud {
                         Label("Using \(store.aiProviderConfiguration.provider.title)", systemImage: store.aiProviderConfiguration.provider == .ollama ? "desktopcomputer" : "key.fill")
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(CaelvyrTheme.ink)
+                            .foregroundStyle(CaelvyrTheme.deepViolet)
                         Text("Direct provider requests bypass Caelvyr Cloud usage limits and refill credits. Hosted providers bill your own account; Ollama runs on this Mac.")
                             .font(.system(size: 10)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -64,7 +64,7 @@ struct NovaAccountView: View {
                             systemImage: store.isOwner ? "star.circle.fill" : "checkmark.seal.fill"
                         )
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(CaelvyrTheme.ink)
+                            .foregroundStyle(CaelvyrTheme.deepViolet)
                     }
                     if store.usesCaelvyrCloud && !store.isOwner {
                         if store.creditServiceUnavailable {
@@ -103,7 +103,7 @@ struct NovaAccountView: View {
                 }
                 .padding(13)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+                .caelvyrCard(radius: 14)
 
                 if !store.isOwner {
                     ownerCodeSection
@@ -122,7 +122,7 @@ struct NovaAccountView: View {
                 if let message = store.statusMessage {
                     Label(message, systemImage: store.isOwner ? "checkmark.seal.fill" : "info.circle")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(store.isOwner ? CaelvyrTheme.ink : Color.secondary)
+                        .foregroundColor(store.isOwner ? CaelvyrTheme.deepViolet : Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let message = form.statusMessage {
@@ -167,7 +167,7 @@ struct NovaAccountView: View {
 
                     ownerCodeSection
                     refillCodeSection
-                    Divider()
+                    CaelvyrRule()
                     existingAccountSection
                 }
 
@@ -183,8 +183,7 @@ struct NovaAccountView: View {
         }
         .padding(20)
         .frame(width: 370)
-        .background(CaelvyrTheme.canvas)
-        .tint(CaelvyrTheme.ink)
+        .caelvyrPanel()
         .task {
             store.restoreSessionIfNeeded()
             if store.usesCaelvyrCloud { await store.refreshOverviewIfNeeded() }
@@ -211,7 +210,7 @@ struct NovaAccountView: View {
                 Label("Continue with Google", systemImage: "globe")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(LavenderButtonStyle())
             .disabled(store.isWorking || store.isGoogleSignInInProgress)
 
             Text("If your one-time owner code was used on another device, sign in with the Google account registered as the Caelvyr owner. Owner access follows that account across Macs and app updates.")
@@ -241,7 +240,7 @@ struct NovaAccountView: View {
                     .monospacedDigit()
             }
             ProgressView(value: Double(percentage), total: 100)
-                .tint(percentage >= 90 ? .orange : CaelvyrTheme.ink)
+                .tint(percentage >= 90 ? .orange : CaelvyrTheme.deepViolet)
             Text(resetAt.map { "Next usage expires \(relativeResetText($0))" } ?? "No recent usage")
                 .font(.system(size: 9)).foregroundStyle(.secondary)
         }
@@ -325,7 +324,7 @@ struct NovaAccountView: View {
     private var ownerCodeSection: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("OWNER PROFILE")
-                .font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                .font(.system(size: 10, weight: .bold)).foregroundStyle(CaelvyrTheme.deepViolet)
             HStack(spacing: 8) {
                 SecureField("One-time owner access code", text: $form.ownerCode)
                     .textFieldStyle(.roundedBorder)
@@ -334,7 +333,7 @@ struct NovaAccountView: View {
                 Button("Paste", systemImage: "doc.on.clipboard") {
                     pasteOwnerCode()
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(LavenderButtonStyle())
                 .help("Paste the owner access code from the clipboard")
                 .accessibilityLabel("Paste owner access code")
             }
@@ -344,7 +343,7 @@ struct NovaAccountView: View {
                 Label("Activate owner profile", systemImage: "star.circle")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(LavenderButtonStyle())
             .disabled(store.isWorking || form.ownerCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
@@ -352,7 +351,7 @@ struct NovaAccountView: View {
     private var refillCodeSection: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("REFILL CODE")
-                .font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                .font(.system(size: 10, weight: .bold)).foregroundStyle(CaelvyrTheme.deepViolet)
             Text("A one-use code adds refill tokens to your balance. They’re used automatically when a usage limit is reached.")
                 .font(.system(size: 10)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -364,7 +363,7 @@ struct NovaAccountView: View {
                 Button("Paste", systemImage: "doc.on.clipboard") {
                     pasteRefillCode()
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(LavenderButtonStyle())
                 .help("Paste a Caelvyr refill code")
             }
             Button {
@@ -373,7 +372,7 @@ struct NovaAccountView: View {
                 Label("Redeem refill", systemImage: "arrow.down.circle")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(LavenderButtonStyle())
             .disabled(isRefillActionInProgress || form.refillCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
@@ -381,7 +380,7 @@ struct NovaAccountView: View {
     private var refillCodeGeneratorSection: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("SHARE A REFILL")
-                .font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                .font(.system(size: 10, weight: .bold)).foregroundStyle(CaelvyrTheme.deepViolet)
             Text("Generate a one-use code for a friend. Copy it now; it can’t be shown again after you close Account.")
                 .font(.system(size: 10)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -398,7 +397,7 @@ struct NovaAccountView: View {
                 Label(generatedRefillCode == nil ? "Generate refill code" : "Generate another code", systemImage: "ticket")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(LavenderButtonStyle())
             .disabled(isRefillActionInProgress)
 
             if let generatedRefillCode {
@@ -412,7 +411,7 @@ struct NovaAccountView: View {
                         NSPasteboard.general.setString(generatedRefillCode, forType: .string)
                         form.statusMessage = "Copied. Share this code with your friend."
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(LavenderButtonStyle())
                     .help("Copy the new refill code")
                 }
             }

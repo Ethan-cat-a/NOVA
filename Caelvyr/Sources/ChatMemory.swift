@@ -158,7 +158,7 @@ struct MemoryEditor: View {
                 .disabled(!draft.valid || !trimmed.isEmpty)
             }
         }
-        .padding(20).frame(width: 380).background(CaelvyrTheme.canvas).tint(CaelvyrTheme.violet)
+        .padding(20).frame(width: 380).caelvyrPanel()
     }
 
     private func add() {

@@ -22,9 +22,9 @@ struct AgentAccessPicker: View {
                 if !model.isSending { Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)) }
             }
             .font(.system(size: 11)).lineLimit(1)
-            .foregroundColor(model.isSending || model.agentAccess == .unrestricted ? .orange : .primary)
+            .foregroundColor(model.isSending || model.agentAccess == .unrestricted ? .orange : CaelvyrTheme.deepViolet)
             .padding(.horizontal, 8).padding(.vertical, 5)
-            .background(Color.primary.opacity(0.055), in: Capsule())
+            .background(CaelvyrTheme.lavender, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(model.isSending ? "Stop Agent" : "Computer access, \(model.agentAccess.rawValue)")
@@ -66,7 +66,7 @@ private struct ComputerAccessForm: View {
                 Text("Computer access").font(.headline)
                 Spacer()
                 Button("Reset") { model.resetAgentPermissions(); dismiss() }
-                    .buttonStyle(.plain).foregroundColor(CaelvyrTheme.ink)
+                    .buttonStyle(.plain).foregroundColor(CaelvyrTheme.deepViolet)
             }
             ForEach(AgentAccess.allCases) { level in
                 Button {
@@ -78,7 +78,7 @@ private struct ComputerAccessForm: View {
                     }
                 } label: {
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: level.icon).frame(width: 18).foregroundColor(CaelvyrTheme.ink)
+                        Image(systemName: level.icon).frame(width: 18).foregroundColor(CaelvyrTheme.deepViolet)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(level.rawValue).font(.system(size: 13, weight: .semibold))
                             Text(level.detail).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -86,9 +86,9 @@ private struct ComputerAccessForm: View {
                         }
                         Spacer(minLength: 0)
                         Image(systemName: level == access ? "checkmark.circle.fill" : "circle")
-                            .foregroundColor(level == access ? CaelvyrTheme.ink : .secondary)
+                            .foregroundColor(level == access ? CaelvyrTheme.deepViolet : .secondary)
                     }.padding(9).contentShape(Rectangle())
-                        .background(level == access ? CaelvyrTheme.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 10))
+                        .background(level == access ? CaelvyrTheme.lavender : .clear, in: RoundedRectangle(cornerRadius: 10))
                 }.buttonStyle(.plain)
             }
             Divider()
@@ -143,13 +143,12 @@ private struct ComputerAccessForm: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(CaelvyrTheme.ink)
+                .tint(CaelvyrTheme.violet)
             }
         }
         .disabled(connecting)
         .padding(16).frame(width: 328)
-        .background(CaelvyrTheme.canvas)
-        .tint(CaelvyrTheme.ink)
+        .caelvyrPanel()
         .onAppear {
             visible = true
             apps = NSWorkspace.shared.runningApplications.filter { ComputerUse.eligible($0) }

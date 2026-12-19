@@ -623,8 +623,7 @@ struct QuickStartGuideView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: 560, height: 670)
-        .background(CaelvyrTheme.canvas)
-        .tint(CaelvyrTheme.ink)
+        .caelvyrPanel()
     }
 
     private func guideSection<Content: View>(
@@ -641,8 +640,8 @@ struct QuickStartGuideView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+        .caelvyrCard()
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(CaelvyrTheme.rule, lineWidth: 1))
     }
 
     private func guideStep(_ number: String, _ text: String) -> some View {

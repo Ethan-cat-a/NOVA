@@ -69,6 +69,14 @@ enum AgentRunTests {
     }
 
     static func run() async throws {
+        var history = ChatThread()
+        precondition(history.historyPreview(limit: 80) == "No messages yet")
+        history.messages = [ChatMessage(role: .user, content: "Internal", displayContent: "**Draft**")]
+        precondition(history.historyPreview(limit: 80) == "**Draft**")
+        history.messages.append(ChatMessage(role: .assistant, content: " **Notes**\nfrom class"))
+        history.messages.append(ChatMessage(role: .assistant, content: "  \n "))
+        precondition(history.historyPreview(limit: 80) == "Notes from class")
+        precondition(history.historyPreview(limit: 7) == "Notes")
         if ProcessInfo.processInfo.environment["CAELVYR_BENCHMARK"] == "1" { benchmarkQuickActions() }
         let suite = "test.caelvyr." + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
@@ -221,6 +229,10 @@ enum AgentRunTests {
     // Opt in on a Mac with a window server. No app activation, network or live selection.
     private static func benchmarkQuickActions() {
         _ = NSApplication.shared
+        for mode in NovaMode.allCases {
+            let label = NSHostingView(rootView: ModeLabel(mode: mode).fixedSize())
+            precondition(label.fittingSize.width <= ModeLabel.width, "Mode title clipped: \(mode.title)")
+        }
         let samples = ["Hi Sam, can we reschedule?", "error: file not found", "Ice cores contain tiny bubbles of air.",
                        String(repeating: "Ice cores contain tiny bubbles of air. ", count: 90)]
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: QuickActionBar.size),

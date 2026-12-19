@@ -24,7 +24,7 @@ struct ProjectPatchComposerSheet: View {
             HStack(spacing: 10) {
                 Image(systemName: "arrow.triangle.branch")
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(CaelvyrTheme.ink)
+                    .foregroundStyle(CaelvyrTheme.deepViolet)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Prepare a project patch").font(.system(size: 16, weight: .semibold))
                     Text(draft.rootName).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -104,7 +104,7 @@ struct ProjectPatchComposerSheet: View {
                 .frame(height: 78)
                 .padding(5)
                 .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(CaelvyrTheme.rule, lineWidth: 1))
 
             HStack {
                 Button("Cancel") { dismiss() }
@@ -121,8 +121,7 @@ struct ProjectPatchComposerSheet: View {
         }
         .padding(18)
         .frame(width: 560, height: 620)
-        .background(CaelvyrTheme.canvas)
-        .tint(CaelvyrTheme.ink)
+        .caelvyrPanel()
     }
 }
 
@@ -147,7 +146,7 @@ struct ProjectPatchReviewSheet: View {
             HStack(spacing: 9) {
                 Image(systemName: "doc.text.magnifyingglass")
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(CaelvyrTheme.ink)
+                    .foregroundStyle(CaelvyrTheme.deepViolet)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Review code changes").font(.system(size: 16, weight: .semibold))
                     Text(context?.rootName ?? "Selected project")
@@ -230,8 +229,7 @@ struct ProjectPatchReviewSheet: View {
         }
         .padding(18)
         .frame(width: 560, height: 570)
-        .background(CaelvyrTheme.canvas)
-        .tint(CaelvyrTheme.ink)
+        .caelvyrPanel()
         .onAppear(perform: loadPatches)
         .confirmationDialog(
             "Apply the selected project changes?",

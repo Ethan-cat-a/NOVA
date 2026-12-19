@@ -214,8 +214,8 @@ private struct DrawerPanelContent: View {
                 if state.isDrawerOpen, let content = assistant() {
                     content
                         .clipShape(DrawerSurfaceShape())
-                        .overlay(DrawerSurfaceShape().stroke(Color.white.opacity(0.42), lineWidth: 1))
-                        .shadow(color: Color.black.opacity(0.14), radius: 12, x: -5, y: 0)
+                        .overlay(DrawerSurfaceShape().stroke(CaelvyrTheme.violet.opacity(0.34), lineWidth: 1))
+                        .shadow(color: CaelvyrTheme.deepViolet.opacity(0.16), radius: 12, x: -5, y: 0)
                 } else {
                     Color.clear
                 }
@@ -1305,7 +1305,7 @@ private struct UpdaterPreferencesView: View {
 
     var body: some View {
         Form {
-            Section("General") {
+            Section(header: Label("General", systemImage: "gearshape").foregroundStyle(CaelvyrTheme.deepViolet)) {
                 Toggle("Launch Caelvyr at login", isOn: Binding(
                     get: { panelState.launchAtLogin },
                     set: { panelState.setLaunchAtLogin($0) }
@@ -1317,7 +1317,7 @@ private struct UpdaterPreferencesView: View {
                 }
             }
 
-            Section("Updates") {
+            Section(header: Label("Updates", systemImage: "arrow.down.circle").foregroundStyle(CaelvyrTheme.deepViolet)) {
                 Toggle("Check for updates automatically", isOn: $updateSettings.automaticChecks)
                 Picker("Check frequency", selection: $updateSettings.checkInterval) {
                     Text("Daily").tag(TimeInterval(86_400))
@@ -1330,11 +1330,11 @@ private struct UpdaterPreferencesView: View {
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 4)
                     Button("Check Now", action: onCheckForUpdates)
-                        .controlSize(.small)
+                        .buttonStyle(LavenderButtonStyle())
                 }
             }
 
-            Section("AI Provider") {
+            Section(header: Label("AI Provider", systemImage: "sparkles").foregroundStyle(CaelvyrTheme.deepViolet)) {
                 Picker("Provider", selection: Binding(
                     get: { aiProviderSettings.provider },
                     set: { aiProviderSettings.selectProvider($0) }
@@ -1432,19 +1432,18 @@ private struct UpdaterPreferencesView: View {
                     }
                     Spacer(minLength: 0)
                     Button("Test Connection") { Task { await aiProviderSettings.testConnection() } }
-                        .controlSize(.small)
+                        .buttonStyle(LavenderButtonStyle())
                         .disabled(aiProviderSettings.isTestingConnection)
                 }
             }
 
-            Section("Keyboard") {
+            Section(header: Label("Keyboard", systemImage: "keyboard").foregroundStyle(CaelvyrTheme.deepViolet)) {
                 LabeledContent("Open or hide Caelvyr", value: "⌘⇧Space")
             }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(CaelvyrTheme.canvas)
-        .tint(CaelvyrTheme.ink)
+        .caelvyrPanel()
         .padding(.top, 8)
         .frame(width: 430, height: 560)
         .onAppear {
