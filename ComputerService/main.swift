@@ -1,18 +1,28 @@
 import AppKit
 import ApplicationServices
 
-// Private, per-connection Accessibility service. No arbitrary coordinates, keys,
-// scripts, field values, clipboard access or file operations in its protocol.
+// Agent controls never read or edit text. The shortcut uses its own connection
+// with a single-use capability bound to the frontmost selected text.
 private final class PointerService: NSObject, PointerProtocol {
     private let queue = DispatchQueue(label: "Caelvyr.Pointer")
     private var window: AXUIElement?
     private var targets: [String: (PointerControl, AXUIElement)] = [:]
     private var expiry: TimeInterval = 0
     private var pid: pid_t = 0
+    private struct Edit {
+        let window, field: AXUIElement
+        let range: CFRange
+        let original: String
+        let inserted: String?
+        let token = UUID().uuidString
+        let expires = ProcessInfo.processInfo.systemUptime + 120
+    }
+    private var edit: Edit?
 
     func request(_ payload: Data, reply: @escaping (Data) -> Void) {
         queue.async { [self] in
-            guard payload.count < 1024, let request = try? JSONDecoder().decode(PointerRequest.self, from: payload) else {
+            guard payload.count < 131072, let request = try? JSONDecoder().decode(PointerRequest.self, from: payload),
+                  request.operation == .replaceSelection || payload.count < 1024 else {
                 reply(Data()); return
             }
             let value = perform(request)
@@ -66,6 +76,76 @@ private final class PointerService: NSObject, PointerProtocol {
         return PointerControl(id: id, role: kind, name: name, frame: frame)
     }
 
+    private func selectedRange(_ field: AXUIElement) -> CFRange? {
+        var range = CFRange()
+        guard let value = attribute(field, "AXSelectedTextRange"), CFGetTypeID(value) == AXValueGetTypeID(),
+              AXValueGetValue(value as! AXValue, .cfRange, &range), range.location >= 0,
+              range.location < Int.max - 60000, (0...30000).contains(range.length) else { return nil }
+        return range
+    }
+
+    private func quickEdit(_ request: PointerRequest, app: AXUIElement, front: AXUIElement) -> PointerResponse {
+        let changed = PointerResponse(error: "Selection changed or unavailable. Copy the result instead.")
+        let previous = edit
+        edit = nil
+        guard attribute(app, "AXFrontmost") as? Bool == true,
+              let field = element(app, "AXFocusedUIElement"),
+              let owner = element(field, "AXWindow"), CFEqual(front, owner),
+              let role = attribute(field, "AXRole") as? String,
+              ["AXTextField", "AXTextArea", "AXStaticText", "AXWebArea"].contains(role),
+              attribute(field, "AXProtectedContent") as? Bool != true,
+              !((attribute(field, "AXSubrole") as? String) ?? "").lowercased().contains("secure"),
+              let range = selectedRange(field) else { return changed }
+        var ownerPID: pid_t = 0
+        guard AXUIElementGetPid(field, &ownerPID) == .success, ownerPID == request.pid else { return changed }
+        var writable = DarwinBoolean(false)
+        let canWrite = ["AXTextField","AXTextArea"].contains(role) &&
+            AXUIElementIsAttributeSettable(field, "AXSelectedText" as CFString, &writable) == .success && writable.boolValue
+        if request.operation == .selection {
+            guard (1...15000).contains(range.length), let selected = attribute(field, "AXSelectedText") as? String,
+                  selected.utf16.count == range.length, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return changed }
+            if canWrite {
+                edit = Edit(window: front, field: field, range: range, original: selected, inserted: nil)
+            }
+            return PointerResponse(selection: selected, editToken: edit?.token)
+        }
+        guard canWrite, let old = previous, request.control == old.token,
+              ProcessInfo.processInfo.systemUptime < old.expires, CFEqual(old.field, field), CFEqual(old.window, front) else { return changed }
+        var target = old.range
+        let candidate: String
+        let expected: String
+        if request.operation == .undoSelection, let inserted = old.inserted {
+            target.length = inserted.utf16.count
+            // Only reselect if the caret is still where the insertion left it.
+            if range.location != target.location || range.length != target.length {
+                guard range.length == 0, range.location == target.location + target.length,
+                      let value = AXValueCreate(.cfRange, &target) else { return changed }
+                var substring: CFTypeRef?
+                guard AXUIElementCopyParameterizedAttributeValue(field, "AXStringForRange" as CFString, value, &substring) == .success,
+                      let current = substring as? String, current.utf8.elementsEqual(inserted.utf8),
+                      AXUIElementSetAttributeValue(field, "AXSelectedTextRange" as CFString, value) == .success else { return changed }
+            }
+            expected = inserted
+            candidate = old.original
+        } else {
+            guard request.operation == .replaceSelection, old.inserted == nil, let text = request.replacement,
+                  !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, text.utf16.count <= 30000 else { return changed }
+            candidate = text
+            expected = old.original
+        }
+        guard let current = selectedRange(field), current.location == target.location, current.length == target.length,
+              let selected = attribute(field, "AXSelectedText") as? String, selected.utf8.elementsEqual(expected.utf8),
+              let focused = element(app, "AXFocusedUIElement"), CFEqual(focused, field),
+              attribute(app, "AXFrontmost") as? Bool == true else { return changed }
+        guard AXUIElementSetAttributeValue(field, "AXSelectedText" as CFString, candidate as CFString) == .success else {
+            return PointerResponse(error: "Check the original app. It did not confirm the edit.")
+        }
+        if request.operation == .replaceSelection {
+            edit = Edit(window: front, field: field, range: target, original: old.original, inserted: candidate)
+        }
+        return PointerResponse(editToken: edit?.token)
+    }
+
     private func perform(_ request: PointerRequest) -> PointerResponse {
         let denied = PointerResponse(error: "Allow Caelvyr in System Settings → Privacy & Security → Accessibility, then reconnect.")
         if request.operation == .prompt {
@@ -82,6 +162,12 @@ private final class PointerService: NSObject, PointerProtocol {
               attribute(front,"AXSubrole") as? String == "AXStandardWindow",
               (attribute(front,"AXSheets") as? [AXUIElement] ?? []).isEmpty,
               let bounds = rect(front) else { return PointerResponse(error: "Open a regular window without dialogs and try again.") }
+
+        switch request.operation {
+        case .selection, .replaceSelection, .undoSelection:
+            return quickEdit(request, app: app, front: front)
+        default: break
+        }
 
         if request.operation == .controls {
             if let window, !CFEqual(window, front) || pid != request.pid { return changed }

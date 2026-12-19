@@ -20,9 +20,11 @@ private func novaCopilotHotKeyHandler(
         nil,
         &pressedID
     )
-    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), pressedID.id == 1 else { return noErr }
+    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), [1,2].contains(pressedID.id) else { return noErr }
     let delegate = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
+    let quick = pressedID.id == 2
     DispatchQueue.main.async {
+        if quick { delegate.quickActionsForSelection(); return }
         if !VaeltrioRequest.requestFrontmostTab() { delegate.togglePanel() }
     }
     return noErr
@@ -46,6 +48,8 @@ final class FloatingPanel: NSPanel {
 
 @MainActor
 private final class SelectionBubblePanel: NSPanel {
+    var onEscape: (() -> Void)?
+    override func cancelOperation(_ sender: Any?) { onEscape?() }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 }
@@ -247,6 +251,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var statusItem: NSStatusItem!
     private var updaterController: SPUStandardUpdaterController!
     private var hotKeyReference: EventHotKeyRef?
+    private var quickKeyReference: EventHotKeyRef?
+    private var selectionGeneration = UUID()
     private var eventHandlerReference: EventHandlerRef?
     private var isPanelAnimating = false
     private var preferencesWindow: NSWindow?
@@ -333,8 +339,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         if request.action == .ask {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
-            alert.messageText = "Ask Caelvyr about this excerpt?"
-            alert.informativeText = "Ask sends this text to your selected AI provider."
+            alert.messageText = "Open Quick Actions for this excerpt?"
+            alert.informativeText = "Choose an action next to send this excerpt to your selected AI provider."
             let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 410, height: 180))
             scroll.hasVerticalScroller = true
             let preview = NSTextView(frame: scroll.contentView.bounds)
@@ -344,9 +350,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             preview.string = request.text
             scroll.documentView = preview
             alert.accessoryView = scroll
-            alert.addButton(withTitle: "Ask")
+            alert.addButton(withTitle: "Continue")
             alert.addButton(withTitle: "Cancel")
-            if alert.runModal() == .alertFirstButtonReturn { showSelectionAnswerBubble(for: request.text) }
+            if alert.runModal() == .alertFirstButtonReturn { showQuickActions(request.text) }
             return
         }
         showPanel()
@@ -367,7 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
         Task { @MainActor [weak self] in
             guard let self else { return }
-            self.showSelectionAnswerBubble(for: selectedText)
+            self.showQuickActions(selectedText)
         }
     }
 
@@ -378,19 +384,75 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             showQuickStartGuide()
             return
         }
-        showSelectionAnswerBubble(for: copiedText)
+        showQuickActions(copiedText)
     }
 
-    private func showSelectionAnswerBubble(for selectedText: String) {
-        let cleaned = selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty else { return }
+    fileprivate func quickActionsForSelection() {
+        if selectionAnswerPanel?.isVisible == true {
+            dismissSelectionAnswerBubble()
+            return
+        }
+        let generation = UUID()
+        selectionGeneration = generation
+        guard let app = NSWorkspace.shared.frontmostApplication, ComputerUse.eligible(app) else {
+            showQuickActions(nil)
+            return
+        }
+        let pid = app.processIdentifier
+        // Only the deliberate shortcut asks the helper for the focused selection.
+        // No authorization dialog, automatic clipboard fallback or network call.
+        Task { [weak self] in
+            let link = PointerLink()
+            let result = try? await link.send(PointerRequest(operation: .selection, pid: pid))
+            guard let self, self.selectionGeneration == generation,
+                  NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+            guard let text = result?.selection else { self.showQuickActions(nil); return }
+            let edit = result?.editToken.map { token in
+                QuickEdit(pid: pid, original: text, token: token, send: link.send)
+            }
+            self.showQuickActions(text, edit: edit)
+        }
+    }
 
+    private func showQuickActions(_ selectedText: String?, edit: QuickEdit? = nil) {
+        dismissSelectionAnswerBubble()
+        let generation = selectionGeneration
+        let text = selectedText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let limited = String(text.prefix(ContextTextExtractor.maximumCharacters))
+        let truncated = limited.utf8.count != text.utf8.count
+        let provider = NovaAccountStore.shared.aiProviderConfiguration
+        let label = truncated ? "First 15,000 characters" : "Ask Caelvyr"
+        let preview = String(limited.prefix(140)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let pointer = NSEvent.mouseLocation
+        let panel = selectionPanel(at: pointer, size: QuickActionBar.size)
+        let bar = QuickActionBar(
+            preview: limited.isEmpty ? "Select text and use Services, or copy it first." : preview,
+            provider: limited.isEmpty ? "Couldn’t read this selection" : label + "  ·  " + provider.provider.badgeTitle,
+            suggestions: limited.isEmpty ? [] : QuickAction.suggested(for: limited),
+            onChoose: { [weak self] action in
+                guard let self, self.selectionGeneration == generation else { return }
+                guard NovaAccountStore.shared.aiProviderConfiguration == provider else {
+                    self.showQuickActions(text, edit: edit)
+                    return
+                }
+                self.showAnswer(limited, action: action, edit: action.isEdit && !truncated ? edit : nil, at: pointer)
+            },
+            onDismiss: { [weak self] in self?.dismissSelectionAnswerBubble() },
+            useClipboard: { [weak self] in
+                self?.dismissSelectionAnswerBubble()
+                self?.askAboutCopiedText()
+            })
+        panel.contentView = NSHostingView(rootView: bar)
+        panel.hasShadow = true
+        panel.orderFrontRegardless()
+    }
+
+    private func selectionPanel(at pointer: NSPoint, size: NSSize) -> NSPanel {
         let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) })
             ?? NSScreen.main
             ?? NSScreen.screens.first
-        let width: CGFloat = 410
-        let height: CGFloat = 376
+        let width = size.width
+        let height = size.height
         let visible = screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let tailOnLeft = pointer.x < visible.midX
         let minimumX = visible.minX + 8
@@ -411,7 +473,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
                 backing: .buffered,
                 defer: false
             )
-            panel.title = "Caelvyr Answer"
+            panel.title = "Caelvyr Quick Actions"
+            panel.onEscape = { [weak self] in self?.dismissSelectionAnswerBubble() }
             panel.isFloatingPanel = true
             panel.isReleasedWhenClosed = false
             panel.isOpaque = false
@@ -424,34 +487,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             selectionAnswerPanel = panel
         }
 
-        if let panel = selectionAnswerPanel {
-            panel.setFrame(NSRect(origin: origin, size: NSSize(width: width, height: height)), display: true)
-            let bubble = SelectionAnswerBubbleView(
-                model: selectionAnswerModel,
-                tailOnLeft: tailOnLeft,
-                onDismiss: { [weak self] in self?.dismissSelectionAnswerBubble() },
-                onCopy: { [weak self] in self?.copySelectionAnswer() },
-                onSave: { [weak self] thread in
-                    guard let self, self.chatModel.saveBubbleChat(thread) else { return false }
-                    self.dismissSelectionAnswerBubble()
-                    if self.standardWindow?.isVisible == true { self.showWindowPresentation() }
-                    else { self.showPanel() }
-                    return true
-                }
-            )
-            if let hostingView = panel.contentView as? NSHostingView<SelectionAnswerBubbleView> {
-                hostingView.rootView = bubble
-            } else {
-                panel.contentView = NSHostingView(rootView: bubble)
-            }
-            selectionAnswerModel.ask(about: cleaned, mode: chatModel.currentMode)
-            panel.orderFrontRegardless()
-        }
+        let panel = selectionAnswerPanel!
+        panel.contentView = nil
+        panel.setFrame(NSRect(origin: origin, size: size), display: false)
+        return panel
+    }
+
+    private func showAnswer(_ text: String, action: QuickAction, edit: QuickEdit?, at pointer: NSPoint) {
+        selectionGeneration = UUID()
+        let panel = selectionPanel(at: pointer, size: NSSize(width: 410, height: 376))
+        let tailOnLeft = pointer.x < (panel.screen?.visibleFrame.midX ?? panel.frame.midX)
+        let bubble = SelectionAnswerBubbleView(
+            model: selectionAnswerModel,
+            tailOnLeft: tailOnLeft,
+            onDismiss: { [weak self] in self?.dismissSelectionAnswerBubble() },
+            onCopy: { [weak self] in self?.copySelectionAnswer() },
+            onSave: { [weak self] thread in
+                guard let self, self.chatModel.saveBubbleChat(thread) else { return false }
+                self.dismissSelectionAnswerBubble()
+                if self.standardWindow?.isVisible == true { self.showWindowPresentation() }
+                else { self.showPanel() }
+                return true
+            },
+            edit: edit
+        )
+        selectionAnswerModel.ask(about: text, mode: chatModel.currentMode, action: action)
+        panel.hasShadow = false
+        panel.contentView = NSHostingView(rootView: bubble.environment(\.colorScheme, .light))
+        panel.orderFrontRegardless()
     }
 
     private func dismissSelectionAnswerBubble() {
+        selectionGeneration = UUID()
         selectionAnswerModel.cancel()
         selectionAnswerPanel?.orderOut(nil)
+        selectionAnswerPanel?.contentView = nil
     }
 
     private func copySelectionAnswer() {
@@ -974,7 +1044,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             onQuit: { NSApp.terminate(nil) },
             onCheckForUpdates: { [weak self] in self?.checkForUpdates() },
             onShowPreferences: { [weak self] in self?.showPreferencesWindow() },
-            onAskAboutText: { [weak self] text in self?.showSelectionAnswerBubble(for: text) },
+            onAskAboutText: { [weak self] text in self?.showQuickActions(text) },
             onShowGuide: { [weak self] in self?.showQuickStartGuide() },
             updateStatus: updateStatus
         )
@@ -1073,6 +1143,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             0,
             &hotKeyReference
         )
+        let status = RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey | shiftKey),
+                                         EventHotKeyID(signature: hotKeyID.signature, id: 2),
+                                         GetApplicationEventTarget(), 0, &quickKeyReference)
+        if status == noErr { statusItem.button?.toolTip = "Open Caelvyr · ⌘⇧Space    Quick Actions · ⌃⇧Space" }
     }
 }
 

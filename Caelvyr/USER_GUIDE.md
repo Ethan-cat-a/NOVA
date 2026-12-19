@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.5.0 by Cometbound · macOS 13 or later**
+**Caelvyr 3.6.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -28,13 +28,21 @@ Hover over a reply for **Shorten** and **Continue**. Both send a follow-up witho
 
 1. Copy a passage or question in any app.
 2. Click the purple lightning button in the Caelvyr header, or use the large **Ask Caelvyr** button on the welcome screen. You can also find the action with **⌘K**.
-3. A small Caelvyr speech bubble streams the answer without changing your current chat.
+3. Choose an action to open the streaming bubble without changing your current chat. **…** shows the remaining actions.
 
 ## Ask about a live selection
 
-1. Select the text you want explained.
-2. In the source app’s menu bar, choose **Services → Ask Caelvyr About Selection**. Some apps also show this under the right-click **Services** menu.
-3. A small Caelvyr speech bubble appears near your pointer and streams the answer.
+1. Highlight a passage. Press **⌃⇧Space** (Control–Shift–Space) to show Quick Actions near the pointer. Press the same shortcut again to close it. The usual **⌘⇧Space** shortcut still opens the assistant.
+2. Live selection uses existing Accessibility permission. If the shortcut is unavailable, choose **Services → Ask Caelvyr About Selection** in the source app’s menu bar, or copy the passage and click the purple lightning button. These paths do not require Accessibility.
+3. Check the preview and provider. Caelvyr chooses three suggestions locally. Open **…** for more. Choosing an action sends the selection to the provider. Long passages are limited to the first 15,000 characters. For longer material use a document attachment.
+
+### Replace selected text
+
+Use **⌃⇧Space** in a supported editable field. Choose **Grammar**, **Rewrite**, **Professional**, **Shorten** or **Translate**. Translate targets your preferred Mac language. Expand **Original** to compare. Click **Replace** only if you want to insert the result as plain text. Formatting may change.
+
+Leave the same field and text selected. Replace expires after two minutes. To revert, click **Undo edit** before changing the selection, typing a follow-up or closing the bubble. Undo also expires after two minutes and depends on the source app supporting text selection. If an edit cannot be confirmed, check the original app before pasting. Use **Copy** for read-only text, Services, copied passages and Vaeltrio excerpts.
+
+### Continue in the bubble
 
 Choose **Explain simpler** for a shorter explanation and an everyday example. **Quiz me** asks for one question at a time. Type or dictate your attempt to get feedback. Both actions send a follow-up to your active provider.
 
@@ -42,7 +50,7 @@ Choose **Explain simpler** for a shorter explanation and an everyday example. **
 
 When the first answer finishes, type a follow-up in the bubble or tap its microphone to dictate one. On first use, allow microphone and speech-recognition access. Review the editable transcript and tap **Ask** to send it with the selected text to your chosen AI provider. Caelvyr uses on-device recognition when the current language supports it; otherwise Apple may process the audio online. Stop recording with the mic button; dictation also stops automatically after 55 seconds.
 
-Choosing the Service sends the selected text to your active provider. Caelvyr does not monitor your screen or clipboard. If an app does not expose its selection to Services, copy the passage and use the purple lightning button in Caelvyr.
+Opening Quick Actions does not send your selection. Caelvyr does not monitor your screen or clipboard. If an app does not expose its selection to Services, copy the passage and use the purple lightning button in Caelvyr.
 
 The **…** menu also has this action. **Summarize** and **Rewrite** remain available when you want to review a clipboard action before sending it.
 
@@ -52,7 +60,7 @@ The **…** menu also has this action. **Summarize** and **Rewrite** remain avai
 - **Caelvyr Precision** takes more care with complex questions.
 - **Caelvyr Agent** is for coding, documents, and tools in the main chat.
 
-The bubble uses Rapid or Precision. When Agent is selected, the bubble uses Rapid. The bubble uses your selection and recent follow-ups without chat memory or computer tools.
+Edits, summaries and reply drafts use Rapid. Explain, Quiz me and Debug use Precision when selected and Rapid otherwise. The bubble uses your selection and recent follow-ups without chat memory or computer tools.
 
 ## Choose an AI provider
 

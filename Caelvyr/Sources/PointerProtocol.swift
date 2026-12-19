@@ -5,10 +5,11 @@ import Foundation
 }
 
 struct PointerRequest: Codable {
-    enum Operation: String, Codable { case status, prompt, controls, validate, click, scrollUp, scrollDown }
+    enum Operation: String, Codable { case status, prompt, controls, validate, click, scrollUp, scrollDown, selection, replaceSelection, undoSelection }
     let operation: Operation
     let pid: Int32
     var control: String = ""
+    var replacement: String?
 }
 
 struct PointerControl: Codable, Equatable {
@@ -22,4 +23,6 @@ struct PointerControl: Codable, Equatable {
 struct PointerResponse: Codable {
     var controls: [PointerControl] = []
     var error: String?
+    var selection: String?
+    var editToken: String?
 }

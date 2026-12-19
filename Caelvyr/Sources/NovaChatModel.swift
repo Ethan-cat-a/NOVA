@@ -9,6 +9,11 @@ final class NovaResponseStreamBuffer: ObservableObject {
     private var pendingText = ""
     private var flushTask: Task<Void, Never>?
 
+    // First text is immediate. Coalesce longer replies to reduce layout work.
+    static func delay(for bytes: Int) -> UInt64 {
+        bytes < 2_000 ? 16_000_000 : (bytes < 8_000 ? 32_000_000 : 48_000_000)
+    }
+
     func append(_ chunk: String) {
         guard !chunk.isEmpty else { return }
         if text.isEmpty {
@@ -18,8 +23,7 @@ final class NovaResponseStreamBuffer: ObservableObject {
         pendingText.append(chunk)
         guard flushTask == nil else { return }
 
-        let bytes = text.utf8.count
-        let delay: UInt64 = bytes < 2_000 ? 25_000_000 : (bytes < 8_000 ? 40_000_000 : 55_000_000)
+        let delay = Self.delay(for: text.utf8.count)
         flushTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delay)
             guard !Task.isCancelled else { return }

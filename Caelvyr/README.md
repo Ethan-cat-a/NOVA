@@ -3,9 +3,9 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-3.5.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 3.5.0 · Press ⌘K and choose Memory to review notes before sharing them with your chat provider.</p>
-  <p><a href="RELEASE_NOTES_v3.5.0.md">Read the Caelvyr 3.5.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-3.6.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 3.6.0 · Select text and press ⌃⇧Space to open Quick Actions.</p>
+  <p><a href="RELEASE_NOTES_v3.6.0.md">Read the Caelvyr 3.6.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.5.0/Caelvyr-3.5.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.5.0 DMG</strong></a></p>
 </div>
 
@@ -25,7 +25,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - Auto-scroll updates are coalesced during streaming, and the tucked drawer remembers its vertical placement for each display.
 - Retry a failed reply without losing the next message draft you’re writing.
 - Copy confirmations are brief, so they don’t crowd the panel.
-- Highlight text in a compatible app and choose **Services → Ask Caelvyr About Selection** to get a streaming answer bubble without opening the main panel. Ask about copied text from the welcome card, app menu, overflow menu or **⌘K**.
+- Highlight text in a compatible app and choose **Services → Ask Caelvyr About Selection** to open Quick Actions without Accessibility. The **⌃⇧Space** shortcut also supports reviewed plain-text replacements in compatible fields with existing Accessibility permission. Ask about copied text from the welcome card, app menu, overflow menu or **⌘K**.
 - Choose **Create study notes** after reviewing selected text, screenshots, PDFs or documents. Caelvyr prepares the prompt and attaches only the reviewed source; it waits for you to submit.
 - Recent conversations to pick up where you left off.
 - Search local conversation titles and messages, rename useful chats, and delete old ones.

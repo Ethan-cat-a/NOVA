@@ -59,7 +59,7 @@ private final class ReplyGate: @unchecked Sendable {
     }
 }
 
-private final class PointerLink {
+final class PointerLink {
     private let connection = NSXPCConnection(serviceName: "com.novatechnologies.novacopilot.Pointer")
     init() {
         connection.remoteObjectInterface = NSXPCInterface(with: PointerProtocol.self)

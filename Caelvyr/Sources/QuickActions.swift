@@ -1,0 +1,202 @@
+import SwiftUI
+import NaturalLanguage
+
+enum QuickAction: String, CaseIterable {
+    case explain = "Explain", rewrite = "Rewrite", summarize = "Summarize"
+    case grammar = "Grammar", shorten = "Shorten", professional = "Professional"
+    case reply = "Reply", translate = "Translate", quiz = "Quiz me", debug = "Debug"
+
+    var icon: String {
+        switch self {
+        case .explain: return "sparkles"
+        case .rewrite: return "pencil"
+        case .summarize: return "text.alignleft"
+        case .grammar: return "checkmark.circle"
+        case .shorten: return "text.justifyleft"
+        case .professional: return "briefcase"
+        case .reply: return "arrowshape.turn.up.left"
+        case .translate: return "globe"
+        case .quiz: return "questionmark.circle"
+        case .debug: return "ladybug"
+        }
+    }
+
+    var isEdit: Bool {
+        [.rewrite, .grammar, .shorten, .professional, .translate].contains(self)
+    }
+
+    var prompt: String {
+        let edit = " Keep facts, names, numbers and paragraph breaks. Return only the replacement text, without commentary, quotation wrappers or added Markdown."
+        switch self {
+        case .explain: return "Explain this selected text in plain language. Define important terms and give one short example if useful."
+        case .rewrite: return "Rewrite for clarity and flow in the original voice and language." + edit
+        case .summarize: return "Summarize the key points in up to three concise bullets. Preserve important qualifications."
+        case .grammar: return "Fix only spelling, punctuation and grammar in the original language. Preserve the author's voice." + edit
+        case .shorten: return "Make this shorter without losing meaning. Preserve tone and language." + edit
+        case .professional: return "Rewrite in a professional, natural tone in the original language." + edit
+        case .reply: return "Draft a brief, friendly reply. Do not invent commitments or personal details. Return only the draft."
+        case .translate:
+            let language = Locale.preferredLanguages.first ?? "en"
+            let name = Locale(identifier: "en").localizedString(forIdentifier: language) ?? language
+            return "Translate into " + name + "." + edit
+        case .quiz: return "Ask one short question about the selection. Wait for my attempt before explaining the answer."
+        case .debug: return "Identify the likely cause of this code issue. Suggest a minimal fix and how to verify it. Do not execute anything."
+        }
+    }
+
+    func mode(for current: NovaMode) -> NovaMode {
+        if isEdit || self == .reply || self == .summarize { return .fast }
+        return current == .thinker ? .thinker : .fast
+    }
+
+    // Rank locally. Never ask a provider to classify a selection.
+    static func suggested(for source: String) -> [Self] {
+        let sample = String(source.prefix(800))
+        let text = sample.lowercased()
+        if ["traceback (most recent", "error:", "exception:", "func ", "def ", "=>", "import ", "function "].contains(where: text.contains) {
+            return [.debug, .explain, .summarize]
+        }
+        if ["dear ", "hi ", "hello ", "subject:", "from:"].contains(where: text.hasPrefix) || text.contains("\nregards,") {
+            return [.reply, .professional, .shorten]
+        }
+        if sample.utf8.count >= 24, let language = NLLanguageRecognizer.dominantLanguage(for: sample),
+           language.rawValue.split(separator: "-").first != Locale.preferredLanguages.first?.split(separator: "-").first {
+            return [.translate, .explain, .summarize]
+        }
+        if sample.count > 400 { return [.summarize, .explain, .quiz] }
+        return [.explain, .rewrite, .grammar]
+    }
+}
+
+struct QuickActionBar: View {
+    let preview: String
+    let provider: String
+    let suggestions: [QuickAction]
+    let onChoose: (QuickAction) -> Void
+    let onDismiss: () -> Void
+    let useClipboard: () -> Void
+    static let size = NSSize(width: 410, height: 102)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 8) {
+                CaelvyrMark(size: 23)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(provider).font(.system(size: 10, weight: .bold)).foregroundStyle(CaelvyrTheme.deepViolet)
+                    Text(verbatim: preview).font(.system(size: 12)).foregroundStyle(CaelvyrTheme.ink).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                        .frame(width: 23, height: 23).background(CaelvyrTheme.lavender, in: Circle())
+                }.accessibilityLabel("Close Quick Actions")
+            }
+            HStack(spacing: 6) {
+                if suggestions.isEmpty {
+                    Button("Use copied text", action: useClipboard)
+                        .padding(.horizontal, 12).frame(height: 30)
+                        .background(CaelvyrTheme.lavender, in: Capsule())
+                } else {
+                    ForEach(suggestions, id: \.self) { action in
+                        let primary = action == suggestions.first
+                        Button { onChoose(action) } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: action.icon)
+                                Text(action.rawValue)
+                            }
+                            .padding(.horizontal, 11).frame(height: 30)
+                            .foregroundStyle(primary ? Color.white : CaelvyrTheme.deepViolet)
+                            .background(primary ? CaelvyrTheme.violet : CaelvyrTheme.lavender, in: Capsule())
+                        }.help(action.prompt)
+                    }
+                    Spacer(minLength: 0)
+                    Menu {
+                        ForEach(QuickAction.allCases.filter { !suggestions.contains($0) }, id: \.self) { action in
+                            Button { onChoose(action) } label: { Label(action.rawValue, systemImage: action.icon) }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis").frame(width: 30, height: 30)
+                            .background(CaelvyrTheme.lavender, in: Circle())
+                    }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .accessibilityLabel("More Quick Actions")
+                }
+            }
+            .font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(CaelvyrTheme.deepViolet)
+        .padding(.horizontal, 15)
+        .frame(width: Self.size.width, height: Self.size.height)
+        .background(LinearGradient(colors: [CaelvyrTheme.lavender.opacity(0.68), .white], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21))
+        .background(.white, in: RoundedRectangle(cornerRadius: 21))
+        .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(CaelvyrTheme.violet.opacity(0.38)))
+        .environment(\.colorScheme, .light)
+    }
+}
+
+// The Agent never gets a reference to this connection, its token or the text.
+@MainActor
+final class QuickEdit: ObservableObject {
+    private let pid: Int32
+    private let send: (PointerRequest) async throws -> PointerResponse
+    private var token: String?
+    private let original: String
+    enum State: Equatable { case ready, applying, applied, undone, unavailable }
+    @Published private(set) var state: State = .ready
+
+    init(pid: Int32, original: String, token: String,
+         send: @escaping (PointerRequest) async throws -> PointerResponse) {
+        self.pid = pid
+        self.original = original
+        self.token = token
+        self.send = send
+    }
+
+    // Restore outer whitespace trimmed for the provider. A truncated selection
+    // is never eligible for an in-place edit.
+    func replacement(_ result: String) -> String? {
+        let body = result.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, original.utf16.count <= ContextTextExtractor.maximumCharacters,
+              let start = original.firstIndex(where: { !$0.isWhitespace }),
+              let end = original.lastIndex(where: { !$0.isWhitespace }) else { return nil }
+        let text = String(original[..<start]) + body + String(original[original.index(after: end)...])
+        return text.utf16.count <= 30000 && text != original ? text : nil
+    }
+
+    func apply(_ result: String) async {
+        guard let token, state == .ready || state == .applied else { return }
+        let undo = state == .applied
+        let text = undo ? nil : replacement(result)
+        guard undo || text != nil else { return }
+        state = .applying
+        self.token = nil
+        do {
+            let reply = try await send(PointerRequest(operation: undo ? .undoSelection : .replaceSelection,
+                                                      pid: pid, control: token, replacement: text))
+            self.token = reply.editToken
+            state = undo ? .undone : (reply.editToken == nil ? .unavailable : .applied)
+        } catch { state = .unavailable }
+    }
+}
+
+struct QuickEditButton: View {
+    @ObservedObject var edit: QuickEdit
+    let text: String
+    var body: some View {
+        switch edit.state {
+        case .ready:
+            if edit.replacement(text) != nil {
+                Button { Task { await edit.apply(text) } } label: {
+                    Text("Replace").padding(.horizontal, 12).frame(height: 23)
+                }
+                    .buttonStyle(SendActionStyle(shape: Capsule()))
+                    .help("Replace the original selection with this plain text")
+            } else { Text("Copy only") }
+        case .applying: Text("Working…")
+        case .applied: Button("Undo edit") { Task { await edit.apply(text) } }
+        case .undone: Text("Restored")
+        case .unavailable: Text("Check source app").help("The selection changed or the app did not confirm the edit. Check it before copying.")
+        }
+    }
+}

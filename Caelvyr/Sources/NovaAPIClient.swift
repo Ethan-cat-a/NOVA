@@ -255,26 +255,23 @@ final class NovaAPIClient {
             throw NovaAPIError.httpStatus(http.statusCode, detail)
         }
 
-        var line = Data()
-        for try await byte in bytes {
-            try Task.checkCancellation()
-            if byte == 10 {
-                if try consumeOpenAIEventLine(line, onText: onText) { return }
-                line.removeAll(keepingCapacity: true)
-            } else {
-                line.append(byte)
-            }
-        }
-        if !line.isEmpty { _ = try consumeOpenAIEventLine(line, onText: onText) }
+        try await Self.decodeDirectText(bytes, onText: onText)
     }
 
-    private func consumeOpenAIEventLine(
-        _ data: Data,
+    private nonisolated static func decodeDirectText(
+        _ bytes: URLSession.AsyncBytes, onText: @escaping @MainActor (String) -> Void
+    ) async throws {
+        for try await text in bytes.lines {
+            try Task.checkCancellation()
+            guard text.hasPrefix("data:") else { continue }
+            if try await consumeOpenAIEventLine(text, onText: onText) { return }
+        }
+    }
+
+    private nonisolated static func consumeOpenAIEventLine(
+        _ text: String,
         onText: @escaping @MainActor (String) -> Void
-    ) throws -> Bool {
-        var line = data
-        if line.last == 13 { line.removeLast() }
-        guard let text = String(data: line, encoding: .utf8), text.hasPrefix("data:") else { return false }
+    ) async throws -> Bool {
         let payload = text.dropFirst(5).trimmingCharacters(in: .whitespaces)
         if payload == "[DONE]" { return true }
         guard let json = payload.data(using: .utf8) else { return false }
@@ -287,7 +284,7 @@ final class NovaAPIClient {
         guard let chunk = try? JSONDecoder().decode(OpenAICompatibleStreamChunk.self, from: json),
               let content = chunk.choices?.first?.delta?.content,
               !content.isEmpty else { return false }
-        onText(content)
+        await onText(content)
         return false
     }
 
@@ -352,24 +349,20 @@ final class NovaAPIClient {
             throw NovaAPIError.httpStatus(http.statusCode, detail)
         }
 
-        // Flush small chunks for a responsive typing effect without splitting UTF-8 characters.
-        var buffer = Data()
+        try await Self.decodeCloudText(bytes, onText: onText)
+    }
+
+    // Keep per-byte parsing off the UI actor. Deliver the first character
+    // immediately and bound later hops for fast, long replies.
+    private nonisolated static func decodeCloudText(
+        _ bytes: URLSession.AsyncBytes, onText: @escaping @MainActor (String) -> Void
+    ) async throws {
+        var stream = CloudTextBuffer()
         for try await byte in bytes {
             try Task.checkCancellation()
-            buffer.append(byte)
-            if buffer.count >= 8 || byte == 10 {
-                let safeCount = Self.completeUTF8PrefixLength(in: buffer)
-                if safeCount > 0 {
-                    let prefix = buffer.prefix(safeCount)
-                    let piece = String(decoding: prefix, as: UTF8.self)
-                    buffer.removeFirst(safeCount)
-                    if !piece.isEmpty { onText(piece) }
-                }
-            }
+            if let piece = stream.append(byte) { await onText(piece) }
         }
-        if !buffer.isEmpty {
-            onText(String(decoding: buffer, as: UTF8.self))
-        }
+        if let tail = stream.finish() { await onText(tail) }
     }
 
     // V8 streams plain text. Only a complete, standalone desktop request with
@@ -812,23 +805,33 @@ final class NovaAPIClient {
             ].contains(urlError.code)
     }
 
-    private static func completeUTF8PrefixLength(in data: Data) -> Int {
-        guard !data.isEmpty else { return 0 }
-        let bytes = [UInt8](data)
-        var leadIndex = bytes.count - 1
-        while leadIndex > 0 && (bytes[leadIndex] & 0xC0) == 0x80 {
-            leadIndex -= 1
-        }
-        let lead = bytes[leadIndex]
-        let expectedLength: Int
-        if lead < 0x80 { expectedLength = 1 }
-        else if (lead & 0xE0) == 0xC0 { expectedLength = 2 }
-        else if (lead & 0xF0) == 0xE0 { expectedLength = 3 }
-        else if (lead & 0xF8) == 0xF0 { expectedLength = 4 }
-        else { expectedLength = 1 }
-        let availableFromLead = bytes.count - leadIndex
-        if availableFromLead < expectedLength { return leadIndex }
-        return bytes.count
+}
+
+struct CloudTextBuffer {
+    private var buffer = [UInt8]()
+    private var delivered = 0
+    private var lastFlush: UInt64 = 0
+
+    mutating func append(_ byte: UInt8) -> String? {
+        buffer.append(byte)
+        let now = DispatchTime.now().uptimeNanoseconds
+        let threshold = delivered == 0 ? 1 : (delivered < 2048 ? 8 : 64)
+        guard byte == 10 || buffer.count >= threshold || now - lastFlush >= 12_000_000 else { return nil }
+        // An incomplete trailing scalar needs at most three more bytes.
+        var lead = buffer.count - 1
+        while lead > 0, buffer[lead] & 0xC0 == 0x80 { lead -= 1 }
+        let first = buffer[lead]
+        let width = first < 0xC0 ? 1 : (first < 0xE0 ? 2 : (first < 0xF0 ? 3 : 4))
+        guard buffer.count - lead >= width else { return nil }
+        lastFlush = now
+        delivered += buffer.count
+        return finish()
+    }
+
+    mutating func finish() -> String? {
+        guard !buffer.isEmpty else { return nil }
+        defer { buffer.removeAll(keepingCapacity: true) }
+        return String(decoding: buffer, as: UTF8.self)
     }
 }
 

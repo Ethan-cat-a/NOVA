@@ -61,7 +61,7 @@
 				<string>NSStringPboardType</string>
 			</array>
 			<key>NSServiceDescription</key>
-			<string>Show a streaming Caelvyr answer bubble for selected text without opening the main panel.</string>
+			<string>Choose a Quick Action for selected text before sending it to Caelvyr.</string>
 		</dict>
 	</array>
 	<key>NSHighResolutionCapable</key>
