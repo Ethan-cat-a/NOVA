@@ -69,10 +69,11 @@ enum DesktopAgent {
         return AgentToolApprovalRequest(toolName: name, title: title, summary: summary, argumentsPreview: detail, providerName: provider)
     }
 
+    static let cancelled = "Cancelled. No content was shared. Do not retry."
+
     static func execute(_ name: String, _ args: [String: Any], provider: String) async throws -> String {
         guard approval(name, args, provider) != nil else { throw NovaAPIError.invalidResponse }
         try Task.checkCancellation()
-        let cancelled = "Cancelled. No content was shared. Do not retry."
         switch name {
         case "terminal_inspect":
             guard let command = Command(rawValue: args["command"] as? String ?? "") else { throw NovaAPIError.invalidResponse }
@@ -110,7 +111,10 @@ enum DesktopAgent {
             guard let draft = review("Draft for " + (args["app"] as? String ?? ""), content: args["text"] as? String ?? "", provider: nil) else { return cancelled }
             try Task.checkCancellation()
             NSPasteboard.general.clearContents()
-            return NSPasteboard.general.setString(draft, forType: .string) ? "Draft copied for manual pasting. Nothing was sent." : "Copy failed."
+            guard NSPasteboard.general.setString(draft, forType: .string) else {
+                throw NovaAPIError.providerConfiguration("Copy failed.")
+            }
+            return "Draft copied for manual pasting. Nothing was sent."
         default: throw NovaAPIError.invalidResponse
         }
     }

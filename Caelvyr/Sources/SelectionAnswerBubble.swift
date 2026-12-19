@@ -486,6 +486,12 @@ struct QuickStartGuideView: View {
                     guideStep("Window menu", "Switch to a full, resizable window or bring back the drawer handle.")
                 }
 
+                guideSection("Guide a running Agent", icon: "checklist") {
+                    guideStep("Plan", "Choose Caelvyr Agent and ask a question. Open Plan above the input to see steps and tool activity. Check off tasks as you review them.")
+                    guideStep("Steer", "Enter a correction and click Steer. A new reply starts in Safe mode in the same chat. Reattach files if needed.")
+                    guideStep("Stop", "Cancel remaining steps and disconnect the pointer. Completed actions stay in place.")
+                }
+
                 guideSection("Choose your provider", icon: "point.3.connected.trianglepath.dotted") {
                     Text("Caelvyr Cloud is ready by default. In Caelvyr → Preferences, you can configure OpenRouter, another OpenAI-compatible provider, or local Ollama. Hosted providers may charge for their API usage; Ollama runs on your Mac.")
                         .font(.system(size: 11.5))

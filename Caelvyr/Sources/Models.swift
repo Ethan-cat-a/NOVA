@@ -253,7 +253,13 @@ struct AgentToolApprovalRequest: Identifiable {
 }
 
 struct AgentToolActivity: Identifiable {
-    let id: UUID = UUID()
+    enum Outcome: String {
+        case returned = "Result received", declined = "Denied", failed = "Failed", cancelled = "Canceled"
+    }
+
+    let id: UUID
+    let toolName: String
+    let outcome: Outcome
     let title: String
     let decision: AgentToolApprovalDecision
     let requestDetails: String

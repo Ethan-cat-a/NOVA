@@ -62,7 +62,15 @@ final class NovaAPIClient {
 
     private let apiURL = URL(string: "https://nova-v8.vercel.app/api/chat")!
 
-    private init() {}
+    private let session: URLSession
+
+    private let providerKey: @MainActor (AIProvider) throws -> String?
+
+    init(session: URLSession = NovaNetworkSession.shared,
+         providerKey: @escaping @MainActor (AIProvider) throws -> String? = { try NovaAccountStore.shared.providerAPIKey(for: $0) }) {
+        self.session = session
+        self.providerKey = providerKey
+    }
 
     func healthCheck() async throws -> NovaHealthResponse {
         var request = URLRequest(url: apiURL)
@@ -70,7 +78,7 @@ final class NovaAPIClient {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 12
         do {
-            let (data, response) = try await NovaNetworkSession.shared.data(for: request)
+            let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {
                 throw NovaAPIError.invalidResponse
             }
@@ -93,16 +101,29 @@ final class NovaAPIClient {
         mode: NovaMode = .fast,
         enableAgentTools: Bool = true,
         computer: ComputerUse? = nil,
+        onPlan: (@MainActor ([AgentRun.TaskItem]) -> Void)? = nil,
         onToolApproval: @escaping @MainActor (AgentToolApprovalRequest) async -> AgentToolApprovalDecision = { _ in .deny },
         onToolActivity: @escaping @MainActor (AgentToolActivity) -> Void = { _ in },
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
+        var reader = AgentPlanReader()
+        let emit: @MainActor (String) -> Void = { text in
+            guard let onPlan else { onText(text); return }
+            let answer = reader.consume(text, plan: onPlan)
+            if !answer.isEmpty { onText(answer) }
+        }
+        func finishPlan() {
+            guard let onPlan else { return }
+            let tail = reader.consume("", final: true, plan: onPlan)
+            if !tail.isEmpty { onText(tail) }
+        }
         guard configuration.provider != .caelvyrCloud else {
             guard let accessToken, !accessToken.isEmpty else {
                 throw NovaAPIError.providerConfiguration("Sign in to use Caelvyr Cloud.")
             }
             if enableAgentTools && mode.providerModelKey == "agent" {
-                try await streamCloudAgent(messages, accessToken, computer, onToolApproval, onToolActivity, onText)
+                try await streamCloudAgent(messages, accessToken, computer, onToolApproval, onToolActivity, emit)
+                finishPlan()
             } else {
                 try await streamV8(messages: messages, accessToken: accessToken, onText: onText)
             }
@@ -115,8 +136,9 @@ final class NovaAPIClient {
                 computer: computer,
                 onToolApproval: onToolApproval,
                 onToolActivity: onToolActivity,
-                onText: onText
+                onText: emit
             )
+            finishPlan()
             return
         }
         try await streamOpenAICompatible(messages: messages, configuration: configuration, mode: mode, onText: onText)
@@ -134,7 +156,7 @@ final class NovaAPIClient {
                 : "Connected to Ollama. Found \(models.count) local model\(models.count == 1 ? "" : "s")."
         }
         let url = try providerEndpoint(configuration, suffix: "models")
-        let key = try NovaAccountStore.shared.providerAPIKey(for: configuration.provider)
+        let key = try providerKey(configuration.provider)
         if configuration.provider.requiresAPIKey && (key?.isEmpty ?? true) {
             throw NovaAPIError.providerConfiguration("Add an API key in Preferences first.")
         }
@@ -144,7 +166,7 @@ final class NovaAPIClient {
         request.setValue("Caelvyr/2", forHTTPHeaderField: "User-Agent")
         if let key, !key.isEmpty { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
         request.timeoutInterval = 12
-        let (data, response) = try await NovaNetworkSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             let detail = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -167,7 +189,7 @@ final class NovaAPIClient {
         request.setValue("Caelvyr/2", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 8
 
-        let (data, response) = try await NovaNetworkSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             let detail = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -198,7 +220,7 @@ final class NovaAPIClient {
         guard !model.isEmpty else {
             throw NovaAPIError.providerConfiguration("Choose a model ID in Preferences before chatting with this provider.")
         }
-        let key = try NovaAccountStore.shared.providerAPIKey(for: configuration.provider)
+        let key = try providerKey(configuration.provider)
         if configuration.provider.requiresAPIKey && (key?.isEmpty ?? true) {
             throw NovaAPIError.providerConfiguration("Add an API key in Preferences before chatting with this provider.")
         }
@@ -216,7 +238,7 @@ final class NovaAPIClient {
         }
         request.httpBody = try JSONEncoder().encode(OpenAICompatibleChatRequest(model: model, messages: openAIMessages))
 
-        let (bytes, response) = try await NovaNetworkSession.shared.bytes(for: request)
+        let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             var errorData = Data()
@@ -315,7 +337,7 @@ final class NovaAPIClient {
         request.timeoutInterval = 180
         request.httpBody = try JSONEncoder().encode(NovaChatRequest(messages: messages))
 
-        let (bytes, response) = try await NovaNetworkSession.shared.bytes(for: request)
+        let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw NovaAPIError.invalidResponse
         }
@@ -384,6 +406,7 @@ final class NovaAPIClient {
                     prefix = ""
                 }
             }
+            try Task.checkCancellation()
             if let previous { log(previous.confirmedSentToProvider()) }
             guard !streaming else { return }
             let text = prefix.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -407,6 +430,7 @@ final class NovaAPIClient {
             let decision = await approve(card)
             try Task.checkCancellation()
             let result: String
+            var outcome: AgentToolActivity.Outcome = decision == .deny ? .declined : .returned
             if decision != .deny {
                 do {
                     if let computer, ComputerUse.tools.contains(name) {
@@ -415,6 +439,7 @@ final class NovaAPIClient {
                         result = try await DesktopAgent.execute(name, args, provider: card.providerName)
                     }
                 } catch {
+                    outcome = .failed
                     finished = true
                     result = "Desktop action failed. " + ((error as? NovaAPIError)?.localizedDescription ?? "Check permissions and try again.")
                 }
@@ -424,7 +449,8 @@ final class NovaAPIClient {
             }
             try Task.checkCancellation()
             let block = Self.fenceToolResult(String(result.prefix(6000)), toolName: name)
-            let activity = AgentToolActivity(title: card.title, decision: decision, requestDetails: card.argumentsPreview,
+            if DesktopAgent.names.contains(name), result == DesktopAgent.cancelled { outcome = .cancelled }
+            let activity = AgentToolActivity(id: card.id, toolName: name, outcome: outcome, title: card.title, decision: decision, requestDetails: card.argumentsPreview,
                 providerName: card.providerName, resultSentToProvider: block, resultWasTruncated: result.count > 6000)
             previous = activity
             log(activity)
@@ -445,7 +471,7 @@ final class NovaAPIClient {
         guard !model.isEmpty else {
             throw NovaAPIError.providerConfiguration("Choose a model ID in Preferences before chatting with this provider.")
         }
-        let key = try NovaAccountStore.shared.providerAPIKey(for: configuration.provider)
+        let key = try providerKey(configuration.provider)
         if configuration.provider.requiresAPIKey && (key?.isEmpty ?? true) {
             throw NovaAPIError.providerConfiguration("Add an API key in Preferences before chatting with this provider.")
         }
@@ -469,6 +495,7 @@ final class NovaAPIClient {
         let callLimit = computer == nil ? 4 : 8
         var pointerBlocked = false
         for round in 0...rounds {
+            try Task.checkCancellation()
             let completion = try await streamAgentCompletion(
                 url: url,
                 model: model,
@@ -477,6 +504,7 @@ final class NovaAPIClient {
                 tools: round < rounds ? tools : [],
                 onText: onText
             )
+            try Task.checkCancellation()
             for activity in pendingToolActivities.values {
                 onToolActivity(activity.confirmedSentToProvider())
             }
@@ -514,6 +542,7 @@ final class NovaAPIClient {
                 }
                 try Task.checkCancellation()
                 let result: String
+                var outcome: AgentToolActivity.Outcome = decision == .deny ? .declined : .returned
                 switch decision {
                 case .deny:
                     if ComputerUse.tools.contains(call.name) && call.name != "web_search" { pointerBlocked = true }
@@ -529,6 +558,7 @@ final class NovaAPIClient {
                             result = try await Self.executeAgentTool(call.name, arguments: arguments, messages: messages)
                         }
                     } catch {
+                        outcome = .failed
                         if ComputerUse.tools.contains(call.name) && call.name != "web_search" { pointerBlocked = true }
                         result = DesktopAgent.names.contains(call.name) || ComputerUse.tools.contains(call.name)
                             ? ((error as? NovaAPIError)?.localizedDescription ?? "Desktop action failed. No output shared.")
@@ -538,7 +568,9 @@ final class NovaAPIClient {
                 try Task.checkCancellation()
                 let boundedResult = String(result.prefix(6_000))
                 let fencedResult = Self.fenceToolResult(boundedResult, toolName: call.name)
+                if DesktopAgent.names.contains(call.name), result == DesktopAgent.cancelled { outcome = .cancelled }
                 let activity = AgentToolActivity(
+                    id: approval.id, toolName: call.name, outcome: outcome,
                     title: approval.title,
                     decision: decision,
                     requestDetails: approval.argumentsPreview,
@@ -590,7 +622,7 @@ final class NovaAPIClient {
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: payload)
 
-        let (bytes, response) = try await NovaNetworkSession.shared.bytes(for: request)
+        let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             var errorData = Data()

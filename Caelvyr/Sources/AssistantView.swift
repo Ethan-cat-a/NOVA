@@ -144,12 +144,17 @@ struct AssistantView: View {
                 Divider()
                 conversation
                 if let request = model.pendingAgentToolApproval {
-                    AgentApprovalCard(request: request, stop: model.stop) { decision in
+                    AgentApprovalCard(request: request) { decision in
                         guard model.pendingAgentToolApproval?.id == request.id else { return }
                         model.resolveAgentToolApproval(decision)
                     }
                     .id(request.id)
-                } else {
+                }
+                if let run = model.activeRun {
+                    AgentRunBar(run: run, input: $model.input,
+                                toggle: { model.toggleTask($0, in: run.id) },
+                                steer: { model.steer(run.id) }, stop: model.stop)
+                } else if model.pendingAgentToolApproval == nil {
                     composer
                 }
             }
@@ -1142,6 +1147,8 @@ struct AssistantView: View {
                                     isStreaming: model.streamingMessageID == message.id,
                                     streamBuffer: model.responseStreamBuffer(for: message.id),
                                     toolActivities: model.agentToolActivities(for: message.id),
+                                    run: model.agentRuns[message.id],
+                                    toggleTask: { model.toggleTask($0, in: message.id) },
                                     canRetry: model.canRetryResponse(message.id),
                                     onCopy: { copyResponse(message.content) },
                                     onCopyCode: { copyCodeBlock($0) },
@@ -2160,7 +2167,6 @@ struct AssistantView: View {
 
 private struct AgentApprovalCard: View {
     let request: AgentToolApprovalRequest
-    let stop: () -> Void
     let decide: (AgentToolApprovalDecision) -> Void
     @State private var remember = false
 
@@ -2170,8 +2176,6 @@ private struct AgentApprovalCard: View {
                 Label("Approval needed", systemImage: "hand.raised")
                     .font(.system(size: 11, weight: .medium))
                 Spacer()
-                Button("Stop", action: stop).buttonStyle(.plain)
-                    .accessibilityLabel("Stop this response")
             }
             .foregroundStyle(.secondary)
             Text(request.title).font(.system(size: 15, weight: .semibold))
@@ -3209,6 +3213,8 @@ private struct MessageBubble: View {
     let isStreaming: Bool
     let streamBuffer: NovaResponseStreamBuffer?
     let toolActivities: [AgentToolActivity]
+    let run: AgentRun?
+    let toggleTask: (UUID) -> Void
     let canRetry: Bool
     let onCopy: () -> Void
     let onCopyCode: (String) -> Void
@@ -3278,6 +3284,10 @@ private struct MessageBubble: View {
                             .foregroundStyle(Color.secondary)
                     }
                     .padding(.top, 4)
+                }
+                if !isStreaming, let run {
+                    AgentRunButton(run: run, toggle: toggleTask)
+                        .foregroundStyle(.secondary)
                 }
                 if !isUser, !toolActivities.isEmpty {
                     DisclosureGroup(isExpanded: $areToolActivitiesExpanded) {

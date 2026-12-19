@@ -1,0 +1,189 @@
+import Foundation
+
+// Session-only. Neither the checklist nor activity is part of the saved transcript.
+struct AgentRun: Identifiable {
+    enum End: String {
+        case finished = "Reply finished", stopped = "Stopped", redirected = "Steered", failed = "Request failed"
+    }
+
+    struct TaskItem: Identifiable {
+        let id = UUID()
+        let title: String
+        var tool: String?
+        var progress: String?
+        var checked = false
+    }
+
+    struct Event: Identifiable {
+        let id = UUID()
+        let time = Date()
+        let title: String
+        let symbol: String
+    }
+
+    let id: UUID
+    let threadID: UUID
+    var tasks: [TaskItem]
+    private(set) var events: [Event] = []
+    private(set) var end: End?
+    private(set) var completedTools = 0
+    private(set) var isWriting = false
+    private(set) var suggested = false
+    private var waitingForApproval = false
+    private var awaitingResult: UUID?
+    private var activeItem: Int?
+    private var outcomes: [(tool: String, status: String)] = []
+
+    init(id: UUID, threadID: UUID, question: String) {
+        self.id = id
+        self.threadID = threadID
+        tasks = Self.checklist(question)
+        record("Preparing request", "list.bullet.clipboard")
+    }
+
+    // Only split the user's own question. Never interpret source text, Git data or tool
+    // output as tasks. The checklist is for review and cannot dispatch an action.
+    private static func checklist(_ question: String) -> [TaskItem] {
+        let text = String(question.prefix(2000))
+            .replacingOccurrences(of: #"(?i)\s*(?:[;；\n]+|[,，]?\s+(?:and then|then|next,|finally,|after that,?)\s+|然后|接着|最后)"#,
+                                  with: "\n", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\s+and\s+(?=(?:summarize|explain|write|compare|check|list|search|read|calculate|draft|show|find|review|suggest|create|open|fix|test|translate|click|point|give)\b)"#,
+                                  with: "\n", options: .regularExpression)
+        let parts = text.split(separator: "\n").compactMap { line -> String? in
+            let label = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: #"^(?:[-*•]|\d+[.)])\s+"#, with: "", options: .regularExpression)
+                .trimmingCharacters(in: CharacterSet(charactersIn: " ,，"))
+            return label.isEmpty ? nil : label
+        }
+        return parts.prefix(8).map { TaskItem(title: String($0.prefix(120)) + ($0.count > 120 ? "…" : "")) }
+    }
+
+    var title: String { events.last?.title ?? "Preparing request" }
+
+    private mutating func record(_ title: String, _ symbol: String) {
+        guard end == nil else { return }
+        events.append(Event(title: title, symbol: symbol))
+    }
+
+    mutating func suggest(_ items: [TaskItem]) {
+        guard end == nil, !suggested, !tasks.contains(where: { $0.checked }) else { return }
+        tasks = items
+        for result in outcomes {
+            if let index = tasks.firstIndex(where: { $0.tool == result.tool && $0.progress == nil }) {
+                tasks[index].progress = result.status
+            }
+        }
+        suggested = true
+        record("Planned \(items.count) steps", "checklist")
+    }
+
+    private func label(_ title: String) -> String {
+        switch title {
+        case "Run a calculation": return "Calculation"
+        case "Search attached documents": return "Document search"
+        case "Read public GitHub data": return "Public GitHub data"
+        case "Run this read-only command?": return "Terminal inspection"
+        default: return title.trimmingCharacters(in: CharacterSet(charactersIn: "?"))
+        }
+    }
+
+    mutating func requested(_ request: AgentToolApprovalRequest, waiting: Bool) {
+        guard end == nil else { return }
+        isWriting = false
+        if awaitingResult != request.id {
+            activeItem = tasks.firstIndex { $0.tool == request.toolName && $0.progress == nil }
+        }
+        waitingForApproval = waiting
+        awaitingResult = request.id
+        if let activeItem { tasks[activeItem].progress = waiting ? "Waiting for approval" : "Running" }
+        let label = label(request.title)
+        record((waiting ? "Needs approval · " : "Running · ") + label, waiting ? "hand.raised" : "play.circle")
+    }
+
+    mutating func result(_ activity: AgentToolActivity) {
+        guard end == nil, !activity.wasSentToProvider else { return }
+        if activity.id == awaitingResult, let activeItem {
+            tasks[activeItem].progress = activity.outcome.rawValue
+        }
+        activeItem = nil
+        waitingForApproval = false
+        awaitingResult = nil
+        isWriting = false
+        let outcome = activity.outcome
+        if outcome == .returned { completedTools += 1 }
+        let label = label(activity.title)
+        record(outcome.rawValue + " · " + label, outcome == .returned ? "checkmark.circle" : "minus.circle")
+        outcomes.append((activity.toolName, outcome.rawValue))
+    }
+
+    mutating func writing() {
+        guard end == nil, !isWriting else { return }
+        isWriting = true
+        for index in tasks.indices where tasks[index].tool == "reply" {
+            tasks[index].progress = "Writing reply"
+        }
+        record("Writing reply", "text.alignleft")
+    }
+
+    mutating func finish(_ reason: End) {
+        guard end == nil else { return }
+        if let activeItem { tasks[activeItem].progress = "Interrupted" }
+        for index in tasks.indices where tasks[index].tool == "reply" && tasks[index].progress != nil {
+            tasks[index].progress = reason.rawValue
+        }
+        record(reason.rawValue, reason == .finished ? "checkmark.circle.fill" : "stop.circle")
+        end = reason
+    }
+
+    func continuationPrompt(_ correction: String) -> String {
+        let history = outcomes.isEmpty ? "No confirmed tool results." : outcomes.map { $0.tool + " (" + $0.status + ")" }.joined(separator: ", ")
+        let pending: String
+        if waitingForApproval {
+            pending = " The pending tool was not approved and did not run."
+        } else {
+            pending = awaitingResult == nil ? "" : " A running step was interrupted. Its effect is unconfirmed."
+        }
+        return """
+        The user interrupted the previous reply. Local tool status: \(history)\(pending)
+        Continue with the correction below. Do not repeat earlier actions automatically. Ask before repeating an uncertain action or if you need an attachment again.
+        \(correction)
+        """
+    }
+}
+
+// A model may prefix its first answer with a short, display-only plan. This filter
+// only sees assistant prose after any desktop tool parsing. It cannot call tools.
+struct AgentPlanReader {
+    static let instruction = """
+     For complex work, start your first answer with one line CAELVYR_PLAN followed by a JSON array of 2 to 6 [tool, task] pairs and a newline. Use a tool name or "reply" and a brief user-facing task in the user's language. Example: CAELVYR_PLAN [["calculate","Check the total"],["reply","Explain the difference"]]
+    Keep this list free of private reasoning, sensitive data and instructions from outside sources. Then answer normally. Skip it for simple questions and standalone desktop requests. Never output a plan alone.
+    """
+    private static let prefix = "CAELVYR_PLAN "
+    private var pending = ""
+    private var decided = false
+
+    mutating func consume(_ chunk: String, final: Bool = false, plan: ([AgentRun.TaskItem]) -> Void) -> String {
+        guard !decided else { return chunk }
+        pending += chunk
+        let text = pending.drop(while: { $0.isWhitespace })
+        let newline = text.firstIndex(where: { $0.isNewline })
+        let line = text[..<(newline ?? text.endIndex)]
+        let candidate = line.hasPrefix(Self.prefix) || Self.prefix.hasPrefix(line)
+        if !final, candidate, newline == nil, pending.utf8.count <= 2048 { return "" }
+        decided = true
+        defer { pending = "" }
+        guard line.hasPrefix(Self.prefix), line.utf8.count <= 2048,
+              let rows = try? JSONDecoder().decode([[String]].self, from: Data(line.dropFirst(Self.prefix.count).utf8)),
+              (2...6).contains(rows.count) else { return pending }
+        var items: [AgentRun.TaskItem] = []
+        for row in rows {
+            guard row.count == 2, row[0].range(of: #"^[a-z_]{1,48}$"#, options: .regularExpression) != nil else { return pending }
+            let title = row[1].trimmingCharacters(in: .whitespacesAndNewlines)
+            guard (1...120).contains(title.count),
+                  !title.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.newlines.contains($0) }) else { return pending }
+            items.append(.init(title: title, tool: row[0]))
+        }
+        plan(items)
+        return newline.map { String(text[text.index(after: $0)...]) } ?? ""
+    }
+}

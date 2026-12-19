@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.2.2 by Cometbound · macOS 13 or later**
+**Caelvyr 3.3.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -68,6 +68,16 @@ The selected model can receive up to 44 control labels at a time. Labels may inc
 Select **Unrestricted** and try “Search the web for solar eclipse and cite the sources.” The paperclip menu also has **Agent tools and permissions → Search the web**. You can choose **Pointer → Off** to use web search without Accessibility. No browser tab or Vaeltrio installation is needed.
 
 Queries go to Vaeltrio Search even if you use Ollama. Agent receives up to five titles, links and available snippets. Searches using terms from an explicit search prompt can run automatically. Review other queries before sending them. Keep sensitive details out of search prompts. Reading a specific open Chrome or Vaeltrio tab uses the separate approval flow below.
+
+## Follow a plan and steer Agent
+
+Try “Calculate the cost of 12 tickets at $18 each, then compare that with a $200 budget.” In **Caelvyr Agent**, look for **Plan** above the input during a regular reply. Word drafts and project patch reviews keep their own controls.
+
+- **Plan** opens a checklist and a timeline with the newest event first. Caelvyr builds a checklist from your request on your Mac. Compatible models can suggest more detailed steps in the same response. Checking a box records your own review. It never runs a tool or grants access.
+- The timeline shows local tool requests, approval waits, results and reply status. Server-side plugin activity may be unavailable. A result means the tool returned information. Check the answer before treating the task as complete.
+- To change direction, type “Use a $250 budget instead” and choose **Steer** or press **⌘Return**. Caelvyr stops the current reply, clears pending and remembered approvals, disconnects the pointer and starts a new reply in **Safe** mode. It keeps the partial answer and sends recent chat history and local tool status. Raw tool results and attachments are not automatically reattached. A new request can use additional credits or tokens.
+- **Stop** cancels pending steps without submitting the draft. Actions already performed cannot be undone. Close any open system dialog before using the controls.
+- Afterward, choose **Plan & activity** below the reply. The checklist and timeline last for this session. Retrying replaces them. The correction and partial reply remain in chat history.
 
 ## Let Agent use tools
 

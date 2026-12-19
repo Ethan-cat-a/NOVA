@@ -67,6 +67,8 @@ struct Reliability {
         precondition(AppDelegate.snapOpen(exposed: 425, travel: 425))
         print("Session error classification and drawer thresholds passed.")
 
+        try await AgentRunTests.run()
+
         let stream = NovaResponseStreamBuffer()
         stream.append("")
         stream.append("Hello")
