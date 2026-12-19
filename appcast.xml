@@ -7,22 +7,19 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 3.4.1</title>
-      <pubDate>Sat, 19 Dec 2026 13:53:42 GMT</pubDate>
-      <sparkle:version>79</sparkle:version>
-      <sparkle:shortVersionString>3.4.1</sparkle:shortVersionString>
+      <title>Version 3.4.2</title>
+      <pubDate>Sat, 19 Dec 2026 14:15:02 GMT</pubDate>
+      <sparkle:version>80</sparkle:version>
+      <sparkle:shortVersionString>3.4.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.4.1.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.4.2.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Look for the new comet with tilted eyes and a star in the Dock, menu bar and chat.
-• Copy a passage and click the purple lightning bolt in the header or Ask Caelvyr on the welcome screen. Hover over the button to light up the bolt. Reduce Motion keeps it still.
-• The answer bubble has a violet outline, a white reading area and a clearer focus ring for follow-up questions.
-• Fixed paragraph breaks disappearing in the answer bubble.
+• The New chat button in the sidebar now stays violet when you switch apps. Its white pencil icon and label match the other violet controls.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.1/Caelvyr-3.4.1.zip" length="6562582" type="application/octet-stream" sparkle:edSignature="Ie+LC0SAJX2uMkR5CzFg4GGRXEn4Zyl8ku2AvC0GrxDcTprpXfYR8q1RGdfWOPuBK5wN4u1IjrxOgI9FCjmZBA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.2/Caelvyr-3.4.2.zip" length="6561187" type="application/octet-stream" sparkle:edSignature="dh+hlFGb59sRsCODCn5O2RRL2Tldef5G71MTyYj/4KXUaWtaJzsTn79pBT0HBYmmtVT+uuSu7EI7LAcMsdIiCw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: IYFpG8Sob7b5fhft+3LFRG45iaMmGyJiGOxxxTVlm6BKyDwdI+pLavyIFX33fi9gB1m0Vj8jU24tyxuGncApAA==
-length: 1829
+edSignature: KxkAgCFTG2n6Saay3BzCBJU4D654WtO2TOgSj461h9lWWav2OYyt8kOYHzQhvxEqXOgXpGS4S1wLGXUbH/P7Dw==
+length: 1527
 -->
