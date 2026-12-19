@@ -7,24 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 3.3.0</title>
-      <pubDate>Sat, 19 Dec 2026 13:07:12 GMT</pubDate>
-      <sparkle:version>76</sparkle:version>
-      <sparkle:shortVersionString>3.3.0</sparkle:shortVersionString>
+      <title>Version 3.4.0</title>
+      <pubDate>Sat, 19 Dec 2026 13:27:12 GMT</pubDate>
+      <sparkle:version>78</sparkle:version>
+      <sparkle:shortVersionString>3.4.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.3.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.4.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Open Plan during an Agent reply to see the task checklist. Compatible models can suggest steps without a separate planning request. Check off items as you review them.
-• Follow local tool requests, approvals, results and interruptions in a live timeline. Reopen Plan & activity under a reply during the same session.
-• Type a correction and choose Steer or press ⌘Return. Caelvyr keeps the partial reply and starts a new request in the same chat. This can use additional credits. Reattach files if needed.
-• Stop cancels remaining steps. Both Stop and Steer disconnect the pointer, clear remembered approvals and return Agent to Safe. Completed actions stay in place.
+• The drawer handle now has a violet gradient. Pull the same handle to open the drawer or push it back to close.
+• The avatar’s eyes glow violet while Caelvyr replies. The Agent activity dot pulses while a reply is in progress. Reduce Motion keeps these highlights steady.
+• Look for lavender behind the current mode and selected chat. The command palette uses lavender to highlight the current choice.
+• Send, Ask and Steer turn violet when ready. Stop stays dark so you can tell it apart at a glance.
 
-Rapid, Precision, Word drafts and project patch reviews keep their existing controls.
+The chat stays white with dark text. The menu bar icon and the owner’s purple lightning meter keep their existing appearance.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.3.0/Caelvyr-3.3.0.zip" length="6074338" type="application/octet-stream" sparkle:edSignature="ma2iZLzayrkuMgGKCVaEi5gaLzKefe/BwOm2TpfG792hOe+ZxtQK8/dKgVqZbqAhN8ZJl+BSW4f1bOMLVCdaDA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.0/Caelvyr-3.4.0.zip" length="6119480" type="application/octet-stream" sparkle:edSignature="5WqY7wwNf3fq6HyYmvJo6U2T4PDxzoLbn0EO/PfgztlMwhzGCxBFhGASlcIz/6F/cATUAg/VnA+BxF+A+TAYBw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: h96Wnk9gEn0ygzrNhkGMERlr7Vg4f3TMtQB1RFhhy5tzY/2RQAY2wq1zaUa0h3XTjseyMfInxAzSaIaQXvFqBg==
-length: 2151
+edSignature: XpKaAbzHYZGmj3ulTCl6nuicW5RjkDfFiVgOXoyyr9+ZCmJTo96ZeqHxGW7UE2WPwaT0HrS4+cznbS5fihneAA==
+length: 2026
 -->
