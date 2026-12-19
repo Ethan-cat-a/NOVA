@@ -36,7 +36,7 @@ struct NovaAccountView: View {
             HStack(spacing: 10) {
                 Image(systemName: store.hasSession ? "person.crop.circle.badge.checkmark" : "person.crop.circle")
                     .font(.system(size: 26))
-                    .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
+                    .foregroundStyle(CaelvyrTheme.ink)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Caelvyr Account").font(.system(size: 17, weight: .bold, design: .rounded))
                     Text(store.usesCaelvyrCloud ? "Usage limits · owner unlimited" : "Direct provider selected")
@@ -54,7 +54,7 @@ struct NovaAccountView: View {
                     if !store.usesCaelvyrCloud {
                         Label("Using \(store.aiProviderConfiguration.provider.title)", systemImage: store.aiProviderConfiguration.provider == .ollama ? "desktopcomputer" : "key.fill")
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
+                            .foregroundStyle(CaelvyrTheme.ink)
                         Text("Direct provider requests bypass Caelvyr Cloud usage limits and refill credits. Hosted providers bill your own account; Ollama runs on this Mac.")
                             .font(.system(size: 10)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -64,7 +64,7 @@ struct NovaAccountView: View {
                             systemImage: store.isOwner ? "star.circle.fill" : "checkmark.seal.fill"
                         )
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
+                            .foregroundStyle(CaelvyrTheme.ink)
                     }
                     if store.usesCaelvyrCloud && !store.isOwner {
                         if store.creditServiceUnavailable {
@@ -122,7 +122,7 @@ struct NovaAccountView: View {
                 if let message = store.statusMessage {
                     Label(message, systemImage: store.isOwner ? "checkmark.seal.fill" : "info.circle")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(store.isOwner ? Color.blue : Color.secondary)
+                        .foregroundColor(store.isOwner ? CaelvyrTheme.ink : Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let message = form.statusMessage {
@@ -169,6 +169,8 @@ struct NovaAccountView: View {
         }
         .padding(20)
         .frame(width: 370)
+        .background(CaelvyrTheme.canvas)
+        .tint(CaelvyrTheme.ink)
         .task {
             await store.refreshOwnerStatus()
             if store.usesCaelvyrCloud { await store.refreshCreditBalance() }
@@ -224,7 +226,7 @@ struct NovaAccountView: View {
                     .monospacedDigit()
             }
             ProgressView(value: Double(percentage), total: 100)
-                .tint(percentage >= 90 ? .orange : Color(red: 0.15, green: 0.34, blue: 0.77))
+                .tint(percentage >= 90 ? .orange : CaelvyrTheme.ink)
             Text(resetAt.map { "Next usage expires \(relativeResetText($0))" } ?? "No recent usage")
                 .font(.system(size: 9)).foregroundStyle(.secondary)
         }

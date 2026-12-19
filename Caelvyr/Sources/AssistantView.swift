@@ -74,7 +74,7 @@ struct AssistantView: View {
     @StateObject private var accountStore = NovaAccountStore.shared
     @StateObject private var documentLibrary = DocumentLibraryStore.shared
 
-    private let accent = Color(red: 0.15, green: 0.34, blue: 0.77)
+    private let accent = CaelvyrTheme.ink
     private let ink = Color.primary
     private let muted = Color.secondary
     private let selectedTextDefaultPrompt = "Explain this selected text in plain language, define key terms, and give one short example."
@@ -143,14 +143,15 @@ struct AssistantView: View {
             }
             .frame(minWidth: 370, minHeight: 500)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(nsColor: .textBackgroundColor))
+            .background(CaelvyrTheme.canvas)
         }
         .frame(
             minWidth: isWindowPresentation ? 930 : 370,
             minHeight: isWindowPresentation ? 600 : 500
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(CaelvyrTheme.canvas)
+        .tint(CaelvyrTheme.ink)
         .overlay {
             if showsCommandPalette {
                 ZStack {
@@ -517,7 +518,7 @@ struct AssistantView: View {
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 8)
-            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
 
             HStack {
@@ -643,7 +644,7 @@ struct AssistantView: View {
         }
         .padding(11)
         .frame(width: 250)
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.66))
+        .background(CaelvyrTheme.canvas)
     }
 
     private func workspaceThreadRow(_ thread: ChatThread) -> some View {
@@ -916,7 +917,7 @@ struct AssistantView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(Color(nsColor: .textBackgroundColor).opacity(0.97))
+        .background(CaelvyrTheme.canvas)
         .sheet(isPresented: $showsAccountSheet) {
             NovaAccountView(store: accountStore)
         }
@@ -991,7 +992,7 @@ struct AssistantView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(CaelvyrTheme.canvas)
     }
 
     private var creditMeter: some View {
@@ -1004,7 +1005,7 @@ struct AssistantView: View {
                     let provider = accountStore.aiProviderConfiguration.provider
                     Image(systemName: provider == .ollama ? "desktopcomputer" : "key.fill")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(provider == .ollama ? accent : Color.purple)
+                        .foregroundStyle(accent)
                     Text(provider.badgeTitle)
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(ink)
@@ -1210,7 +1211,7 @@ struct AssistantView: View {
                             .font(.system(size: 10, weight: .semibold))
                             .padding(.horizontal, 11)
                             .padding(.vertical, 8)
-                            .background(Color(nsColor: .textBackgroundColor), in: Capsule())
+                            .background(CaelvyrTheme.canvas, in: Capsule())
                             .overlay(Capsule().stroke(Color(nsColor: .separatorColor), lineWidth: 1))
                             .shadow(color: .black.opacity(0.08), radius: 5, y: 2)
                     }
@@ -1223,7 +1224,7 @@ struct AssistantView: View {
             }
         }
             // Keep the conversation canvas consistent with the rest of the panel.
-            .background(Color(nsColor: .textBackgroundColor))
+            .background(CaelvyrTheme.canvas)
     }
 
     private func updateConversationScrollPosition() {
@@ -1370,7 +1371,7 @@ struct AssistantView: View {
             }
         }
         .padding(10)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+        .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
     }
 
@@ -1390,7 +1391,7 @@ struct AssistantView: View {
                 Image(systemName: "arrow.up.left").font(.system(size: 10, weight: .semibold)).foregroundStyle(muted.opacity(0.75))
             }
             .padding(9)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+            .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -1833,7 +1834,7 @@ struct AssistantView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background(Color(nsColor: .controlBackgroundColor), in: Capsule())
+        .background(CaelvyrTheme.control, in: Capsule())
         .overlay(Capsule().stroke(Color(nsColor: .separatorColor), lineWidth: 1))
         .help("\(attachment.kind.label) · \(attachment.extractedText.count.formatted()) characters extracted. Review or remove this file.")
     }
@@ -1921,7 +1922,7 @@ struct AssistantView: View {
                         .foregroundStyle((viewState.useDocumentLibrary || viewState.useGitContext) ? accent : muted)
                         .frame(width: 32, height: 38)
                         .background(
-                            (viewState.useDocumentLibrary || viewState.useGitContext) ? accent.opacity(0.10) : Color(nsColor: .controlBackgroundColor),
+                            (viewState.useDocumentLibrary || viewState.useGitContext) ? accent.opacity(0.10) : CaelvyrTheme.control,
                             in: RoundedRectangle(cornerRadius: 10)
                         )
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke((viewState.useDocumentLibrary || viewState.useGitContext) ? accent.opacity(0.35) : Color(nsColor: .separatorColor), lineWidth: 1))
@@ -1979,10 +1980,16 @@ struct AssistantView: View {
                                 showFeedback("Agent will ask again for each tool.")
                             }
                             Divider()
-                            Button("Show controls in the selected app…") {
-                                model.input = "Use computer_controls to show me the available controls in the selected app. Do not click anything."
+                            if model.agentAccess == .unrestricted {
+                                Button("Search the web…") { model.input = "Search the web for " + model.input }
+                                if model.pointerAllApps {
+                                    Button("Switch apps…") { model.input = "Switch to " + model.input }
+                                }
                             }
-                            .disabled(model.pointerTarget == nil || model.isSending)
+                            Button(model.pointerAllApps ? "Show controls in an app…" : "Show controls in the selected app…") {
+                                model.input = model.pointerAllApps ? "Show me the controls in " + model.input : "Use computer_controls to show me the available controls in the selected app. Do not click anything."
+                            }
+                            .disabled((!model.pointerAllApps && model.pointerTarget == nil) || model.isSending)
                             Button("Inspect a folder in Terminal…") { model.input = "Use terminal_inspect to list the files in a folder I choose, then explain the project structure." }
                             Button("Search Vaeltrio…") { model.input = "Search Vaeltrio for " + model.input }
                             Button("Summarize Vaeltrio tab…") { model.input = "Use vaeltrio_page to summarize my active tab or selection." }
@@ -2007,7 +2014,7 @@ struct AssistantView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(muted)
                         .frame(width: 32, height: 38)
-                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+                        .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
                 }
                 .menuStyle(.borderlessButton)
@@ -2033,7 +2040,7 @@ struct AssistantView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
                     .frame(minHeight: 38)
-                    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 11))
+                    .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 11))
                     .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
 
                 Button { sendMessage() } label: {
@@ -2049,7 +2056,7 @@ struct AssistantView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, (viewState.makeWordDocument && !model.isSending) || model.isSending ? 10 : 0)
                     .frame(minWidth: 38, minHeight: 38)
-                    .background(model.isSending ? Color(red: 0.35, green: 0.40, blue: 0.49) : accent, in: RoundedRectangle(cornerRadius: 11))
+                    .background(accent, in: RoundedRectangle(cornerRadius: 11))
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.return, modifiers: .command)
@@ -2126,7 +2133,7 @@ struct AssistantView: View {
         .padding(.horizontal, 13)
         .padding(.top, 11)
         .padding(.bottom, 11)
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(CaelvyrTheme.canvas)
         .overlay(alignment: .top) { Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1) }
     }
 }
@@ -2174,11 +2181,11 @@ private struct AgentApprovalCard: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Color.primary)
-                .foregroundStyle(Color(nsColor: .textBackgroundColor))
+                .foregroundStyle(CaelvyrTheme.canvas)
             }
         }
         .padding(14)
-        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 17))
+        .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 17))
         .overlay(RoundedRectangle(cornerRadius: 17).stroke(Color.primary.opacity(0.14)))
         .shadow(color: .black.opacity(0.06), radius: 8, y: 3)
         .frame(maxWidth: 640)
@@ -2243,7 +2250,7 @@ private struct DocumentLibraryManagerSheet: View {
             HStack(spacing: 9) {
                 Image(systemName: "books.vertical.fill")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(CaelvyrTheme.ink)
                 Text("My Documents")
                     .font(.system(size: 17, weight: .bold))
                 Spacer()
@@ -2268,7 +2275,7 @@ private struct DocumentLibraryManagerSheet: View {
                         ForEach(store.folders) { folder in
                             HStack(spacing: 9) {
                                 Image(systemName: "folder.fill")
-                                    .foregroundStyle(Color.accentColor)
+                                    .foregroundStyle(CaelvyrTheme.ink)
                                 Text(folder.name)
                                     .font(.system(size: 12, weight: .medium))
                                     .lineLimit(1)
@@ -2392,7 +2399,7 @@ private struct ChatHistoryPopover: View {
             .font(.system(size: 11))
             .padding(.horizontal, 9)
             .padding(.vertical, 8)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
 
             if matchingThreads.isEmpty {
@@ -2419,6 +2426,8 @@ private struct ChatHistoryPopover: View {
         }
         .padding(14)
         .frame(width: 360, height: 390)
+        .background(CaelvyrTheme.canvas)
+        .tint(CaelvyrTheme.ink)
     }
 
     private func historyRow(_ thread: ChatThread) -> some View {
@@ -2427,7 +2436,7 @@ private struct ChatHistoryPopover: View {
                 HStack(spacing: 8) {
                     Image(systemName: thread.id == model.activeThreadID ? "checkmark.circle.fill" : "bubble.left")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(thread.id == model.activeThreadID ? Color.accentColor : Color.secondary)
+                        .foregroundStyle(thread.id == model.activeThreadID ? CaelvyrTheme.ink : Color.secondary)
                         .frame(width: 18)
 
                     VStack(alignment: .leading, spacing: 3) {
@@ -2477,7 +2486,7 @@ private struct ChatHistoryPopover: View {
         .padding(.trailing, 4)
         .padding(.vertical, 5)
         .background(
-            thread.id == model.activeThreadID ? Color.accentColor.opacity(0.08) : Color.clear,
+            thread.id == model.activeThreadID ? CaelvyrTheme.ink.opacity(0.08) : Color.clear,
             in: RoundedRectangle(cornerRadius: 8)
         )
     }
@@ -2503,7 +2512,7 @@ private struct ContextReviewPopover: View {
 
     private let ink = Color.primary
     private let muted = Color.secondary
-    private let accent = Color(red: 0.15, green: 0.34, blue: 0.77)
+    private let accent = CaelvyrTheme.ink
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
@@ -2748,7 +2757,7 @@ private struct AssistantCommandPalette: View {
             .padding(.vertical, 9)
         }
         .frame(width: width)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(nsColor: .separatorColor).opacity(0.7), lineWidth: 1))
         .shadow(color: .black.opacity(0.18), radius: 26, y: 12)
         .onChange(of: searchText) { _ in selectedIndex = 0 }
@@ -2835,6 +2844,8 @@ private struct WordDocumentEditor: View {
         }
         .padding(18)
         .frame(minWidth: 500, minHeight: 420)
+        .background(CaelvyrTheme.canvas)
+        .tint(CaelvyrTheme.ink)
         .alert("Couldn’t save the document", isPresented: Binding(
             get: { saveError != nil },
             set: { if !$0 { saveError = nil } }
@@ -2972,7 +2983,7 @@ private struct UpdateReleaseNotesPopover: View {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "sparkle")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(Color(red: 0.15, green: 0.34, blue: 0.77))
+                                .foregroundStyle(CaelvyrTheme.ink)
                                 .padding(.top, 2)
                             Text(note)
                                 .font(.system(size: 12))
@@ -3004,7 +3015,7 @@ private struct ClipboardActionPopover: View {
 
     private let ink = Color.primary
     private let muted = Color.secondary
-    private let accent = Color(red: 0.15, green: 0.34, blue: 0.77)
+    private let accent = CaelvyrTheme.ink
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
@@ -3328,7 +3339,7 @@ private struct MessageBubble: View {
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 9)
-            .background(isUser ? accent : Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .background(isUser ? accent : CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(isUser ? Color.clear : Color(nsColor: .separatorColor), lineWidth: 1))
             .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
             if isUser {
@@ -3355,7 +3366,7 @@ private struct MessageBubble: View {
                 .padding(8)
         }
         .frame(maxHeight: 115)
-        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
+        .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 7))
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
     }
 }
@@ -3481,7 +3492,7 @@ private struct MarkdownCodeBlock: View {
                                 .font(.system(size: 9, weight: .semibold))
                         }
                         .buttonStyle(.plain)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(CaelvyrTheme.ink)
                         .help("Copy this code block")
                     }
                 }

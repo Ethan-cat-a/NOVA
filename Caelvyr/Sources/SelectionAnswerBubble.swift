@@ -268,13 +268,14 @@ struct SelectionAnswerBubbleView: View {
         .frame(width: 410, height: 376)
         .background {
             SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft)
-                .fill(.regularMaterial)
+                .fill(CaelvyrTheme.canvas)
                 .overlay {
                     SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft)
-                        .strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
+                        .strokeBorder(CaelvyrTheme.ink.opacity(0.14), lineWidth: 1)
                 }
                 .shadow(color: Color.black.opacity(0.22), radius: 18, x: 0, y: 8)
         }
+        .tint(CaelvyrTheme.ink)
         .onAppear { updatePulse(model.isThinking) }
         .onChange(of: model.isThinking) { updatePulse($0) }
         .onChange(of: model.promptRevision) { _ in
@@ -310,9 +311,9 @@ struct SelectionAnswerBubbleView: View {
                 } label: {
                     Image(systemName: dictation.isRecording ? "stop.fill" : "mic.fill")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(dictation.isRecording ? Color.white : Color.accentColor)
+                        .foregroundStyle(dictation.isRecording ? Color.white : CaelvyrTheme.ink)
                         .frame(width: 34, height: 34)
-                        .background(dictation.isRecording ? Color.red : Color.accentColor.opacity(0.10), in: Circle())
+                        .background(dictation.isRecording ? Color.red : CaelvyrTheme.ink.opacity(0.10), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isThinking || dictation.isStarting || dictation.isFinishing)
@@ -324,7 +325,7 @@ struct SelectionAnswerBubbleView: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 34, height: 34)
-                        .background(Color.accentColor, in: Circle())
+                        .background(CaelvyrTheme.ink, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isThinking || dictation.isStarting || dictation.isRecording || dictation.isFinishing || followUpPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -373,7 +374,7 @@ struct SelectionAnswerBubbleView: View {
         HStack(spacing: 2.5) {
             ForEach(0..<3) { index in
                 Circle()
-                    .fill(Color.accentColor.opacity(isPulsing ? 0.95 : 0.42))
+                    .fill(CaelvyrTheme.ink.opacity(isPulsing ? 0.95 : 0.42))
                     .frame(width: 4, height: 4)
                     .offset(y: isPulsing && !reduceMotion ? CGFloat(index == 1 ? -2 : 1) : 0)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.42).repeatForever(autoreverses: true).delay(Double(index) * 0.12), value: isPulsing)
@@ -445,7 +446,7 @@ private struct SelectionSpeechBubbleShape: InsettableShape {
 }
 
 struct QuickStartGuideView: View {
-    private let accent = Color(red: 0.15, green: 0.34, blue: 0.77)
+    private let accent = CaelvyrTheme.ink
 
     var body: some View {
         ScrollView {
@@ -499,7 +500,7 @@ struct QuickStartGuideView: View {
                 }
 
                 HStack {
-                    Text("Guide for Caelvyr 3.1.0")
+                    Text("Guide for Caelvyr 3.2.0")
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(.tertiary)
                     Spacer()
@@ -517,7 +518,8 @@ struct QuickStartGuideView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: 560, height: 670)
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(CaelvyrTheme.canvas)
+        .tint(CaelvyrTheme.ink)
     }
 
     private func guideSection<Content: View>(
@@ -534,7 +536,7 @@ struct QuickStartGuideView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14))
+        .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
     }
 

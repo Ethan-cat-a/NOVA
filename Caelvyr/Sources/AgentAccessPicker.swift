@@ -14,7 +14,9 @@ struct AgentAccessPicker: View {
                 Image(systemName: model.isSending ? "stop.circle.fill" : model.agentAccess.icon)
                 Text(model.isSending ? "Stop" : model.agentAccess.rawValue)
                     .fontWeight(.semibold)
-                if let app = model.pointerTarget?.localizedName {
+                if model.pointerAllApps {
+                    Text("· All apps").foregroundStyle(.secondary)
+                } else if let app = model.pointerTarget?.localizedName {
                     Text("· \(app)").foregroundStyle(.secondary).truncationMode(.tail)
                 }
                 if !model.isSending { Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)) }
@@ -28,7 +30,7 @@ struct AgentAccessPicker: View {
         .accessibilityLabel(model.isSending ? "Stop Agent" : "Computer access, \(model.agentAccess.rawValue)")
         .help(model.isSending ? "Stop and disconnect" : "Computer access and pointer")
         .popover(isPresented: $expanded, arrowEdge: .bottom) {
-            ComputerAccessForm(model: model, access: model.agentAccess, target: model.pointerTarget)
+            ComputerAccessForm(model: model, access: model.agentAccess, target: model.pointerTarget, allApps: model.pointerAllApps)
         }
         .onChange(of: model.activeThreadID) { _ in expanded = false }
         .onChange(of: model.isSending) { if $0 { expanded = false } }
@@ -40,6 +42,17 @@ private struct ComputerAccessForm: View {
     @Environment(\.dismiss) private var dismiss
     @State var access: AgentAccess
     @State var target: NSRunningApplication?
+    @State var allApps: Bool
+
+    private var scopeDescription: String {
+        if access == .unrestricted {
+            let scope = allApps ? "Control labels from supported running apps can go to your model." :
+                target == nil ? "Pointer off. Web search still works." : "Only this app’s control labels can go to your model."
+            return scope + " Vaeltrio receives web queries, even with local AI. Stop or Reset ends access."
+        }
+        return target == nil ? "Choose a running app to enable the Caelvyr pointer. Your mouse stays free." :
+            "Only this app’s named controls are available. Labels can contain personal information and go to your model. Press Stop to disconnect."
+    }
     @State private var apps: [NSRunningApplication] = []
     @State private var problem: String?
     @State private var connecting = false
@@ -51,14 +64,19 @@ private struct ComputerAccessForm: View {
                 Text("Computer access").font(.headline)
                 Spacer()
                 Button("Reset") { model.resetAgentPermissions(); dismiss() }
-                    .buttonStyle(.plain).foregroundColor(.accentColor)
+                    .buttonStyle(.plain).foregroundColor(CaelvyrTheme.ink)
             }
             ForEach(AgentAccess.allCases) { level in
                 Button {
-                    access = level
+                    if access != level {
+                        allApps = level == .unrestricted
+                        target = nil
+                        problem = nil
+                        access = level
+                    }
                 } label: {
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: level.icon).frame(width: 18).foregroundColor(level == .unrestricted ? .orange : .accentColor)
+                        Image(systemName: level.icon).frame(width: 18).foregroundColor(CaelvyrTheme.ink)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(level.rawValue).font(.system(size: 13, weight: .semibold))
                             Text(level.detail).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -66,23 +84,25 @@ private struct ComputerAccessForm: View {
                         }
                         Spacer(minLength: 0)
                         Image(systemName: level == access ? "checkmark.circle.fill" : "circle")
-                            .foregroundColor(level == access ? .accentColor : .secondary)
+                            .foregroundColor(level == access ? CaelvyrTheme.ink : .secondary)
                     }.padding(9).contentShape(Rectangle())
-                        .background(level == access ? Color.accentColor.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 10))
+                        .background(level == access ? CaelvyrTheme.ink.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 10))
                 }.buttonStyle(.plain)
             }
             Divider()
             Menu {
-                Button("Off") { target = nil; problem = nil }
+                Button("Off") { target = nil; allApps = false; problem = nil }
+                if access == .unrestricted {
+                    Button("All supported running apps") { target = nil; allApps = true; problem = nil }
+                }
                 Divider()
                 ForEach(apps, id: \.processIdentifier) { app in
-                    Button(app.localizedName ?? "Application") { target = app; problem = nil }
+                    Button(app.localizedName ?? "Application") { target = app; allApps = false; problem = nil }
                 }
             } label: {
-                Label("Pointer · " + (target?.localizedName ?? "Off"), systemImage: "cursorarrow.rays")
+                Label("Pointer · " + (allApps ? "All running apps" : target?.localizedName ?? "Off"), systemImage: "cursorarrow.rays")
             }
-            Text(target == nil ? "Choose a running app to enable the blue pointer. Your mouse stays free." :
-                "Only this app’s named controls are available. Labels can contain personal information and go to your model. Press Stop to disconnect.")
+            Text(scopeDescription)
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let problem {
                 Text(problem).font(.caption).foregroundColor(.orange).fixedSize(horizontal: false, vertical: true)
@@ -91,25 +111,27 @@ private struct ComputerAccessForm: View {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
                 if connecting { ProgressView().controlSize(.small) }
-                Button(access == .unrestricted ? "Enable for one reply" : "Apply") {
+                Button(access == .unrestricted ? "Enable for this chat" : "Apply") {
                     let thread = model.activeThreadID
                     connecting = true
                     Task { @MainActor in
                         defer { connecting = false }
                         do {
-                            if target != nil { try await ComputerUse.requestPermission() }
+                            if allApps || target != nil { try await ComputerUse.requestPermission() }
                             guard visible, !model.isSending, thread == model.activeThreadID else { return }
-                            model.configureAgent(access, target: target)
+                            model.configureAgent(access, target: target, allApps: allApps)
                             dismiss()
                         } catch { problem = error.localizedDescription }
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(access == .unrestricted ? .orange : .accentColor)
+                .tint(CaelvyrTheme.ink)
             }
         }
         .disabled(connecting)
         .padding(16).frame(width: 328)
+        .background(CaelvyrTheme.canvas)
+        .tint(CaelvyrTheme.ink)
         .onAppear {
             visible = true
             apps = NSWorkspace.shared.runningApplications.filter { ComputerUse.eligible($0) }

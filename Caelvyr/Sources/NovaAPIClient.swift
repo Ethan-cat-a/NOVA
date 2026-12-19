@@ -391,9 +391,16 @@ final class NovaAPIClient {
             let data = Data(text.dropFirst(marker.count).utf8)
             guard data.count <= 4096, let object = try? JSONSerialization.jsonObject(with: data) as? [String:Any],
                   object.count == 2, let name = object["name"] as? String,
-                  let args = object["arguments"] as? [String:Any],
-                  let card = computer?.approval(name, args: args, provider: "Caelvyr Cloud") ?? DesktopAgent.approval(name, args, "Caelvyr Cloud") else {
+                  let args = object["arguments"] as? [String:Any] else {
                 emit("Caelvyr couldn’t validate the requested desktop action. Nothing ran.")
+                return
+            }
+            guard let card = computer?.approval(name, args: args, provider: "Caelvyr Cloud") ?? DesktopAgent.approval(name, args, "Caelvyr Cloud") else {
+                if computer?.allApps == true && ["computer_activate", "computer_controls"].contains(name) {
+                    emit("I couldn’t identify a supported running app. Open it first and tell me its exact name.")
+                } else {
+                    emit("Caelvyr couldn’t validate the requested desktop action. Nothing ran.")
+                }
                 return
             }
             try Task.checkCancellation()
@@ -444,7 +451,13 @@ final class NovaAPIClient {
         }
         let url = try providerEndpoint(configuration, suffix: "chat/completions")
         let providerLabel = configuration.provider.badgeTitle + " · " + (url.host ?? "") + " · " + model
-        let tools = Self.agentToolDefinitions + (computer == nil ? [] : Self.pointerDefinitions)
+        var tools = Self.agentToolDefinitions
+        if let computer {
+            if computer.webEnabled {
+                tools.append(Self.toolDefinition("web_search", description: "Search the public web using Vaeltrio. Prefer terms typed by the user. Cite returned links.", properties: ["query": ["type":"string"]], required: ["query"]))
+            }
+            if computer.pointerEnabled { tools += Self.pointerDefinitions(allApps: computer.allApps) }
+        }
         var conversation: [[String: Any]] = messages.enumerated().map { index, message in
             ["role": index == 0 && message.role == "assistant" ? "system" : message.role, "content": message.content]
         }
@@ -494,7 +507,7 @@ final class NovaAPIClient {
                 }
 
                 let decision: AgentToolApprovalDecision
-                if deniedToolsForReply.contains(call.name) || (pointerBlocked && ComputerUse.tools.contains(call.name)) {
+                if deniedToolsForReply.contains(call.name) || (pointerBlocked && call.name != "web_search" && ComputerUse.tools.contains(call.name)) {
                     decision = .deny
                 } else {
                     decision = await onToolApproval(approval)
@@ -503,7 +516,7 @@ final class NovaAPIClient {
                 let result: String
                 switch decision {
                 case .deny:
-                    if ComputerUse.tools.contains(call.name) { pointerBlocked = true }
+                    if ComputerUse.tools.contains(call.name) && call.name != "web_search" { pointerBlocked = true }
                     deniedToolsForReply.insert(call.name)
                     result = "The user declined this tool request. Do not repeat it; continue without using the tool."
                 case .allowOnce, .allowForChat, .automatic:
@@ -516,7 +529,7 @@ final class NovaAPIClient {
                             result = try await Self.executeAgentTool(call.name, arguments: arguments, messages: messages)
                         }
                     } catch {
-                        if ComputerUse.tools.contains(call.name) { pointerBlocked = true }
+                        if ComputerUse.tools.contains(call.name) && call.name != "web_search" { pointerBlocked = true }
                         result = DesktopAgent.names.contains(call.name) || ComputerUse.tools.contains(call.name)
                             ? ((error as? NovaAPIError)?.localizedDescription ?? "Desktop action failed. No output shared.")
                             : "Tool error: \(error.localizedDescription)"
@@ -639,13 +652,23 @@ final class NovaAPIClient {
         )
     }
 
-    private static let pointerDefinitions: [[String: Any]] = [
-        toolDefinition("computer_controls", description: "List the user's chosen app window's visible control labels and IDs. Call first and refresh after clicking or scrolling.", properties: [:], required: []),
-        toolDefinition("computer_pointer", description: "Use an exact ID from computer_controls. Scroll only ScrollArea targets. A click or scroll expires all IDs.", properties: [
-            "action": ["type": "string", "enum": ["move","click","scroll_up","scroll_down"]],
-            "control": ["type": "string"]
-        ], required: ["action","control"])
-    ]
+    private static func pointerDefinitions(allApps: Bool) -> [[String: Any]] {
+        let app: [String: Any] = ["app": ["type": "string", "description": "Exact running application name"]]
+        var tools = [
+            toolDefinition("computer_controls", description: allApps
+                ? "Get fresh named controls for a running app. Specify app to switch. All earlier control IDs expire."
+                : "List the selected window’s named controls. Refresh after clicking or scrolling.",
+                properties: allApps ? app : [:], required: []),
+            toolDefinition("computer_pointer", description: "Use an exact ID from computer_controls. Scroll only ScrollArea targets. A click or scroll expires all IDs.", properties: [
+                "action": ["type": "string", "enum": ["move","click","scroll_up","scroll_down"]],
+                "control": ["type": "string"]
+            ], required: ["action","control"])
+        ]
+        if allApps {
+            tools.append(toolDefinition("computer_activate", description: "Bring a running app forward without reading its controls.", properties: app, required: ["app"]))
+        }
+        return tools
+    }
 
     private static let agentToolDefinitions: [[String: Any]] = [
         toolDefinition("terminal_inspect", description: "Run one fixed read-only command in a folder the user picks. They review the output.", properties: ["command": ["type": "string", "enum": DesktopAgent.Command.allCases.map(\.rawValue)]], required: ["command"]),

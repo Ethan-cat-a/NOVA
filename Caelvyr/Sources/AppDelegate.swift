@@ -50,6 +50,12 @@ private final class SelectionBubblePanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+enum CaelvyrTheme {
+    static let canvas = Color.white
+    static let ink = Color.black
+    static let control = Color(white: 0.96)
+}
+
 struct NovaAvatarView: View {
     let size: CGFloat
     var isActive = false
@@ -59,25 +65,13 @@ struct NovaAvatarView: View {
 
     var body: some View {
         ZStack {
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.08, green: 0.27, blue: 0.58),
-                            Color(red: 0.015, green: 0.045, blue: 0.14)
-                        ],
-                        center: .topLeading,
-                        startRadius: 0,
-                        endRadius: size * 0.95
-                    )
-                )
-
+            Circle().fill(CaelvyrTheme.ink)
             Image("MenuBarIcon")
                 .resizable()
                 .interpolation(.high)
                 .scaledToFit()
-                .padding(size * 0.16)
-                .shadow(color: Color.cyan.opacity(0.72), radius: size * 0.12)
+                .saturation(0)
+                .contrast(1.12)
 
             HStack(spacing: size * 0.11) {
                 avatarEye
@@ -88,7 +82,7 @@ struct NovaAvatarView: View {
             Circle()
                 .stroke(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.72), Color.cyan.opacity(0.24), Color.white.opacity(0.5)],
+                        colors: [Color.white.opacity(0.72), Color.white.opacity(0.24), Color.white.opacity(0.5)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -98,14 +92,14 @@ struct NovaAvatarView: View {
             Circle()
                 .fill(Color.white.opacity(0.88))
                 .frame(width: size * 0.075, height: size * 0.075)
-                .shadow(color: Color.cyan.opacity(0.9), radius: size * 0.09)
+                .shadow(color: Color.white.opacity(0.9), radius: size * 0.09)
                 .offset(x: size * 0.27, y: -size * 0.25)
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: max(0.6, size * 0.025)))
         .shadow(
-            color: Color.cyan.opacity(isActive && isBreathing ? 0.48 : 0.16),
+            color: CaelvyrTheme.ink.opacity(isActive && isBreathing ? 0.32 : 0.12),
             radius: isActive && isBreathing ? size * 0.34 : size * 0.14
         )
         .scaleEffect(isActive && isBreathing ? 1.045 : 1)
@@ -119,8 +113,8 @@ struct NovaAvatarView: View {
         Capsule()
             .fill(Color.white)
             .frame(width: max(2, size * 0.1), height: max(3.5, size * 0.18))
-            .overlay(Capsule().stroke(Color.blue.opacity(0.65), lineWidth: max(0.45, size * 0.018)))
-            .shadow(color: Color.cyan.opacity(0.85), radius: max(0.8, size * 0.04))
+            .overlay(Capsule().stroke(CaelvyrTheme.ink.opacity(0.65), lineWidth: max(0.45, size * 0.018)))
+            .shadow(color: Color.white.opacity(0.85), radius: max(0.8, size * 0.04))
     }
 
     private func updateBreathing(_ active: Bool) {
@@ -149,50 +143,35 @@ private struct DrawerGripView: View {
     var body: some View {
         ZStack(alignment: .trailing) {
             Capsule()
-                .fill(.ultraThinMaterial)
-                .overlay(Capsule().fill(Color.black.opacity(0.14)))
-                .overlay(Capsule().fill(LinearGradient(
-                    colors: [Color.cyan.opacity(0.2), Color.blue.opacity(0.18), Color.purple.opacity(0.13)],
+                .fill(LinearGradient(
+                    colors: [Color(white: 0.18), CaelvyrTheme.ink],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
-                )))
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(LinearGradient(
-                            colors: [Color.cyan, Color.blue.opacity(0.85)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        ))
-                        .frame(width: 1.8, height: 30)
-                }
-                .overlay(Capsule().stroke(LinearGradient(
-                    colors: [Color.cyan.opacity(0.72), Color.blue.opacity(0.48), Color.white.opacity(0.34)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ), lineWidth: 0.9))
+                ))
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.68), lineWidth: 1))
                 .shadow(color: Color.black.opacity(0.14), radius: 5, x: -2, y: 0)
                 .frame(width: 20, height: 92)
 
             VStack(spacing: 10) {
                 Image(systemName: state.isDrawerOpen ? "chevron.right" : "chevron.left")
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(Color.cyan.opacity(0.96))
-                    .shadow(color: Color.blue.opacity(0.5), radius: 3)
+                    .foregroundStyle(Color.white.opacity(0.96))
+                    .shadow(color: CaelvyrTheme.ink.opacity(0.5), radius: 3)
                     .accessibilityHidden(true)
 
                 VStack(spacing: 3) {
                     ForEach(0..<3) { _ in
                         Capsule()
-                            .fill(Color.cyan.opacity(0.92))
+                            .fill(Color.white.opacity(0.92))
                             .frame(width: 8, height: 1.7)
                     }
                 }
                 .accessibilityHidden(true)
 
                 Circle()
-                    .fill(Color.cyan)
+                    .fill(Color.white)
                     .frame(width: 3.5, height: 3.5)
-                    .shadow(color: Color.cyan.opacity(0.82), radius: 3)
+                    .shadow(color: Color.white.opacity(0.82), radius: 3)
             }
             .frame(width: 20, height: 92)
         }
@@ -305,6 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private let drawerHeight: CGFloat = 690
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.appearance = NSAppearance(named: .aqua)
         NSApp.setActivationPolicy(.regular)
         updaterController = SPUStandardUpdaterController(
             startingUpdater: true,
@@ -516,7 +496,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         )
         window.title = "Caelvyr Quick Start"
         window.isReleasedWhenClosed = false
-        window.backgroundColor = .textBackgroundColor
+        window.backgroundColor = .white
         window.contentView = NSHostingView(rootView: QuickStartGuideView())
         window.center()
         quickStartWindow = window
@@ -745,6 +725,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         )
         window.title = "Caelvyr Preferences"
         window.isReleasedWhenClosed = false
+        window.backgroundColor = .white
         window.contentView = NSHostingView(rootView: UpdaterPreferencesView(
             panelState: panelState,
             updateSettings: UpdaterPreferencesState(updater: updaterController.updater),
@@ -811,37 +792,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     private func makeMenuBarAvatarImage() -> NSImage? {
-        guard let orbitalMark = NSImage(named: NSImage.Name("MenuBarIcon")) else { return nil }
-        let imageSize = NSSize(width: 18, height: 18)
-        let avatar = NSImage(size: imageSize, flipped: false) { bounds in
-            orbitalMark.draw(
-                in: bounds,
-                from: .zero,
-                operation: .sourceOver,
-                fraction: 1,
-                respectFlipped: false,
-                hints: nil
-            )
-
-            let eyeSize = NSSize(width: 1.9, height: 2.8)
-            let eyeSpacing: CGFloat = 2.3
-            let eyeY = bounds.midY - 2.8
-            let eyeOrigins = [
-                bounds.midX - eyeSpacing / 2 - eyeSize.width,
-                bounds.midX + eyeSpacing / 2
-            ]
-            for x in eyeOrigins {
-                let eye = NSBezierPath(ovalIn: NSRect(origin: NSPoint(x: x, y: eyeY), size: eyeSize))
-                NSColor.white.setFill()
-                eye.fill()
-                NSColor(calibratedRed: 0.02, green: 0.08, blue: 0.2, alpha: 0.78).setStroke()
-                eye.lineWidth = 0.45
-                eye.stroke()
-            }
-            return true
-        }
-        avatar.isTemplate = false
-        return avatar
+        let renderer = ImageRenderer(content: NovaAvatarView(size: 18))
+        renderer.scale = 2
+        guard let image = renderer.nsImage else { return nil }
+        image.size = NSSize(width: 18, height: 18)
+        image.isTemplate = false
+        return image
     }
 
     @objc private func menuBarButtonPressed() {
@@ -1001,7 +957,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         window.title = "Caelvyr"
         window.titleVisibility = .visible
         window.isReleasedWhenClosed = false
-        window.backgroundColor = .textBackgroundColor
+        window.backgroundColor = .white
         window.contentMinSize = NSSize(width: 930, height: 600)
         window.collectionBehavior = [.fullScreenPrimary]
         window.setFrameAutosaveName("CaelvyrMainWindow")
@@ -1392,7 +1348,7 @@ private struct UpdaterPreferencesView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
-                    Text("Direct requests go to this endpoint using the selected mode’s model. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Choose computer access under Caelvyr Agent. Terminal and dedicated browser tools require approval every time. Pointer access is opt-in for one selected app.")
+                    Text("Direct requests go to this endpoint using the selected mode’s model. Caelvyr Cloud quotas and refill credits do not apply; hosted providers may bill your account. Choose computer access under Caelvyr Agent. Terminal and dedicated browser tools require approval every time. Unrestricted can use all supported running apps and send search queries to Vaeltrio Search, even with a local model.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1428,6 +1384,9 @@ private struct UpdaterPreferencesView: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(CaelvyrTheme.canvas)
+        .tint(CaelvyrTheme.ink)
         .padding(.top, 8)
         .frame(width: 430, height: 560)
         .onAppear {

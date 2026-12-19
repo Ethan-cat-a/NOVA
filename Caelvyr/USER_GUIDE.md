@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Current guide: Caelvyr 3.1.0 · macOS 13 or later**
+**Current guide: Caelvyr 3.2.0 · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -43,19 +43,29 @@ Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. 
 ## Use the computer pointer
 
 1. Open a regular window in the app you want to use. In **Caelvyr Agent**, click **Safe** below the mode picker.
-2. Pick an access level. Select the app under **Pointer**, then choose **Apply**. Only enable access for an app you trust. If macOS asks, you can grant Accessibility in **System Settings → Privacy & Security → Accessibility** and reconnect. Leave Pointer off to keep using other tools without Accessibility.
-3. Try “Show the controls in Calculator, then point to the 7 key without pressing it.” The blue pointer is separate from your mouse. A move highlights a target. A click presses an actual control through Accessibility. Scrolling works in areas with a vertical scrollbar.
+2. Select **Unrestricted → All supported running apps → Enable for this chat** to work across apps. You can also choose a single running app or turn the pointer off. Safe and Medium support one app at a time. Only enable access for an app you trust. If macOS asks, you can grant Accessibility in **System Settings → Privacy & Security → Accessibility** and reconnect. Leave Pointer off to keep using other tools without Accessibility.
+3. Try “Show the controls in Calculator, then point to the 7 key without pressing it.” The black-and-white Caelvyr pointer is separate from your mouse. A move highlights a target. A click presses an actual control through Accessibility. Scrolling works in areas with a vertical scrollbar.
 4. Use **Stop** in the floating bar or the chat to cancel pending steps. Completed clicks cannot be undone by Stop. **Reset** in the access picker clears remembered tool approvals and disconnects the app.
 
 | Level | What runs automatically |
 | --- | --- |
 | Safe | No automatic pointer steps. You can still remember a supported tool approval for the chat. |
 | Medium | Calculations, attached-document searches, pointer movement and scrolling. Sharing controls and clicking require approval. |
-| Unrestricted | Medium actions plus public GitHub reads, listing controls, selecting native tabs and pressing supported Calculator keys. Other clicks require approval. This level resets to Safe after one reply. |
+| Unrestricted | Medium actions plus public GitHub reads, public web searches using terms from your search request, listing controls, selecting native tabs and pressing supported Calculator keys. With all apps selected, Agent can also bring a supported running app forward by name. Other clicks require approval. |
 
-Access applies to the available tools only. A selected app is required for pointer actions. Changing chats or providers, leaving Agent, stopping, or restarting clears the connection. macOS stores the underlying Accessibility permission separately. You can revoke it in System Settings.
+**Unrestricted stays on across replies in this chat.** Reset, Stop, clearing or switching chats, changing providers, leaving Agent or quitting restores Safe. You can keep asking follow-up questions without re-enabling access. Each new reply starts with fresh controls. Switching apps discards the previous app’s targets.
+
+Try “Switch to Finder, then show me the controls in Calculator” with both apps running. Caelvyr resolves app names on your Mac. It does not send a list of every installed app to the model. If a name is ambiguous or the app is closed, open the app and use its exact name. Passwords, System Settings, Terminal and certain other sensitive apps are excluded from pointer control. The reviewed Terminal tools are still available.
+
+Access applies to the available tools only. macOS stores the underlying Accessibility permission separately. You can revoke it in System Settings.
 
 The selected model can receive up to 44 control labels at a time. Labels may include sensitive information. The pointer does not capture screenshots, extract text field values, type passwords or accept arbitrary screen coordinates. Some apps, custom canvases, games and web content may expose few or no controls. Open a standard window, dismiss any dialog yourself, and retry if the window changes. Pointer sessions allow up to eight tool calls per reply.
+
+## Search the web
+
+Select **Unrestricted** and try “Search the web for solar eclipse and cite the sources.” The paperclip menu also has **Agent tools and permissions → Search the web**. You can choose **Pointer → Off** to use web search without Accessibility. No browser tab or Vaeltrio installation is needed.
+
+Queries go to Vaeltrio Search even if you use Ollama. Agent receives up to five titles, links and available snippets. Searches using terms from an explicit search prompt can run automatically. Review other queries before sending them. Keep sensitive details out of search prompts. Reading a specific open Chrome or Vaeltrio tab uses the separate approval flow below.
 
 ## Let Agent use tools
 

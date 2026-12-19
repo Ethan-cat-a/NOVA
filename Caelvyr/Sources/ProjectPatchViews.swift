@@ -24,7 +24,7 @@ struct ProjectPatchComposerSheet: View {
             HStack(spacing: 10) {
                 Image(systemName: "arrow.triangle.branch")
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(CaelvyrTheme.ink)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Prepare a project patch").font(.system(size: 16, weight: .semibold))
                     Text(draft.rootName).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -79,13 +79,13 @@ struct ProjectPatchComposerSheet: View {
                                         .padding(7)
                                 }
                                 .frame(maxHeight: 105)
-                                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
+                                .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 7))
                             }
                             .font(.system(size: 9, weight: .medium))
                             .padding(.leading, 22)
                         }
                         .padding(8)
-                        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
+                        .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 9))
                     }
                 }
             }
@@ -103,7 +103,7 @@ struct ProjectPatchComposerSheet: View {
                 .font(.system(size: 11))
                 .frame(height: 78)
                 .padding(5)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+                .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(nsColor: .separatorColor), lineWidth: 1))
 
             HStack {
@@ -121,6 +121,8 @@ struct ProjectPatchComposerSheet: View {
         }
         .padding(18)
         .frame(width: 560, height: 620)
+        .background(CaelvyrTheme.canvas)
+        .tint(CaelvyrTheme.ink)
     }
 }
 
@@ -145,7 +147,7 @@ struct ProjectPatchReviewSheet: View {
             HStack(spacing: 9) {
                 Image(systemName: "doc.text.magnifyingglass")
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(CaelvyrTheme.ink)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Review code changes").font(.system(size: 16, weight: .semibold))
                     Text(context?.rootName ?? "Selected project")
@@ -193,13 +195,13 @@ struct ProjectPatchReviewSheet: View {
                                             .padding(8)
                                     }
                                     .frame(maxHeight: 190)
-                                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
+                                    .background(CaelvyrTheme.canvas, in: RoundedRectangle(cornerRadius: 7))
                                 }
                                 .font(.system(size: 9, weight: .medium))
                                 .padding(.leading, 21)
                             }
                             .padding(9)
-                            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
+                            .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 9))
                         }
                     }
                 }
@@ -228,6 +230,8 @@ struct ProjectPatchReviewSheet: View {
         }
         .padding(18)
         .frame(width: 560, height: 570)
+        .background(CaelvyrTheme.canvas)
+        .tint(CaelvyrTheme.ink)
         .onAppear(perform: loadPatches)
         .confirmationDialog(
             "Apply the selected project changes?",

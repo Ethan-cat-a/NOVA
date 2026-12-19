@@ -244,6 +244,7 @@ struct AgentToolApprovalRequest: Identifiable {
     let providerName: String
     var pointerAction: PointerAction? = nil
     var routineClick = false
+    var userSearch = false
 }
 
 struct AgentToolActivity: Identifiable {
