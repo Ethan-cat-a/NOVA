@@ -83,3 +83,25 @@ struct AgentActivityMark: View {
         }
     }
 }
+
+struct VioletThinkingDots: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var raised = false
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<3) { index in
+                Circle()
+                    .fill(CaelvyrTheme.violet)
+                    .frame(width: 4, height: 4)
+                    .opacity(raised || reduceMotion ? 1 : 0.45)
+                    .offset(y: raised && !reduceMotion ? -2 : 0)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.42)
+                        .repeatForever(autoreverses: true).delay(Double(index) * 0.11), value: raised)
+            }
+        }
+        .onAppear { raised = !reduceMotion }
+        .onChange(of: reduceMotion) { raised = !$0 }
+        .accessibilityLabel("Caelvyr is thinking")
+    }
+}

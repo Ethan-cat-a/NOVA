@@ -75,6 +75,8 @@ struct AssistantView: View {
     @State private var showsUpdateNotes = false
     @State private var showsCommandPalette = false
     @State private var showsChatHistory = false
+    @State private var showsMemory = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsDocumentLibrary = false
     @State private var historySearchText = ""
     @State private var renameRequest: ChatThread?
@@ -291,6 +293,7 @@ struct AssistantView: View {
                 }
             )
         }
+        .sheet(isPresented: $showsMemory) { MemoryEditor(model: model) }
         .sheet(item: $viewState.wordDraftReview) { draft in
             WordDocumentEditor(draft: draft)
         }
@@ -330,6 +333,14 @@ struct AssistantView: View {
                     model.newChat()
                     inputFocused = true
                 }
+            ),
+            AssistantPaletteCommand(
+                id: "memory",
+                title: "Memory",
+                subtitle: "Review the notes shared with your chat provider",
+                symbol: "brain",
+                searchTerms: "preferences personal remember forget notes",
+                action: { showsMemory = true }
             ),
             AssistantPaletteCommand(
                 id: "mode-rapid",
@@ -579,6 +590,16 @@ struct AssistantView: View {
                 .tracking(0.8)
                 .foregroundStyle(muted)
                 .padding(.horizontal, 4)
+
+            Button { showsMemory = true } label: {
+                Label("Memory", systemImage: "brain")
+                    .font(.system(size: 11, weight: .medium))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 7)
+            }
+            .buttonStyle(.plain)
+            .help("Choose which personal notes to share in chats")
 
             Button { showsDocumentLibrary = true } label: {
                 Label("My Documents", systemImage: "folder")
@@ -864,6 +885,7 @@ struct AssistantView: View {
 
             Menu {
                 Button { model.newChat() } label: { Label("New chat", systemImage: "plus.message") }
+                Button { showsMemory = true } label: { Label("Memory…", systemImage: "brain") }
                 Button { showsCommandPalette = true } label: {
                     Label("Command palette…", systemImage: "command")
                 }
@@ -1126,6 +1148,8 @@ struct AssistantView: View {
                                     run: model.agentRuns[message.id],
                                     toggleTask: { model.toggleTask($0, in: message.id) },
                                     canRetry: model.canRetryResponse(message.id),
+                                    canFollowUp: !model.isSending && !viewState.isSearchingDocumentLibrary,
+                                    onFollowUp: { model.followUp($0, on: message.id) },
                                     onCopy: { copyResponse(message.content) },
                                     onCopyCode: { copyCodeBlock($0) },
                                     onRetry: { model.retryResponse(message.id) },
@@ -1140,7 +1164,11 @@ struct AssistantView: View {
                                     }
                                 )
                                     .id(message.id)
+                                    .transition(.asymmetric(
+                                        insertion: .opacity.combined(with: .offset(y: 5)), removal: .identity
+                                    ))
                             }
+                            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: model.currentThread.messages.last?.id)
                         }
                         Color.clear
                             .frame(height: 1)
@@ -1181,7 +1209,7 @@ struct AssistantView: View {
                 }
                 .onChange(of: model.currentThread.messages.count) { _ in
                     guard isConversationAtBottom else { return }
-                    withAnimation(.easeOut(duration: 0.18)) {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
                         proxy.scrollTo("conversation-bottom", anchor: .bottom)
                     }
                 }
@@ -1879,6 +1907,9 @@ struct AssistantView: View {
                         )
                     }
                     Divider()
+                    Button { showsMemory = true } label: {
+                        Label("Memory…", systemImage: "brain")
+                    }
                     Button { showsDocumentLibrary = true } label: {
                         Label("Manage document folders…", systemImage: "folder.badge.gearshape")
                     }
@@ -1896,7 +1927,7 @@ struct AssistantView: View {
                 .menuStyle(.borderlessButton)
                 .frame(width: 32, height: 38)
                 .accessibilityLabel(viewState.useGitContext ? "Git status enabled for next message" : (viewState.useDocumentLibrary ? "My Documents enabled for next message" : "Use My Documents for next message"))
-                .help("Choose My Documents or read-only Git context for one request")
+                .help("Choose My Documents or Git context, or manage Memory")
 
                 Menu {
                     Button {
@@ -2089,7 +2120,24 @@ struct AssistantView: View {
                 Text("·")
                 Text("⌘⇧Space to toggle")
                 Spacer()
-                Text("Chats saved on this Mac")
+                if model.memoryCount > 0 {
+                    Button { showsMemory = true } label: {
+                        Label(model.skipNextMemory ? "Memory paused" : "Memory · \(model.memoryCount)", systemImage: "brain")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(model.skipNextMemory ? Color.secondary : CaelvyrTheme.deepViolet)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Review notes for \(model.memoryProvider.provider.title)")
+                    Button { model.skipNextMemory.toggle() } label: {
+                        Image(systemName: model.skipNextMemory ? "arrow.uturn.backward.circle" : "pause.circle")
+                            .font(.system(size: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(model.skipNextMemory ? "Resume memory" : "Skip memory on next message")
+                    .help(model.skipNextMemory ? "Resume memory" : "Skip memory on next message")
+                } else {
+                    Text("Chats saved on this Mac")
+                }
             }
             .font(.system(size: 9, weight: .medium))
             .foregroundStyle(muted.opacity(0.82))
@@ -3153,6 +3201,9 @@ private struct MessageBubble: View {
     let run: AgentRun?
     let toggleTask: (UUID) -> Void
     let canRetry: Bool
+    let canFollowUp: Bool
+    let onFollowUp: (NovaChatModel.ReplyAction) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let onCopy: () -> Void
     let onCopyCode: (String) -> Void
     let onRetry: () -> Void
@@ -3294,6 +3345,14 @@ private struct MessageBubble: View {
                         }
                         .help("Copy Caelvyr’s response")
 
+                        if canFollowUp && message.isWordDocumentDraft != true && message.projectPatchContext == nil {
+                            ForEach([NovaChatModel.ReplyAction.shorten, .resume], id: \.self) { action in
+                                Button(action.rawValue) { onFollowUp(action) }
+                                    .foregroundStyle(CaelvyrTheme.deepViolet)
+                                    .help(action.instruction + " Sends a follow-up without tools.")
+                            }
+                        }
+
                         if canRetry {
                             Button(action: onRetry) {
                                 Label("Try again", systemImage: "arrow.clockwise")
@@ -3338,7 +3397,7 @@ private struct MessageBubble: View {
         }
         .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
         .onHover { isHovered = $0 }
-        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
     }
 
     private func toolActivityText(_ content: String) -> some View {
@@ -3356,6 +3415,7 @@ private struct MessageBubble: View {
 }
 
 private struct StreamingResponseText: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var buffer: NovaResponseStreamBuffer
     let onTextUpdate: () -> Void
 
@@ -3363,8 +3423,8 @@ private struct StreamingResponseText: View {
         Group {
             if buffer.text.isEmpty {
                 HStack(spacing: 5) {
-                    ProgressView().controlSize(.small).scaleEffect(0.7)
-                    Text("Caelvyr is thinking…").font(.system(size: 12)).foregroundStyle(Color.secondary)
+                    VioletThinkingDots().accessibilityHidden(true)
+                    Text("Caelvyr is thinking…").font(.system(size: 12)).foregroundStyle(CaelvyrTheme.deepViolet)
                 }
                 .padding(.vertical, 4)
             } else {
@@ -3377,6 +3437,7 @@ private struct StreamingResponseText: View {
                     .accessibilityLabel(buffer.text)
             }
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: buffer.text.isEmpty)
         .onChange(of: buffer.text.utf8.count) { _ in onTextUpdate() }
     }
 }

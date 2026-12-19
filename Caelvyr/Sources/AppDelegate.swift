@@ -421,24 +421,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             panel.becomesKeyOnlyIfNeeded = true
             panel.level = .floating
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-            panel.contentView = NSHostingView(rootView: SelectionAnswerBubbleView(
-                model: selectionAnswerModel,
-                tailOnLeft: tailOnLeft,
-                onDismiss: { [weak self] in self?.dismissSelectionAnswerBubble() },
-                onCopy: { [weak self] in self?.copySelectionAnswer() }
-            ))
             selectionAnswerPanel = panel
         }
 
         if let panel = selectionAnswerPanel {
             panel.setFrame(NSRect(origin: origin, size: NSSize(width: width, height: height)), display: true)
+            let bubble = SelectionAnswerBubbleView(
+                model: selectionAnswerModel,
+                tailOnLeft: tailOnLeft,
+                onDismiss: { [weak self] in self?.dismissSelectionAnswerBubble() },
+                onCopy: { [weak self] in self?.copySelectionAnswer() },
+                onSave: { [weak self] thread in
+                    guard let self, self.chatModel.saveBubbleChat(thread) else { return false }
+                    self.dismissSelectionAnswerBubble()
+                    if self.standardWindow?.isVisible == true { self.showWindowPresentation() }
+                    else { self.showPanel() }
+                    return true
+                }
+            )
             if let hostingView = panel.contentView as? NSHostingView<SelectionAnswerBubbleView> {
-                hostingView.rootView = SelectionAnswerBubbleView(
-                    model: selectionAnswerModel,
-                    tailOnLeft: tailOnLeft,
-                    onDismiss: { [weak self] in self?.dismissSelectionAnswerBubble() },
-                    onCopy: { [weak self] in self?.copySelectionAnswer() }
-                )
+                hostingView.rootView = bubble
+            } else {
+                panel.contentView = NSHostingView(rootView: bubble)
             }
             selectionAnswerModel.ask(about: cleaned, mode: chatModel.currentMode)
             panel.orderFrontRegardless()
@@ -453,7 +457,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private func copySelectionAnswer() {
         guard !selectionAnswerModel.response.isEmpty else { return }
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(selectionAnswerModel.response, forType: .string)
+        NSPasteboard.general.setString(selectionAnswerModel.copyText, forType: .string)
     }
 
     @objc private func showQuickStartGuide() {

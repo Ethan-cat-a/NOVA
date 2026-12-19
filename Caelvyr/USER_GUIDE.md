@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.4.2 by Cometbound · macOS 13 or later**
+**Caelvyr 3.5.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -11,6 +11,18 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Press **⌘K** in Vaeltrio and type **Caelvyr** to open the answer bubble, prepare a study guide or review a project patch. You can edit the excerpt before sharing it.
 - Press **⌘K** to find chats, modes, attachments, study notes, and other actions.
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
+
+## Choose what Caelvyr remembers
+
+1. Open **Memory** in the workspace sidebar, the **…** menu or the **⌘K** command palette.
+2. Write a short preference, such as “Show the formula before the example.” Choose **Add**. You can keep up to 12 notes of 240 characters each. Edit any note in place, use its trash button to remove it or choose **Clear all**.
+3. Check the notes you want to use, review the provider shown at the top, turn on **Use in chats** and click **Save**. Leaving the switch off saves your notes without sending them.
+
+Memory starts off. Caelvyr stores notes in this Mac’s local app preferences and does not automatically learn from chats or files. Avoid passwords and other secrets. Enabling memory shares the checked notes with the selected provider on chat requests, including Agent and document requests. This can use extra tokens. Changing provider configuration requires enabling memory again.
+
+The violet **Memory** count below the composer opens the editor. Click the pause icon beside it to skip one message. You can resume before sending. Removing a note stops it being added to future requests. It does not erase earlier replies or copies already sent to a provider.
+
+Hover over a reply for **Shorten** and **Continue**. Both send a follow-up without running tools or replacing your draft. In Agent mode these actions use Rapid.
 
 ## Ask Caelvyr first
 
@@ -24,6 +36,10 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 2. In the source app’s menu bar, choose **Services → Ask Caelvyr About Selection**. Some apps also show this under the right-click **Services** menu.
 3. A small Caelvyr speech bubble appears near your pointer and streams the answer.
 
+Choose **Explain simpler** for a shorter explanation and an everyday example. **Quiz me** asks for one question at a time. Type or dictate your attempt to get feedback. Both actions send a follow-up to your active provider.
+
+**Save to chat** saves the selection, answers and follow-ups in a new local chat. If you have a draft or a reply in progress, find the saved conversation in history. Otherwise it opens immediately. Closing an unsaved bubble discards the conversation.
+
 When the first answer finishes, type a follow-up in the bubble or tap its microphone to dictate one. On first use, allow microphone and speech-recognition access. Review the editable transcript and tap **Ask** to send it with the selected text to your chosen AI provider. Caelvyr uses on-device recognition when the current language supports it; otherwise Apple may process the audio online. Stop recording with the mic button; dictation also stops automatically after 55 seconds.
 
 Choosing the Service sends the selected text to your active provider. Caelvyr does not monitor your screen or clipboard. If an app does not expose its selection to Services, copy the passage and use the purple lightning button in Caelvyr.
@@ -36,7 +52,7 @@ The **…** menu also has this action. **Summarize** and **Rewrite** remain avai
 - **Caelvyr Precision** takes more care with complex questions.
 - **Caelvyr Agent** is for coding, documents, and tools in the main chat.
 
-The selected mode also guides quick answers in the speech bubble. The bubble has no computer tools; it uses only the text you selected or copied.
+The bubble uses Rapid or Precision. When Agent is selected, the bubble uses Rapid. The bubble uses your selection and recent follow-ups without chat memory or computer tools.
 
 ## Choose an AI provider
 
@@ -110,4 +126,4 @@ After a tool request, expand **Tool activity** under Caelvyr’s reply to inspec
 
 ## Privacy and control
 
-Caelvyr sends selected or copied text only after you choose the corresponding action. The text goes to Caelvyr Cloud, your configured hosted provider, or your local Ollama endpoint. The answer bubble is temporary and does not add the request to your saved chat history. The bubble can copy its answer to your clipboard when you choose **Copy**.
+Caelvyr sends selected or copied text only after you choose the corresponding action. The text goes to Caelvyr Cloud, your configured hosted provider, or your local Ollama endpoint. The answer bubble stays temporary unless you choose **Save to chat**. The bubble can copy its answer to your clipboard when you choose **Copy**.

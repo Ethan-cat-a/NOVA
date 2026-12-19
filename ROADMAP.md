@@ -25,6 +25,8 @@ Version 3.0.0 adds inline approvals, reviewed Terminal output, app handoffs and 
 
 ### 3. Study context and memory
 
+In Caelvyr 3.5.0 for Mac, users can write and edit local notes, select what goes to the chosen provider, and skip one message. The bubble has Explain simpler, Quiz me and Save to chat. Subject profiles remain a future option.
+
 - Add optional local subject profiles, such as Biology or Calculus, with preferred explanation level and study goals.
 - Keep profiles on the Mac and let the user choose one per chat; do not silently attach saved documents to requests.
 - Add a Socratic option that asks the learner a question before revealing the answer.
@@ -77,7 +79,7 @@ These are proposals shared by the user, inspired by SupaSidebar, Dottie.ai and V
 
 1. **Vaeltrio ad and tracker blocking:** Use WebKit `WKContentRuleList` for built-in content rules, enabled by default with a clear setting to pause blocking and manage exceptions. Keep filter updates transparent and check page compatibility and resource use before calling it lightweight.
 2. **Caelvyr voice to bubble — shipped in 2.17.0:** The selection answer bubble has a one-tap microphone action. Permission is requested after the user taps, on-device recognition is preferred when available, and the editable transcript requires an explicit send.
-3. **Opt-in local memory:** Offer an editable `memory.json` for project names, coding preferences and formatting rules. Show what will be included, let users edit or clear it, and only add it to a request when memory is enabled.
+3. **Opt-in local memory — shipped in Mac 3.5.0.** Notes are stored in local app preferences. Open Memory to view, edit or clear them and choose which to share.
 4. **Agent prompt-injection and approval polish — shipped in Caelvyr 2.16.0:** Tool results are fenced with unique untrusted-data boundaries before the next provider request. An expandable, session-only log shows the approved arguments, the exact framed content prepared for the provider, and whether that follow-up request returned successfully.
 5. **Vaeltrio as an Agent target:** Add approved, read-only access to the active Vaeltrio page and search, matching the existing browser context features. Review the requested page and data before each approval. For repository cleanup, list old `release/*` branches and remove only branches confirmed merged and no longer needed.
 6. **Put Ask Caelvyr first — shipped in Caelvyr 2.16.0:** Make copied-text asking a prominent, first-level action and explain the direct selected-text Service in onboarding. The header and welcome screen now put the action before the other examples.
@@ -86,12 +88,12 @@ These are proposals shared by the user, inspired by SupaSidebar, Dottie.ai and V
 
 - **⌘K command palette** for new chats, modes, attachments, study notes, and context options — shipped in Caelvyr 2.9.0.
 - Click a usage meter to see rolling reset times without adding more permanent header content.
-- Add small hover actions for **Continue**, **Shorten**, and **Make a task list**.
+- Mac 3.5.0 includes **Continue** and **Shorten** on hover. Consider **Make a task list** next.
 - Show a concise release summary before update approval.
 
 ## Suggested order
 
-1. Prototype opt-in, editable local memory with per-request visibility and controls.
+1. Try the Mac 3.5.0 memory and quiz features with real study material before expanding to subject profiles.
 2. Prototype Vaeltrio content blocking and validate site compatibility and resource use when requested.
 3. Add Vaeltrio Agent access with the existing approval model; clean up only verified stale branches.
 5. Add a README demo GIF for the approved Agent tool flow.

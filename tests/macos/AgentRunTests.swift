@@ -213,5 +213,110 @@ enum AgentRunTests {
         precondition(text == "Cloud answer" && results.count == 2 && results[0].id == results[1].id)
         precondition(results.last?.outcome == .declined && results.last?.wasSentToProvider == true)
         print("Cloud tool marker, denial and follow-up passed without external requests.")
+        try await memoryAndStudy(client: client, reply: reply)
+    }
+
+    private static func memoryAndStudy(client: NovaAPIClient, reply: String) async throws {
+        let suite = "test.caelvyr.memory." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let local = AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "fixture")
+        let other = AIProviderConfiguration(provider: .ollama, baseURL: "http://127.0.0.1:11434/v1", modelOverride: "fixture")
+        let model = NovaChatModel(defaults: defaults, client: client) { local }
+        let shared = "Prefer metric units 427"
+        let privateText = "Unselected note 938"
+        var memory = ChatMemory()
+        memory.notes = [.init(text: shared), .init(text: privateText, included: false)]
+        precondition(model.memoryCount == 0)
+        precondition(model.saveMemory(memory, enabled: false, provider: local))
+        precondition(model.memory.applying(to: "Hello", for: local) == "Hello")
+        precondition(!model.saveMemory(memory, enabled: true, provider: other))
+        precondition(model.saveMemory(memory, enabled: true, provider: local))
+        precondition(ChatMemory.load(from: defaults) == model.memory && model.memoryCount == 1)
+        precondition(model.memory.applying(to: "Hello", for: other) == "Hello")
+
+        AgentFixture.set(reply)
+        model.input = "How tall?"
+        model.send()
+        try await wait { !model.isSending }
+        let first = AgentFixture.requests[0]
+        precondition(first.contains(shared) && !first.contains(privateText))
+        let stored = try JSONEncoder().encode(model.threads)
+        precondition(!String(decoding: stored, as: UTF8.self).contains(shared))
+        AgentFixture.set(reply, reply)
+        model.skipNextMemory = true
+        model.input = "With no notes"
+        model.send()
+        try await wait { !model.isSending }
+        precondition(!model.skipNextMemory)
+        model.retryResponse(model.currentThread.messages.last!.id)
+        try await wait { !model.isSending }
+        precondition(AgentFixture.requests.count == 2 && AgentFixture.requests.allSatisfy { !$0.contains(shared) })
+        model.input = "Draft to keep"
+        model.setMode(.csAgent)
+        AgentFixture.set(reply, reply)
+        model.followUp(.shorten, on: model.currentThread.messages.last!.id)
+        try await wait { !model.isSending }
+        model.followUp(.resume, on: model.currentThread.messages.last!.id)
+        try await wait { !model.isSending }
+        precondition(AgentFixture.requests.count == 2)
+        precondition(AgentFixture.requests[0].contains("fewer words") && AgentFixture.requests[1].contains("Continue this answer"))
+        precondition(AgentFixture.requests.allSatisfy { $0.contains(shared) && !$0.contains("\"tools\"") && !$0.contains("Draft to keep") })
+        precondition(model.input == "Draft to keep" && model.currentMode == .csAgent)
+        memory.notes[0].text = "Edited note"
+        precondition(model.saveMemory(memory, enabled: true, provider: local))
+        precondition(ChatMemory.load(from: defaults).selected == ["Edited note"])
+        print("Memory selection, persistence, provider isolation, skip, retry and tool-free follow-ups passed.")
+
+        let bubble = SelectionAnswerModel(client: client) { local }
+        let originalID = model.activeThreadID
+        AgentFixture.set(reply, reply, reply, reply)
+        bubble.ask(about: "  Sample passage  ", mode: .csAgent)
+        precondition(bubble.chatSnapshot() == nil)
+        try await wait { !bubble.isThinking }
+        bubble.askFollowUp("Explain simpler", action: .simplify)
+        try await wait { !bubble.isThinking }
+        bubble.askFollowUp("Quiz me", action: .quiz)
+        try await wait { !bubble.isThinking }
+        bubble.askFollowUp("My answer")
+        try await wait { !bubble.isThinking }
+        precondition(AgentFixture.requests.count == 4)
+        precondition(AgentFixture.requests[1].contains("everyday example"))
+        precondition(AgentFixture.requests[2].contains("Wait for my attempt"))
+        precondition(AgentFixture.requests[3].contains("My answer"))
+        precondition(AgentFixture.requests.allSatisfy { $0.contains("Sample passage") && !$0.contains("Edited note") && !$0.contains("\"tools\"") })
+        precondition(!bubble.copyText.contains("Sample passage") && bubble.copyText.contains("Quiz me"))
+        precondition(model.threads.count == 1)
+        let snapshot = bubble.chatSnapshot()!
+        precondition(snapshot.messages.count == 8 && snapshot.mode == .fast)
+        precondition(!model.saveBubbleChat(snapshot))
+        precondition(model.activeThreadID == originalID && model.input == "Draft to keep")
+        let restored = NovaChatModel(defaults: defaults, client: client) { local }
+        precondition(restored.currentThread.id == snapshot.id && restored.currentThread.messages[6].content == "My answer")
+        bubble.cancel()
+        precondition(bubble.history.isEmpty && bubble.copyText.isEmpty && bubble.chatSnapshot() == nil)
+        model.input = ""
+        AgentFixture.set(reply)
+        bubble.ask(about: "Another passage", mode: .thinker)
+        try await wait { !bubble.isThinking }
+        precondition(model.saveBubbleChat(bubble.chatSnapshot()!))
+        precondition(model.currentMode == .thinker && model.currentThread.title == "Another passage")
+        // A failed quiz turn should retry exactly once, without duplicating the question.
+        AgentFixture.set("data: [DONE]\n", reply)
+        bubble.askFollowUp("Quiz me", action: .quiz)
+        try await wait { !bubble.isThinking }
+        precondition(bubble.errorMessage != nil && bubble.chatSnapshot() == nil)
+        bubble.retry()
+        try await wait { !bubble.isThinking }
+        precondition(bubble.chatSnapshot()?.messages.count == 4 && AgentFixture.requests.count == 2)
+        for _ in 0..<40 { model.newChat() }
+        let oldest = model.threads.last!.id
+        model.switchThread(oldest)
+        model.input = "Keep the oldest draft"
+        precondition(!model.saveBubbleChat(bubble.chatSnapshot()!))
+        precondition(model.currentThread.id == oldest && model.threads.count == 40 && model.input == "Keep the oldest draft")
+        precondition(model.saveMemory(ChatMemory(), enabled: false, provider: local))
+        precondition(ChatMemory.load(from: defaults).notes.isEmpty)
+        print("Bubble simplification, quiz, copy, save with and without a draft, cancellation and memory deletion passed.")
     }
 }
