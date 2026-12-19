@@ -1,3 +1,9 @@
+# Caelvyr 3.4.2 for Mac by Cometbound
+
+- The **New chat** button in the sidebar now stays violet when you switch apps. Its white pencil icon and label match the other violet controls.
+
+Mac build 80.
+
 # Caelvyr 3.4.1 for Mac by Cometbound
 
 - Look for the new comet with tilted eyes and a star in the Dock, menu bar and chat.

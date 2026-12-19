@@ -4,7 +4,7 @@
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. Wherever you work.</strong></p>
   <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Caelvyr 3.4.1 for Mac brings a new comet logo and a supercharged Ask Caelvyr. Windows 2.3.0 adds approval-gated Agent tools.</strong></p>
+  <p><strong>Caelvyr 3.4.2 for Mac gives New chat a violet button in the sidebar. Windows 2.3.0 adds approval-gated Agent tools.</strong></p>
   <p>
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.1/Caelvyr-3.4.1.dmg"><strong>Download Caelvyr for macOS · 3.4.1 DMG</strong></a>
     &nbsp; · &nbsp;
@@ -13,7 +13,7 @@
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-3.4.1-7C3AED?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-3.4.2-7C3AED?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -27,7 +27,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 3.4.1 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 3.4.2 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -70,7 +70,7 @@
       </ul>
       <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.4.1/Caelvyr-3.4.1.dmg"><strong>↓ Download Caelvyr for Mac · 3.4.1 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v3.4.1.md">Caelvyr 3.4.1 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v3.4.2.md">Caelvyr 3.4.2 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -109,7 +109,7 @@
 
 ### Platform release status
 
-Mac 3.4.1 adds a comet logo, a purple lightning button for Ask Caelvyr and clearer paragraphs in the answer bubble. Windows 2.3.0 adds approval-gated Agent tools for direct providers.
+Mac 3.4.2 keeps the New chat button violet when you switch apps. Windows 2.3.0 adds approval-gated Agent tools for direct providers.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 

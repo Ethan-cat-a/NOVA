@@ -520,11 +520,10 @@ struct AssistantView: View {
                 Label("New chat", systemImage: "square.and.pencil")
                     .font(.system(size: 12, weight: .semibold))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 9)
+                    .padding(.horizontal, 19)
+                    .padding(.vertical, 10)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(accent)
+            .buttonStyle(SendActionStyle(shape: RoundedRectangle(cornerRadius: 6, style: .continuous)))
             .accessibilityLabel("Start a new chat")
 
             HStack(spacing: 7) {

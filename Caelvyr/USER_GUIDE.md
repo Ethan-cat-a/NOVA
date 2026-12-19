@@ -1,11 +1,11 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.4.1 by Cometbound · macOS 13 or later**
+**Caelvyr 3.4.2 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
 
-Pull the violet handle from the right edge of the screen to open the drawer. The current mode and selected chat have a lavender background. Send, Ask and Steer turn violet when ready. During a reply, the avatar’s eyes glow violet and the Agent activity dot pulses. To keep these highlights steady, enable **System Settings → Accessibility → Display → Reduce motion**.
+Pull the violet handle from the right edge of the screen to open the drawer. Click the violet **New chat** button in the workspace sidebar to start a conversation. The current mode and selected chat have a lavender background. Send, Ask and Steer turn violet when ready. During a reply, the avatar’s eyes glow violet and the Agent activity dot pulses. To keep these highlights steady, enable **System Settings → Accessibility → Display → Reduce motion**.
 
 - Click the Caelvyr logo in the menu bar to open the drawer. Look for the comet with two eyes and a star. **⌘⇧Space** requests the current tab in Vaeltrio 2.0 and toggles the drawer in other apps.
 - Press **⌘K** in Vaeltrio and type **Caelvyr** to open the answer bubble, prepare a study guide or review a project patch. You can edit the excerpt before sharing it.
