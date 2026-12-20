@@ -7,24 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.0.1</title>
-      <pubDate>Sun, 20 Dec 2026 04:08:39 GMT</pubDate>
-      <sparkle:version>88</sparkle:version>
-      <sparkle:shortVersionString>4.0.1</sparkle:shortVersionString>
+      <title>Version 4.1.0</title>
+      <pubDate>Sun, 20 Dec 2026 09:20:57 GMT</pubDate>
+      <sparkle:version>89</sparkle:version>
+      <sparkle:shortVersionString>4.1.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.0.1.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.1.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Remote Ollama connections now show the server hostname. Custom OpenRouter endpoints also show their actual host.
-• Study and attachment previews now flag partial PDFs and show how many pages Caelvyr read. The 12-page and 15,000-character limits are unchanged.
-• Longer Tutor conversations keep the opening question and the four most recent complete exchanges in order.
-• Practice keeps valid questions when another entry has missing fields or the wrong format.
-• Study distinguishes case-sensitive units such as mW and MW in answer choices, questions, topics and flashcards.
-• Removing a subject now leaves matching cards individually labeled and editable. Existing copies keep their answers and review dates.
+• Close Study and choose Save & Close to keep one unfinished lesson or exam on this Mac. Click Resume when you come back.
+• Daily Review mixes up to five missed questions and due flashcards. It runs locally and takes about five minutes or less.
+• Mistake Notebook keeps your last 30 distinct missed questions per subject. Answer one correctly in Daily Review to clear it.
+• Smart Retest prepares recent mistakes for a fresh practice exam. Review the material and provider before clicking Create exam.
+• Choose up to 12 pages from anywhere in a PDF, such as 2, 8–11. The 15,000-character limit still applies.
+• Click a cited page in a lesson or graded explanation to read the extracted text. Links appear for pages the model cites from your selection. Check the passage to confirm the answer.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.0.1/Caelvyr-4.0.1.zip" length="8247809" type="application/octet-stream" sparkle:edSignature="Fp3LPzBOfT5zfNc17mCS0pjkN3qcjCz+Z3ETDGGAOTY8bkz36J2T7HJP5J58FzszgrH8TaD4EkeMdJgZ2CNGBg=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.1.0/Caelvyr-4.1.0.zip" length="8508889" type="application/octet-stream" sparkle:edSignature="ntKck/1J1yaHbR08KDfHGm946aull9+/c1GLo6LqQOScfAccyfdQSgMFpclT4cHSu+sTlP6Z250kO6ZvLWPeDA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: hOuhv37XHJQuYNtgAa9+jnALNS0b9C/ocTAuiVQkXDzXXThFvy6vvIIkAWwQEzl9lbOXPiViiWuXMBgPHO2oDQ==
-length: 2108
+edSignature: 56goFcwrK8313/BicJsuE/VrstV/bPYxeS1C8rWtgOwbrYE0S/qF6WyrQd3WNeWAIGpALZIT0SvwrQQRAZv3Ag==
+length: 2190
 -->
