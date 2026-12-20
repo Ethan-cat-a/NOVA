@@ -123,6 +123,7 @@ struct QuickActionBar: View {
     let onChoose: (QuickAction) -> Void
     let onDismiss: () -> Void
     let useClipboard: () -> Void
+    var isReading = false
     var actions = QuickAction.builtIns
     var customize: (() -> Void)?
     static let size = NSSize(width: 410, height: 102)
@@ -142,7 +143,11 @@ struct QuickActionBar: View {
                 }.accessibilityLabel("Close Quick Actions")
             }
             HStack(spacing: 6) {
-                if suggestions.isEmpty {
+                if isReading {
+                    VioletThinkingDots().accessibilityHidden(true)
+                    Text("Reading selection…")
+                    Spacer()
+                } else if suggestions.isEmpty {
                     Button("Use copied text", action: useClipboard)
                         .padding(.horizontal, 12).frame(height: 30)
                         .background(CaelvyrTheme.lavender, in: Capsule())

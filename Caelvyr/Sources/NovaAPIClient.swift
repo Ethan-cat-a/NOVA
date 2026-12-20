@@ -40,8 +40,14 @@ private final class NovaNetworkMetricsDelegate: NSObject, URLSessionTaskDelegate
         let responseMilliseconds = Self.milliseconds(from: transaction.fetchStartDate, to: transaction.responseStartDate)
         let tls = tlsMilliseconds.map(String.init) ?? (transaction.isReusedConnection ? "reused" : "n/a")
         let path = task.currentRequest?.url?.path ?? "/"
+        if task.originalRequest?.httpMethod == "POST",
+           path == "/api/chat" || path.hasSuffix("/chat/completions") {
+            let transport = PerformanceStats.Transport(reused: transaction.isReusedConnection,
+                                                       tlsMS: tlsMilliseconds, firstByteMS: responseMilliseconds)
+            Task { @MainActor in PerformanceStats.shared.transport = transport }
+        }
 
-        logger.info("request path=\(path, privacy: .public) protocol=\(transaction.networkProtocolName ?? "unknown", privacy: .public) reused=\(transaction.isReusedConnection, privacy: .public) dns_ms=\(dnsMilliseconds ?? -1, privacy: .public) tcp_ms=\(tcpMilliseconds ?? -1, privacy: .public) tls_ms=\(tls, privacy: .public) first_byte_ms=\(responseMilliseconds ?? -1, privacy: .public)")
+        logger.info("request path=\(path, privacy: .private) protocol=\(transaction.networkProtocolName ?? "unknown", privacy: .public) reused=\(transaction.isReusedConnection, privacy: .public) dns_ms=\(dnsMilliseconds ?? -1, privacy: .public) tcp_ms=\(tcpMilliseconds ?? -1, privacy: .public) tls_ms=\(tls, privacy: .public) first_byte_ms=\(responseMilliseconds ?? -1, privacy: .public)")
     }
 
     private static func milliseconds(from start: Date?, to end: Date?) -> Int? {
@@ -83,12 +89,14 @@ final class NovaAPIClient {
                 throw NovaAPIError.invalidResponse
             }
             guard (200..<300).contains(http.statusCode) else {
-                throw NovaAPIError.httpStatus(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+                throw NovaAPIError.response(http, detail: String(data: data, encoding: .utf8) ?? "")
             }
             return try JSONDecoder().decode(NovaHealthResponse.self, from: data)
         } catch {
             if Task.isCancelled { throw CancellationError() }
-            if Self.isConnectivityFailure(error) { throw NovaAPIError.connectionUnavailable }
+            if Self.isConnectivityFailure(error) {
+                throw NovaAPIError.providerConfiguration(NovaAPIError.message(for: error, provider: .caelvyrCloud))
+            }
             throw error
         }
     }
@@ -106,6 +114,7 @@ final class NovaAPIClient {
         onToolActivity: @escaping @MainActor (AgentToolActivity) -> Void = { _ in },
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
+        let onText = PerformanceStats.shared.timed(onText)
         var reader = AgentPlanReader()
         let emit: @MainActor (String) -> Void = { text in
             guard let onPlan else { onText(text); return }
@@ -173,7 +182,7 @@ final class NovaAPIClient {
                 .flatMap { ($0["error"] as? [String: Any])?["message"] as? String ?? $0["error"] as? String }
                 ?? String(data: data, encoding: .utf8)
                 ?? "The provider returned an error."
-            throw NovaAPIError.httpStatus(http.statusCode, detail)
+            throw NovaAPIError.response(http, detail: detail)
         }
         return "Connected to \(configuration.provider.title)."
     }
@@ -196,7 +205,7 @@ final class NovaAPIClient {
                 .flatMap { ($0["error"] as? [String: Any])?["message"] as? String ?? $0["error"] as? String }
                 ?? String(data: data, encoding: .utf8)
                 ?? "Ollama returned an error."
-            throw NovaAPIError.httpStatus(http.statusCode, detail)
+            throw NovaAPIError.response(http, detail: detail)
         }
         guard let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let entries = payload["models"] as? [[String: Any]] else {
@@ -252,7 +261,7 @@ final class NovaAPIClient {
                 ?? object?["error"] as? String
                 ?? String(data: errorData, encoding: .utf8)
                 ?? "The provider returned an error."
-            throw NovaAPIError.httpStatus(http.statusCode, detail)
+            throw NovaAPIError.response(http, detail: detail)
         }
 
         try await Self.decodeDirectText(bytes, onText: onText)
@@ -275,17 +284,27 @@ final class NovaAPIClient {
         let payload = text.dropFirst(5).trimmingCharacters(in: .whitespaces)
         if payload == "[DONE]" { return true }
         guard let json = payload.data(using: .utf8) else { return false }
-        if let object = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
-           let errorValue = object["error"] {
-            let nested = errorValue as? [String: Any]
-            let message = nested?["message"] as? String ?? errorValue as? String ?? "The provider reported a streaming error."
+        guard !payload.isEmpty else { return false }
+        let event = try decodeEvent(json)
+        let choice = (event["choices"] as? [[String: Any]])?.first
+        let delta = choice?["delta"] as? [String: Any]
+        if let content = delta?["content"] as? String, !content.isEmpty { await onText(content) }
+        return false
+    }
+
+    private nonisolated static func decodeEvent(_ data: Data) throws -> [String: Any] {
+        guard let event = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw NovaAPIError.invalidResponse
+        }
+        if let error = event["error"], !(error is NSNull) {
+            let nested = error as? [String: Any]
+            let message = nested?["message"] as? String ?? error as? String ?? "The provider reported a streaming error."
+            if let code = nested?["code"] as? Int, (400...599).contains(code) {
+                throw NovaAPIError.httpStatus(code, message)
+            }
             throw NovaAPIError.providerConfiguration(message)
         }
-        guard let chunk = try? JSONDecoder().decode(OpenAICompatibleStreamChunk.self, from: json),
-              let content = chunk.choices?.first?.delta?.content,
-              !content.isEmpty else { return false }
-        await onText(content)
-        return false
+        return event
     }
 
     private func providerEndpoint(_ configuration: AIProviderConfiguration, suffix: String) throws -> URL {
@@ -346,7 +365,7 @@ final class NovaAPIClient {
             }
             let rawDetail = String(data: errorData, encoding: .utf8) ?? "The NOVA V8 API returned an error."
             let detail = (try? JSONDecoder().decode(GatewayErrorResponse.self, from: errorData).error) ?? rawDetail
-            throw NovaAPIError.httpStatus(http.statusCode, detail)
+            throw NovaAPIError.response(http, detail: detail)
         }
 
         try await Self.decodeCloudText(bytes, onText: onText)
@@ -358,11 +377,18 @@ final class NovaAPIClient {
         _ bytes: URLSession.AsyncBytes, onText: @escaping @MainActor (String) -> Void
     ) async throws {
         var stream = CloudTextBuffer()
-        for try await byte in bytes {
-            try Task.checkCancellation()
-            if let piece = stream.append(byte) { await onText(piece) }
+        var trailer = CloudStreamTrailer()
+        do {
+            for try await byte in bytes {
+                try Task.checkCancellation()
+                if let piece = stream.append(byte), let visible = trailer.consume(piece) { await onText(visible) }
+            }
+        } catch {
+            // Keep complete characters waiting in the decoder on a transport failure.
+            if !Task.isCancelled, let tail = try? trailer.finish(stream.finish()) { await onText(tail) }
+            throw error
         }
-        if let tail = stream.finish() { await onText(tail) }
+        if let tail = try trailer.finish(stream.finish()) { await onText(tail) }
     }
 
     // V8 streams plain text. Only a complete, standalone desktop request with
@@ -629,19 +655,19 @@ final class NovaAPIClient {
                 ?? object?["error"] as? String
                 ?? String(data: errorData, encoding: .utf8)
                 ?? "The provider returned an error."
-            throw NovaAPIError.httpStatus(http.statusCode, detail)
+            throw NovaAPIError.response(http, detail: detail)
         }
 
         var pending = Data()
         var content = ""
         var toolCalls: [Int: AgentToolCallFragment] = [:]
-        func consumeLine(_ data: Data) {
+        func consumeLine(_ data: Data) throws {
             guard let line = String(data: data, encoding: .utf8), line.hasPrefix("data:") else { return }
             let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
             guard !payload.isEmpty, payload != "[DONE]",
-                  let eventData = payload.data(using: .utf8),
-                  let event = try? JSONSerialization.jsonObject(with: eventData) as? [String: Any],
-                  let choice = (event["choices"] as? [[String: Any]])?.first,
+                  let eventData = payload.data(using: .utf8) else { return }
+            let event = try Self.decodeEvent(eventData)
+            guard let choice = (event["choices"] as? [[String: Any]])?.first,
                   let delta = choice["delta"] as? [String: Any] else { return }
             if let text = delta["content"] as? String, !text.isEmpty {
                 content.append(text)
@@ -663,11 +689,11 @@ final class NovaAPIClient {
             try Task.checkCancellation()
             pending.append(byte)
             if byte == 10 {
-                consumeLine(pending)
+                try consumeLine(pending)
                 pending.removeAll(keepingCapacity: true)
             }
         }
-        if !pending.isEmpty { consumeLine(pending) }
+        if !pending.isEmpty { try consumeLine(pending) }
         return AgentCompletion(
             content: content,
             toolCalls: toolCalls.keys.sorted().compactMap { index in
@@ -807,6 +833,38 @@ final class NovaAPIClient {
 
 }
 
+// The existing cloud gateway appends a plain-text error after HTTP 200 if
+// its upstream fails mid-stream. Hold only a possible trailer, never a full reply.
+struct CloudStreamTrailer {
+    private static let marker = "\n\nCaelvyr couldn’t finish this reply. "
+    private var pending = ""
+
+    mutating func consume(_ text: String) -> String? {
+        guard !pending.isEmpty || text.contains("\n") else { return text }
+        pending.append(text)
+        if let start = pending.range(of: Self.marker, options: .backwards),
+           pending[start.upperBound...].utf16.count <= 300 {
+            let visible = String(pending[..<start.lowerBound])
+            pending = String(pending[start.lowerBound...])
+            return visible.isEmpty ? nil : visible
+        }
+        // Only newlines can start a marker. Keep the last one or two.
+        let end = pending.suffix(Self.marker.count)
+        let start = end.indices.first { end[$0] == "\n" && Self.marker.hasPrefix(end[$0...]) } ?? pending.endIndex
+        let visible = String(pending[..<start])
+        pending = String(pending[start...])
+        return visible.isEmpty ? nil : visible
+    }
+
+    mutating func finish(_ tail: String?) throws -> String? {
+        if let tail { pending.append(tail) }
+        if pending.hasPrefix(Self.marker), pending.dropFirst(Self.marker.count).utf16.count <= 300 {
+            throw NovaAPIError.providerConfiguration("Caelvyr couldn’t finish this reply. " + pending.dropFirst(Self.marker.count))
+        }
+        return pending.isEmpty ? nil : pending
+    }
+}
+
 struct CloudTextBuffer {
     private var buffer = [UInt8]()
     private var delivered = 0
@@ -815,7 +873,7 @@ struct CloudTextBuffer {
     mutating func append(_ byte: UInt8) -> String? {
         buffer.append(byte)
         let now = DispatchTime.now().uptimeNanoseconds
-        let threshold = delivered == 0 ? 1 : (delivered < 2048 ? 8 : 64)
+        let threshold = delivered == 0 ? 1 : (delivered < 2048 ? 8 : 192)
         guard byte == 10 || buffer.count >= threshold || now - lastFlush >= 12_000_000 else { return nil }
         // An incomplete trailing scalar needs at most three more bytes.
         var lead = buffer.count - 1
@@ -831,6 +889,13 @@ struct CloudTextBuffer {
     mutating func finish() -> String? {
         guard !buffer.isEmpty else { return nil }
         defer { buffer.removeAll(keepingCapacity: true) }
+        // A broken connection can cut a multi-byte scalar in half.
+        if let complete = String(bytes: buffer, encoding: .utf8) { return complete }
+        for n in 1...min(3, buffer.count) {
+            if let prefix = String(bytes: buffer.dropLast(n), encoding: .utf8) {
+                return prefix.isEmpty ? nil : prefix
+            }
+        }
         return String(decoding: buffer, as: UTF8.self)
     }
 }
@@ -845,34 +910,69 @@ private struct OpenAICompatibleChatRequest: Encodable {
     let stream = true
 }
 
-private struct OpenAICompatibleStreamChunk: Decodable {
-    struct Choice: Decodable {
-        struct Delta: Decodable { let content: String? }
-        let delta: Delta?
-    }
-    let choices: [Choice]?
-}
-
 private struct GatewayErrorResponse: Decodable {
     let error: String?
 }
 
 enum NovaAPIError: LocalizedError {
     case invalidResponse
-    case connectionUnavailable
     case providerConfiguration(String)
     case httpStatus(Int, String)
+    case rateLimit(seconds: Int)
+
+    static func response(_ http: HTTPURLResponse, detail: String) -> NovaAPIError {
+        if http.statusCode == 429, !detail.localizedCaseInsensitiveContains("usage limit"),
+           let raw = http.value(forHTTPHeaderField: "Retry-After"), let seconds = Int(raw), seconds > 0 {
+            return .rateLimit(seconds: seconds)
+        }
+        return .httpStatus(http.statusCode, detail)
+    }
+
+    static func message(for error: Error, provider: AIProvider) -> String {
+        let failure = error as NSError
+        guard failure.domain == NSURLErrorDomain else { return error.localizedDescription }
+        switch failure.code {
+        case NSURLErrorTimedOut:
+            return "The provider took too long to respond. Try again in a moment."
+        case NSURLErrorNetworkConnectionLost:
+            return "The connection dropped. Check your connection before continuing."
+        case NSURLErrorNotConnectedToInternet where provider != .ollama:
+            return "You’re offline. Reconnect to the internet and try again."
+        case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed, NSURLErrorCannotConnectToHost, NSURLErrorNotConnectedToInternet:
+            if provider == .ollama { return "Can’t reach Ollama. Start Ollama and check the local address in Preferences." }
+            if provider == .openAICompatible { return "Can’t reach this provider. Check the base URL in Preferences and your connection." }
+            return "Can’t reach the provider. Check your internet connection and try again."
+        case NSURLErrorSecureConnectionFailed, NSURLErrorServerCertificateUntrusted:
+            return "A secure connection couldn’t be established. Check your network and the provider address."
+        default: return error.localizedDescription
+        }
+    }
 
     var errorDescription: String? {
         switch self {
         case .invalidResponse:
             return "Caelvyr received an invalid response."
-        case .connectionUnavailable:
-            return "Couldn’t reach the Caelvyr servers. Check your internet connection and try again."
         case let .providerConfiguration(message):
             return message
+        case .rateLimit(let seconds):
+            let wait = seconds < 60 ? "\(seconds) second\(seconds == 1 ? "" : "s")" : "\(1 + (seconds - 1) / 60) min"
+            return "Rate limit reached. Try again in \(wait)."
         case let .httpStatus(code, detail):
             let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+            switch code {
+            case 429:
+                if trimmed.localizedCaseInsensitiveContains("usage limit") || trimmed.contains("free-model limit") {
+                    return String(trimmed.prefix(240))
+                }
+                return "Rate limit reached. Wait a moment before trying again, or check your provider’s usage limits."
+            case 408, 504: return "The provider timed out. Try again in a moment."
+            case 502, 503: return "The provider is temporarily unavailable. Try again shortly."
+            case 401:
+                if trimmed.contains("server API key") { return "The cloud provider rejected the server key. Contact Caelvyr support." }
+                return "Access was rejected. Check your sign-in or API key in Preferences."
+            case 413: return "This request is too large. Shorten the selection or remove an attachment."
+            default: break
+            }
             return trimmed.isEmpty ? "Caelvyr request failed (HTTP \(code))." : "Caelvyr request failed (HTTP \(code)): \(trimmed.prefix(450))"
         }
     }

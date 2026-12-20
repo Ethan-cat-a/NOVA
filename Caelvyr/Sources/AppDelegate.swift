@@ -232,8 +232,12 @@ private struct DrawerPanelContent: View {
 final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var pendingBrowserURLs: [URL] = []
     // A closed drawer only needs the grip. Load chat history on first use.
+    private var preparedHistory: NovaChatModel.PreparedHistory?
+    private var chatLoaded = false
     private lazy var chatModel: NovaChatModel = {
-        let model = NovaChatModel()
+        chatLoaded = true
+        let model = NovaChatModel(preparedHistory: preparedHistory)
+        preparedHistory = nil
         model.revealAgentApproval = { [weak self] in
             guard let self else { return }
             NSApp.activate(ignoringOtherApps: true)
@@ -270,7 +274,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var standardWindow: NSWindow?
     private var quickStartWindow: NSWindow?
     private var selectionAnswerPanel: NSPanel?
-    private let selectionAnswerModel = SelectionAnswerModel()
+    private lazy var selectionAnswerModel = SelectionAnswerModel()
     private let edgeHandleViewState = EdgeHandleViewState()
     private var edgeHandleScreen: NSScreen?
     private var drawerDragActive = false
@@ -319,6 +323,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let queued = pendingBrowserURLs
         pendingBrowserURLs.removeAll()
         for url in queued { receiveBrowserURL(url) }
+
+        // Let the menu and grip appear before preparing history. Never start a
+        // provider request or load an account just to warm the first drawer.
+        Task { [weak self] in
+            guard self?.chatLoaded == false else { return }
+            let history = await Task.detached(priority: .utility) {
+                NovaChatModel.prepareHistory(in: .standard)
+            }.value
+            if self?.chatLoaded == false { self?.preparedHistory = history }
+        }
     }
 
     @objc private func restoreDrawer(_ notification: Notification?) {
@@ -417,13 +431,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             return
         }
         let pid = app.processIdentifier
+        let pointer = NSEvent.mouseLocation
+        let panel = selectionPanel(at: pointer, size: QuickActionBar.size)
+        let loading = QuickActionBar(
+            preview: app.localizedName ?? "Selected text", provider: "Ask Caelvyr",
+            suggestions: [], onChoose: { _ in }, onDismiss: { [weak self] in
+                guard let self, self.selectionGeneration == generation else { return }
+                self.dismissSelectionAnswerBubble()
+            }, useClipboard: {}, isReading: true)
+        panel.contentView = NSHostingView(rootView: loading)
+        panel.hasShadow = true
+        panel.orderFrontRegardless()
         // Read only the focused selection. Never send clipboard contents as a fallback.
         Task { [weak self] in
             let link = PointerLink()
             let result = try? await link.send(PointerRequest(operation: .selection, pid: pid))
-            guard let self, self.selectionGeneration == generation,
-                  NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
-            guard let text = result?.selection else { self.showQuickActions(nil); return }
+            guard let self, self.selectionGeneration == generation else { return }
+            guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+                self.dismissSelectionAnswerBubble()
+                return
+            }
+            guard let text = result?.selection else { self.showQuickActions(nil, at: pointer); return }
             let edit = result?.editToken.map { token in
                 QuickEdit(pid: pid, original: text, token: token, send: link.send)
             }
@@ -431,15 +459,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
                let action = settings.directAction(digit: shortcut, provider: NovaAccountStore.shared.aiProviderConfiguration),
                !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                text.utf16.count <= ContextTextExtractor.maximumCharacters {
-                self.showAnswer(text, action: action, edit: action.isEdit ? edit : nil, at: NSEvent.mouseLocation)
+                self.showAnswer(text, action: action, edit: action.isEdit ? edit : nil, at: pointer)
             } else {
-                self.showQuickActions(text, edit: edit)
+                self.showQuickActions(text, edit: edit, at: pointer)
             }
         }
     }
 
-    private func showQuickActions(_ selectedText: String?, edit: QuickEdit? = nil) {
-        dismissSelectionAnswerBubble()
+    private func showQuickActions(_ selectedText: String?, edit: QuickEdit? = nil, at pointer: NSPoint = NSEvent.mouseLocation) {
+        selectionGeneration = UUID()
+        if selectionAnswerPanel?.isVisible == true { selectionAnswerModel.cancel() }
         let generation = selectionGeneration
         let text = selectedText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let limited = String(text.prefix(ContextTextExtractor.maximumCharacters))
@@ -447,7 +476,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let provider = NovaAccountStore.shared.aiProviderConfiguration
         let label = truncated ? "First 15,000 characters" : "Ask Caelvyr"
         let preview = String(limited.prefix(140)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        let pointer = NSEvent.mouseLocation
         let panel = selectionPanel(at: pointer, size: QuickActionBar.size)
         let settings = quickActions.settings
         let bar = QuickActionBar(
@@ -457,7 +485,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             onChoose: { [weak self] action in
                 guard let self, self.selectionGeneration == generation else { return }
                 guard NovaAccountStore.shared.aiProviderConfiguration == provider, self.quickActions.settings == settings else {
-                    self.showQuickActions(text, edit: edit)
+                    self.showQuickActions(text, edit: edit, at: pointer)
                     return
                 }
                 self.showAnswer(limited, action: action, edit: action.isEdit && !truncated ? edit : nil, at: pointer)
@@ -1344,6 +1372,7 @@ private struct UpdaterPreferencesView: View {
                     get: { panelState.launchAtLogin },
                     set: { panelState.setLaunchAtLogin($0) }
                 ))
+                PerformanceDetails(stats: .shared)
                 if let error = panelState.launchLoginError {
                     Text(error)
                         .font(.caption)

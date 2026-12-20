@@ -9,9 +9,9 @@ final class SelectionAnswerModel: ObservableObject {
     @Published private(set) var promptRevision = UUID()
 
     private var requestTask: Task<Void, Never>?
-    private var flushTask: Task<Void, Never>?
+    private let batch = StreamBatch()
     private var activeRequestID = UUID()
-    private var pendingText = ""
+    private var destination: AIProviderConfiguration?
     private(set) var lastSelectedText = ""
     private(set) var cardDrafts: [CardText] = []
     private(set) var quickAction: QuickAction = .explain
@@ -84,15 +84,31 @@ final class SelectionAnswerModel: ObservableObject {
         startRequest()
     }
 
-    private func startRequest() {
+    var canContinue: Bool {
+        errorMessage != nil && !response.isEmpty && !isThinking && quickAction != .flashcards &&
+        !editingSelection && destination == configuration()
+    }
+
+    private func sameDestination() -> Bool {
+        guard destination == configuration() else {
+            errorMessage = "Your provider changed. Reopen Quick Actions to send this selection to the new provider."
+            return false
+        }
+        return true
+    }
+
+    func continueReply() {
+        guard !isThinking, errorMessage != nil, sameDestination(), canContinue else { return }
+        startRequest(prefix: response)
+    }
+
+    private func startRequest(prefix: String = "") {
         requestTask?.cancel()
-        flushTask?.cancel()
-        flushTask = nil
+        batch.reset()
         let requestID = UUID()
         activeRequestID = requestID
-        pendingText = ""
         cardDrafts = []
-        response = ""
+        response = prefix
         errorMessage = nil
         isThinking = true
         let mode = lastMode
@@ -109,7 +125,12 @@ final class SelectionAnswerModel: ObservableObject {
             }
         }
         messages.append(NovaAPIMessage(role: "user", content: question))
+        if !prefix.isEmpty {
+            messages.append(NovaAPIMessage(role: "assistant", content: prefix))
+            messages.append(NovaAPIMessage(role: "user", content: InterruptedReply.instruction))
+        }
         let configuration = configuration()
+        destination = configuration
 
         requestTask = Task { [weak self] in
             guard let self else { return }
@@ -137,7 +158,7 @@ final class SelectionAnswerModel: ObservableObject {
                     if self.cardDrafts.isEmpty {
                         self.errorMessage = "No usable cards came back. Try again or select a passage with more detail."
                     }
-                } else if self.response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                } else if self.response == prefix || self.response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     self.errorMessage = "Caelvyr returned an empty reply. Try again."
                 }
                 self.isThinking = false
@@ -148,7 +169,7 @@ final class SelectionAnswerModel: ObservableObject {
             } catch {
                 guard self.activeRequestID == requestID else { return }
                 self.flush()
-                self.errorMessage = error.localizedDescription
+                self.errorMessage = NovaAPIError.message(for: error, provider: configuration.provider)
                 self.isThinking = false
             }
             if self.activeRequestID == requestID { self.requestTask = nil }
@@ -156,7 +177,7 @@ final class SelectionAnswerModel: ObservableObject {
     }
 
     func retry() {
-        guard !isThinking, errorMessage != nil, !history.isEmpty else { return }
+        guard !isThinking, errorMessage != nil, !history.isEmpty, sameDestination() else { return }
         startRequest()
     }
 
@@ -164,9 +185,8 @@ final class SelectionAnswerModel: ObservableObject {
         activeRequestID = UUID()
         requestTask?.cancel()
         requestTask = nil
-        flushTask?.cancel()
-        flushTask = nil
-        pendingText = ""
+        batch.reset()
+        destination = nil
         history = []
         cardDrafts = []
         response = ""
@@ -178,25 +198,15 @@ final class SelectionAnswerModel: ObservableObject {
 
     private func append(_ text: String, for requestID: UUID) {
         guard activeRequestID == requestID else { return }
-        guard !text.isEmpty else { return }
-        if response.isEmpty && pendingText.isEmpty { response = text; return }
-        pendingText.append(text)
-        guard flushTask == nil else { return }
-        let delay = NovaResponseStreamBuffer.delay(for: response.utf8.count)
-        flushTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: delay)
-            guard !Task.isCancelled else { return }
-            guard self?.activeRequestID == requestID else { return }
-            self?.flush()
+        batch.append(text, bytes: response.utf8.count) { [weak self] piece in
+            guard let self, self.activeRequestID == requestID else { return }
+            self.response.append(piece)
         }
     }
 
     private func flush() {
-        flushTask?.cancel()
-        flushTask = nil
-        guard !pendingText.isEmpty else { return }
-        response.append(pendingText)
-        pendingText = ""
+        let tail = batch.drain()
+        if !tail.isEmpty { response.append(tail) }
     }
 }
 
@@ -268,7 +278,7 @@ struct SelectionAnswerBubbleView: View {
                     .id(model.promptRevision)
             } else {
                 transcript
-                followUpComposer
+                if model.errorMessage == nil { followUpComposer }
                 bubbleActions
             }
         }
@@ -347,7 +357,10 @@ struct SelectionAnswerBubbleView: View {
                                 Text("Thinking…").font(.callout).foregroundStyle(.secondary)
                             }
                             if let error = model.errorMessage {
-                                Text(error).font(.callout).foregroundStyle(.red).textSelection(.enabled)
+                                Text(error).font(.callout).foregroundStyle(CaelvyrTheme.secondaryInk)
+                                    .textSelection(.enabled).padding(9)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(CaelvyrTheme.lavender, in: RoundedRectangle(cornerRadius: 10))
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: space.size.height, alignment: .topLeading)
@@ -397,7 +410,12 @@ struct SelectionAnswerBubbleView: View {
                 .disabled(savedInHistory || recording || !followUpPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .help(savedInHistory ? "Saved in chat history. Your other chat is unchanged." : "Save the selection and this conversation on your Mac")
             } else if model.errorMessage != nil {
-                Button("Try again") { model.retry() }
+                if model.canContinue {
+                    Button("Continue") { model.continueReply() }
+                        .help("Ask the same provider for the rest of this answer. This uses another request.")
+                } else {
+                    Button("Try again") { model.retry() }
+                }
                 Spacer()
             } else {
                 Text("Using only this selection and its follow-ups").foregroundStyle(.secondary)
@@ -500,7 +518,7 @@ struct SelectionAnswerBubbleView: View {
         }
         if savedInHistory { return "Saved to chat history" }
         if model.isThinking { return model.response.isEmpty ? "Thinking…" : "Writing your answer…" }
-        if model.errorMessage != nil { return "Couldn’t finish the answer" }
+        if model.errorMessage != nil { return model.canContinue ? "Partial answer · Continue uses another request" : "Couldn’t finish the answer" }
         if model.editingSelection { return edit == nil ? "Review and copy the result" : "Review before replacing · Plain text" }
         return model.quickAction == .quiz ? "Type your answer below" : "Quick answer"
     }

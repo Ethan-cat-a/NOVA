@@ -202,6 +202,7 @@ struct ChatMessage: Codable, Identifiable {
     var content: String
     var displayContent: String? = nil
     var isWordDocumentDraft: Bool? = nil
+    var interrupted: Bool? = nil
     var sourceDetails: [ChatSource]? = nil
     var projectPatchContext: ProjectPatchContext? = nil
     var createdAt: Date = Date()

@@ -6,40 +6,22 @@ import Foundation
 final class NovaResponseStreamBuffer: ObservableObject {
     @Published private(set) var text = ""
 
-    private var pendingText = ""
-    private var flushTask: Task<Void, Never>?
+    private let batch = StreamBatch()
 
-    // First text is immediate. Coalesce longer replies to reduce layout work.
-    static func delay(for bytes: Int) -> UInt64 {
-        bytes < 2_000 ? 16_000_000 : (bytes < 8_000 ? 32_000_000 : 48_000_000)
-    }
+    init(prefix: String = "") { text = prefix }
 
     func append(_ chunk: String) {
-        guard !chunk.isEmpty else { return }
-        if text.isEmpty {
-            text = chunk
-            return
-        }
-        pendingText.append(chunk)
-        guard flushTask == nil else { return }
-
-        let delay = Self.delay(for: text.utf8.count)
-        flushTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: delay)
-            guard !Task.isCancelled else { return }
-            self?.flush()
+        batch.append(chunk, bytes: text.utf8.count) { [weak self] piece in
+            self?.text.append(piece)
         }
     }
 
     func flush() {
-        flushTask?.cancel()
-        flushTask = nil
-        guard !pendingText.isEmpty else { return }
-        text.append(pendingText)
-        pendingText = ""
+        let tail = batch.drain()
+        if !tail.isEmpty { text.append(tail) }
     }
 
-    var completeText: String { text + pendingText }
+    var completeText: String { batch.pending.isEmpty ? text : text + batch.pending }
 }
 
 @MainActor
@@ -118,7 +100,7 @@ final class NovaChatModel: ObservableObject {
         agentToolActivitiesByMessage.removeValue(forKey: id)
     }
 
-    private let storageKey = "com.novatech.NOVACompanion.threads.v1"
+    nonisolated private static let storageKey = "com.novatech.NOVACompanion.threads.v1"
     private var requestTask: Task<Void, Never>?
     private var connectionRevision = 0
     private var failedRequest: RetryableRequest?
@@ -149,12 +131,23 @@ final class NovaChatModel: ObservableObject {
         let sourceDetails: [ChatSource]?
         let projectPatchContext: ProjectPatchContext?
         let usedMemory: Bool
+        let destination: AIProviderConfiguration
+    }
+
+    var canContinueLastRequest: Bool {
+        guard canRetryLastRequest, let failedRequest,
+              failedRequest.threadID == activeThreadID,
+              failedRequest.mode == .fast || failedRequest.mode == .thinker,
+              !failedRequest.makeWordDocument, failedRequest.projectPatchContext == nil,
+              let message = currentThread.messages.last, message.id == failedRequest.responseMessageID else { return false }
+        return message.interrupted == true && !message.content.isEmpty
     }
 
     var canRetryLastRequest: Bool {
         guard !isSending,
-              let failedRequest,
-              let thread = threads.first(where: { $0.id == failedRequest.threadID }) else { return false }
+              let failedRequest, failedRequest.threadID == activeThreadID, failedRequest.destination == configuration(),
+              let thread = threads.first(where: { $0.id == failedRequest.threadID }),
+              thread.messages.last?.id == failedRequest.responseMessageID else { return false }
         return thread.messages.contains(where: { $0.id == failedRequest.userMessageID })
     }
 
@@ -162,7 +155,7 @@ final class NovaChatModel: ObservableObject {
         guard !isSending,
               failedRequest?.responseMessageID != responseMessageID,
               currentThread.messages.last?.id == responseMessageID else { return false }
-        return retryableRequests[responseMessageID] != nil
+        return retryableRequests[responseMessageID]?.destination == configuration()
     }
 
     var currentThread: ChatThread {
@@ -171,29 +164,36 @@ final class NovaChatModel: ObservableObject {
 
     var currentMode: NovaMode { currentThread.mode }
 
+    struct PreparedHistory {
+        let data: Data
+        let threads: [ChatThread]
+    }
+
+    nonisolated static func prepareHistory(in defaults: UserDefaults) -> PreparedHistory? {
+        guard let data = defaults.data(forKey: storageKey) else { return nil }
+        return decodeHistory(data)
+    }
+
+    nonisolated private static func decodeHistory(_ data: Data) -> PreparedHistory? {
+        guard var threads = try? JSONDecoder().decode([ChatThread].self, from: data),
+              !threads.isEmpty else { return nil }
+        for i in threads.indices where [.coding, .wordDocument, .agent].contains(threads[i].mode) {
+            threads[i].mode = .csAgent
+        }
+        threads.sort { $0.updatedAt > $1.updatedAt }
+        return PreparedHistory(data: data, threads: threads)
+    }
+
     init(defaults: UserDefaults = .standard, client: NovaAPIClient? = nil,
+         preparedHistory: PreparedHistory? = nil,
          configuration: @escaping @MainActor () -> AIProviderConfiguration = { NovaAccountStore.shared.aiProviderConfiguration }) {
         self.defaults = defaults
         memory = ChatMemory.load(from: defaults)
         self.client = client ?? .shared
         self.configuration = configuration
-        // Build the initial value in a local variable. Reading `threads` through
-        // `self` here is illegal until every stored property has been initialized.
-        let initialThreads: [ChatThread]
-        if let data = defaults.data(forKey: storageKey),
-           let loaded = try? JSONDecoder().decode([ChatThread].self, from: data),
-           !loaded.isEmpty {
-            initialThreads = loaded.map { thread in
-                var migrated = thread
-                if [.coding, .wordDocument, .agent].contains(migrated.mode) {
-                    migrated.mode = .csAgent
-                }
-                return migrated
-            }.sorted { $0.updatedAt > $1.updatedAt }
-        } else {
-            initialThreads = [ChatThread()]
-        }
-
+        let data = defaults.data(forKey: Self.storageKey)
+        let cached = preparedHistory?.data == data ? preparedHistory : nil
+        let initialThreads = cached?.threads ?? data.flatMap(Self.decodeHistory)?.threads ?? [ChatThread()]
         threads = initialThreads
         activeThreadID = initialThreads[0].id
 
@@ -387,7 +387,7 @@ final class NovaChatModel: ObservableObject {
             guard revision == connectionRevision else { return }
             isConnected = false
             connectionStatus = "Connection unavailable"
-            if !silent { lastError = error.localizedDescription }
+            if !silent { lastError = NovaAPIError.message(for: error, provider: configuration().provider) }
         }
     }
 
@@ -540,14 +540,13 @@ final class NovaChatModel: ObservableObject {
         return ChatSource(name: safeName, details: sourceDetail)
     }
 
-    func retryLastRequest() {
+    func retryLastRequest(continuing: Bool = false) {
+        guard !continuing || canContinueLastRequest else { return }
         guard requireAccount(), canRetryLastRequest, let failedRequest,
               let thread = threads.first(where: { $0.id == failedRequest.threadID }),
               thread.messages.contains(where: { $0.id == failedRequest.userMessageID }) else { return }
 
         let preservedDraft = input
-        if activeThreadID != failedRequest.threadID { resetAgentPermissions() }
-        activeThreadID = failedRequest.threadID
         lastError = nil
         startRequest(
             prompt: failedRequest.prompt,
@@ -562,7 +561,8 @@ final class NovaChatModel: ObservableObject {
             apiPromptOverride: failedRequest.prompt,
             existingResponseMessageID: failedRequest.responseMessageID,
             preservedDraft: preservedDraft,
-            allowMemory: failedRequest.usedMemory
+            allowMemory: failedRequest.usedMemory,
+            prefix: continuing ? thread.messages.last?.content ?? "" : ""
         )
     }
 
@@ -603,7 +603,8 @@ final class NovaChatModel: ObservableObject {
         apiPromptOverride: String? = nil,
         existingResponseMessageID: UUID? = nil,
         preservedDraft: String? = nil,
-        allowMemory: Bool = true
+        allowMemory: Bool = true,
+        prefix: String = ""
     ) {
         connectionRevision &+= 1
         input = preservedDraft ?? ""
@@ -631,7 +632,8 @@ final class NovaChatModel: ObservableObject {
             responseID = existingResponseMessageID
             discardActivity(for: responseID)
             updateMessage(responseID, threadID: threadID) { message in
-                message.content = ""
+                message.content = prefix
+                message.interrupted = nil
                 message.isWordDocumentDraft = nil
                 message.sourceDetails = sourceDetails
                 message.projectPatchContext = projectPatchContext
@@ -648,6 +650,7 @@ final class NovaChatModel: ObservableObject {
         }
         let useMemory = allowMemory && !skipNextMemory && memoryCount > 0
         skipNextMemory = false
+        let providerConfiguration = configuration()
         let retryableRequest = RetryableRequest(
             threadID: threadID,
             userMessageID: userMessageID,
@@ -658,11 +661,12 @@ final class NovaChatModel: ObservableObject {
             makeWordDocument: makeWordDocument,
             sourceDetails: sourceDetails,
             projectPatchContext: projectPatchContext,
-            usedMemory: useMemory
+            usedMemory: useMemory,
+            destination: providerConfiguration
         )
         discardRetryableRequests(in: threadID)
         retryableRequests[responseID] = retryableRequest
-        let streamBuffer = NovaResponseStreamBuffer()
+        let streamBuffer = NovaResponseStreamBuffer(prefix: prefix)
         responseStreams[responseID] = streamBuffer
         streamCheckpointTask?.cancel()
         streamCheckpointTask = Task { [weak self, weak streamBuffer] in
@@ -685,7 +689,6 @@ final class NovaChatModel: ObservableObject {
         let sourceCitationInstruction = sourceDetails?.isEmpty == false && !makeWordDocument
             ? " When an answer relies on an attached file, cite its exact filename and, for PDFs, the page number shown in the supplied text. Do not invent page numbers or cite outside sources. Keep citations brief."
             : ""
-        let providerConfiguration = configuration()
         let usesCloudProvider = providerConfiguration.provider == .caelvyrCloud
         let providerToolInstruction: String
         if usesCloudProvider {
@@ -734,6 +737,11 @@ final class NovaChatModel: ObservableObject {
             apiMessages[index] = NovaAPIMessage(role: "user", content: content)
         }
 
+        if !prefix.isEmpty {
+            apiMessages.append(NovaAPIMessage(role: "assistant", content: prefix))
+            apiMessages.append(NovaAPIMessage(role: "user", content: InterruptedReply.instruction))
+        }
+
         requestTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -769,6 +777,9 @@ final class NovaChatModel: ObservableObject {
                     self.appendText(delta, to: responseID, threadID: threadID)
                 }
                 try Task.checkCancellation()
+                if !prefix.isEmpty, streamBuffer.completeText == prefix {
+                    throw NovaAPIError.providerConfiguration("The provider didn’t send any more text. You can continue again.")
+                }
                 self.agentRuns[responseID]?.finish(streamBuffer.completeText.isEmpty ? .failed : .finished)
                 self.isConnected = true
                 self.flushStreamIntoMessage(responseID, threadID: threadID)
@@ -792,7 +803,7 @@ final class NovaChatModel: ObservableObject {
             } catch {
                 self.agentRuns[responseID]?.finish(.failed)
                 self.flushStreamIntoMessage(responseID, threadID: threadID)
-                self.finishResponse(responseID, threadID: threadID, error: error.localizedDescription)
+                self.finishResponse(responseID, threadID: threadID, error: NovaAPIError.message(for: error, provider: providerConfiguration.provider))
                 self.failedRequest = retryableRequest
             }
             computer?.close()
@@ -921,7 +932,12 @@ final class NovaChatModel: ObservableObject {
             isConnected = false
             lastError = error
             updateMessage(messageID, threadID: threadID) { message in
-                message.content = message.content.isEmpty ? "Caelvyr error: \(error)" : message.content + "\n\nConnection note: \(error)"
+                if message.content.isEmpty {
+                    message.content = "Caelvyr error: \(error)"
+                } else {
+                    // Keep the failure outside of copied text and future provider messages.
+                    message.interrupted = true
+                }
             }
             connectionStatus = "Request failed"
         } else {
@@ -957,14 +973,19 @@ final class NovaChatModel: ObservableObject {
               let message = threads.first(where: { $0.id == threadID })?.messages.first(where: { $0.id == messageID }),
               message.content != content else { return }
         updateMessage(messageID, threadID: threadID) { $0.content = content }
-        let snapshot = threads
+        var snapshot = threads
+        // If the app quits before the stream ends, the restored answer is visibly incomplete.
+        if let thread = snapshot.firstIndex(where: { $0.id == threadID }),
+           let index = snapshot[thread].messages.firstIndex(where: { $0.id == messageID }) {
+            snapshot[thread].messages[index].interrupted = true
+        }
         let revision = saveRevision
         let data = await Task.detached(priority: .utility) {
             try? JSONEncoder().encode(snapshot)
         }.value
         // Never overwrite a newer save, a deleted chat or a completed response.
         guard !Task.isCancelled, revision == saveRevision, streamingMessageID == messageID, let data else { return }
-        defaults.set(data, forKey: storageKey)
+        defaults.set(data, forKey: Self.storageKey)
     }
 
     private func updateMessage(_ messageID: UUID, threadID: UUID, transform: (inout ChatMessage) -> Void) {
@@ -1001,7 +1022,7 @@ final class NovaChatModel: ObservableObject {
             threads = Array(threads.prefix(40))
         }
         if let data = try? JSONEncoder().encode(threads) {
-            defaults.set(data, forKey: storageKey)
+            defaults.set(data, forKey: Self.storageKey)
         }
     }
 }

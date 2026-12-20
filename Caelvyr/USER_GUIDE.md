@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.8.0 by Cometbound · macOS 13 or later**
+**Caelvyr 3.9.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -34,7 +34,7 @@ Hover over a reply for **Shorten** and **Continue**. Both send a follow-up witho
 
 ## Ask about a live selection
 
-1. Highlight a passage. Press **⌃⇧Space** (Control–Shift–Space) to show Quick Actions near the pointer. Press the same shortcut again to close it. The usual **⌘⇧Space** shortcut still opens the assistant.
+1. Highlight a passage. Press **⌃⇧Space** (Control–Shift–Space) to show Quick Actions near the pointer. A “Reading selection…” message appears while the source app responds. Press the same shortcut again to close the bar and discard any pending selection. The usual **⌘⇧Space** shortcut still opens the assistant.
 2. Live selection uses existing Accessibility permission. If the shortcut is unavailable, choose **Services → Ask Caelvyr About Selection** in the source app’s menu bar, or copy the passage and click the purple lightning button. These paths do not require Accessibility.
 3. Check the preview and provider. Caelvyr shows your pins and fills any free spots with local suggestions. Open **…** for more. Choosing an action sends the selection to the provider. Long passages are limited to the first 15,000 characters. For longer material use a document attachment.
 
@@ -148,6 +148,18 @@ After a tool request, expand **Tool activity** under Caelvyr’s reply to inspec
 - Use the paperclip to attach a PDF, Word document, image, or supported text file. Review extracted text before sending it.
 - Enable **My Documents** only for a message when you want Caelvyr to search folders you selected.
 - Use **Create study notes** to make an editable guide, then save it as `.docx` or `.pdf`.
+
+## Continue an interrupted reply
+
+If a Rapid or Precision reply breaks off, choose **Continue reply** in the alert. You can also hover over the latest interrupted reply and choose **Continue**. In an Ask Caelvyr bubble, choose **Continue** next to the partial answer.
+
+Caelvyr keeps the text you have and asks the same provider to finish it. This is a new model request, so it can use credits and may repeat a few words. Check the join before using the answer. The request only runs when you choose it. In-place continuation is available during the current session while the provider settings stay the same. It excludes Agent runs, file generation, patches, flashcards and edits to the selection.
+
+## Check speed and memory
+
+Expand **Caelvyr → Preferences → General → Performance**. First reply text measures the time from starting the provider request until the first text reaches Caelvyr. First network byte and TLS timing describe the most recently completed chat network request, which can differ from the reply still streaming. **Reused connection** means that request reused an open connection. A dash means the measurement is unavailable.
+
+Refresh **App memory** to sample the app’s current memory footprint. The panel uses local session measurements and does not send a test prompt.
 
 ## Updates and help
 

@@ -243,7 +243,13 @@ struct AssistantView: View {
             if id == nil { processNextContextFile() }
         }
         .alert(Text(viewState.alertTitle), isPresented: $viewState.showAlert) {
-            if model.canRetryLastRequest {
+            if model.canContinueLastRequest {
+                Button("Continue reply") {
+                    viewState.showAlert = false
+                    model.clearDisplayedError()
+                    model.retryLastRequest(continuing: true)
+                }
+            } else if model.canRetryLastRequest {
                 Button("Retry") {
                     viewState.showAlert = false
                     model.clearDisplayedError()
@@ -1182,7 +1188,14 @@ struct AssistantView: View {
                                     toggleTask: { model.toggleTask($0, in: message.id) },
                                     canRetry: model.canRetryResponse(message.id),
                                     canFollowUp: !model.isSending && !viewState.isSearchingDocumentLibrary,
-                                    onFollowUp: { model.followUp($0, on: message.id) },
+                                    onFollowUp: { action in
+                                        if action == .resume, message.interrupted == true,
+                                           model.currentThread.messages.last?.id == message.id, model.canContinueLastRequest {
+                                            model.retryLastRequest(continuing: true)
+                                        } else {
+                                            model.followUp(action, on: message.id)
+                                        }
+                                    },
                                     onCopy: { copyResponse(message.content) },
                                     onCopyCode: { copyCodeBlock($0) },
                                     onRetry: { model.retryResponse(message.id) },
@@ -3288,6 +3301,10 @@ private struct MessageBubble: View {
                         .accessibilityAction(named: Text("Copy response")) {
                             if !isUser { onCopy() }
                         }
+                }
+                if !isStreaming, message.interrupted == true {
+                    Label("Reply interrupted", systemImage: "pause.circle")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 if !isUser, !isStreaming, let sources = message.sourceDetails, !sources.isEmpty {
                     DisclosureGroup(isExpanded: $areSourceDetailsExpanded) {

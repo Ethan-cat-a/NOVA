@@ -5,6 +5,16 @@ import SwiftUI
 private final class AgentFixture: URLProtocol {
     private static let lock = NSLock()
     private static var responses: [String] = []
+    private static var interrupted: AgentFixture?
+
+    static func dropConnection() {
+        lock.lock()
+        let task = interrupted
+        interrupted = nil
+        lock.unlock()
+        guard let task else { preconditionFailure("No stream to drop") }
+        task.client?.urlProtocol(task, didFailWithError: URLError(.networkConnectionLost))
+    }
     private static var bodies: [String] = []
 
     static func set(_ replies: String...) {
@@ -49,7 +59,12 @@ private final class AgentFixture: URLProtocol {
         let http = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
         client?.urlProtocol(self, didReceive: http, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(response.utf8))
-        if response.contains("HOLD_OPEN") {
+        if response.contains("DROP_STREAM") {
+            client?.urlProtocol(self, didLoad: Data(String(repeating: ": padding\n", count: 10000).utf8))
+            Self.lock.lock()
+            Self.interrupted = self
+            Self.lock.unlock()
+        } else if response.contains("HOLD_OPEN") {
             // Flush URLSession's byte buffer without ending the response.
             client?.urlProtocol(self, didLoad: Data(String(repeating: ": padding\n", count: 10000).utf8))
         } else {
@@ -224,6 +239,7 @@ enum AgentRunTests {
         print("Cloud tool marker, denial and follow-up passed without external requests.")
         try await quickActions(client: client, reply: reply)
         try await customQuickActions(client: client, reply: reply)
+        try await testRecovery(client: client, reply: reply)
         try await flashcards(client: client)
         try await memoryAndStudy(client: client, reply: reply)
     }
@@ -329,6 +345,141 @@ enum AgentRunTests {
         let untouched = try Data(contentsOf: file)
         precondition(untouched == invalid && AgentFixture.requests.count == 2)
         print("Flashcard generation, retry, local review scheduling, edits, deletion and safe storage passed.")
+    }
+
+    private static func testRecovery(client: NovaAPIClient, reply: String) async throws {
+        let suite = "test.recovery." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let local = AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "test")
+        var destination = local
+        let model = NovaChatModel(defaults: defaults, client: client) { destination }
+        if ProcessInfo.processInfo.environment["CAELVYR_BENCHMARK"] == "1" {
+            let history = (1...30).map { n in
+                ChatThread(title: "Sample \(n)", messages: (0..<20).map { _ in
+                    ChatMessage(role: .assistant, content: String(repeating: "Quick study notes. ", count: 70))
+                })
+            }
+            let data = try JSONEncoder().encode(history)
+            let key = "com.novatech.NOVACompanion.threads.v1"
+            defaults.set(data, forKey: key)
+            let cache = NovaChatModel.prepareHistory(in: defaults)!
+            func opening(_ prepared: NovaChatModel.PreparedHistory?) -> Double {
+                let start = DispatchTime.now().uptimeNanoseconds
+                let instance = NovaChatModel(defaults: defaults, client: client, preparedHistory: prepared) { local }
+                precondition(instance.threads.count == 30)
+                return Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
+            }
+            let samples = (1...21).map { _ in (opening(nil), opening(cache)) }
+            print(String(format: "Chat model init, 600 sample messages, median of 21 (ms) cold %.2f, preloaded %.2f.",
+                         samples.map { $0.0 }.sorted()[10], samples.map { $0.1 }.sorted()[10]))
+            defaults.removeObject(forKey: key)
+        }
+        let cut = reply + #"data: {"error":{"code":503,"message":"Busy"}}"# + "\n"
+        let rest = #"data: {"choices":[{"delta":{"content":" continued 🚀"}}]}"# + "\ndata: [DONE]\n"
+        AgentFixture.set(cut, #"data: {"error":{"code":429,"message":"Provider returned error"}}"# + "\n", rest)
+        model.input = "Explain"
+        model.send()
+        try await wait { !model.isSending }
+        let firstID = model.currentThread.messages.last!.id
+        precondition(model.canContinueLastRequest && model.currentThread.messages.last?.content == "Answer")
+        precondition(model.lastError?.contains("temporarily") == true && AgentFixture.requests.count == 1)
+        destination.baseURL = "http://127.0.0.1:11434/v1"
+        model.retryLastRequest(continuing: true)
+        precondition(!model.isSending && !model.canContinueLastRequest)
+        destination = local
+        model.input = "my draft"
+        model.retryLastRequest(continuing: true)
+        try await wait { !model.isSending }
+        precondition(model.lastError?.contains("Rate limit") == true && model.canContinueLastRequest)
+        precondition(model.currentThread.messages.last?.content == "Answer")
+        model.retryLastRequest(continuing: true)
+        try await wait { !model.isSending }
+        let answer = model.currentThread.messages.last!
+        precondition(model.input == "my draft" && model.currentThread.messages.count == 2)
+        precondition(answer.content == "Answer continued 🚀" && answer.id == firstID && answer.interrupted == nil)
+        precondition(AgentFixture.requests.count == 3 && AgentFixture.requests[2].contains(InterruptedReply.instruction))
+        precondition(!AgentFixture.requests[2].contains("\"tools\"") && !AgentFixture.requests[2].contains("temporarily"))
+        let cached = NovaChatModel.prepareHistory(in: defaults)!
+        let warmed = NovaChatModel(defaults: defaults, client: client, preparedHistory: cached) { local }
+        precondition(warmed.currentThread.messages.last?.content == answer.content)
+        model.newChat()
+        let fresh = NovaChatModel(defaults: defaults, client: client, preparedHistory: cached) { local }
+        precondition(fresh.activeThreadID == model.activeThreadID && fresh.currentThread.messages.isEmpty)
+        model.setMode(.csAgent)
+        AgentFixture.set(cut)
+        model.input = "Tell me about the moon"
+        model.send()
+        try await wait { !model.isSending }
+        precondition(!model.canContinueLastRequest && AgentFixture.requests.count == 1 && model.lastError != nil)
+        let bubble = SelectionAnswerModel(client: client) { destination }
+        AgentFixture.set(cut, rest)
+        bubble.ask(about: "A passage", mode: .fast)
+        try await wait { !bubble.isThinking }
+        precondition(bubble.canContinue && bubble.response == "Answer" && !bubble.canFollowUp)
+        destination = .init()
+        precondition(!bubble.canContinue)
+        bubble.retry()
+        precondition(!bubble.isThinking && AgentFixture.requests.count == 1 && bubble.response == "Answer")
+        destination = local
+        bubble.continueReply()
+        try await wait { !bubble.isThinking }
+        precondition(bubble.copyText == "Answer continued 🚀" && bubble.chatSnapshot()?.messages.count == 2)
+        precondition(AgentFixture.requests[1].contains("A passage") && !AgentFixture.requests[1].contains("\"tools\""))
+        bubble.cancel()
+        AgentFixture.set(reply + ": DROP_STREAM\n")
+        bubble.ask(about: "Network failure", mode: .fast)
+        try await wait { bubble.response == "Answer" && bubble.isThinking }
+        AgentFixture.dropConnection()
+        try await wait { !bubble.isThinking }
+        precondition(bubble.errorMessage?.contains("connection dropped") == true && bubble.response == "Answer",
+                     "Unexpected disconnect: \(bubble.errorMessage ?? "no error"), received \(bubble.response.count) characters")
+        bubble.cancel()
+        AgentFixture.set(cut)
+        bubble.ask(about: "A passage", mode: .fast, action: .grammar)
+        try await wait { !bubble.isThinking }
+        precondition(!bubble.canContinue && !bubble.canFollowUp)
+        bubble.cancel()
+        let trailer = "\n\nCaelvyr couldn’t finish this reply. Please retry."
+        for i in 0...trailer.count {
+            var parser = CloudStreamTrailer()
+            let head = parser.consume("Partial 🚀" + trailer.prefix(i))
+            let tail = parser.consume(String(trailer.dropFirst(i)))
+            precondition((head ?? "") + (tail ?? "") == "Partial 🚀")
+            do {
+                _ = try parser.finish(nil)
+                preconditionFailure("missed a cloud interruption")
+            } catch { precondition(error.localizedDescription.contains("Please retry")) }
+        }
+        var parser = CloudStreamTrailer()
+        let normal = "First\n\nCaelvyr is helpful.\n\nLast 🚀\n"
+        var visible = ""
+        for ch in normal { visible += parser.consume(String(ch)) ?? "" }
+        visible += try parser.finish(nil) ?? ""
+        precondition(visible == normal)
+        AgentFixture.set("Partial response" + trailer)
+        var partial = ""
+        do {
+            try await client.stream(messages: [.init(role: "user", content: "test")], accessToken: "test",
+                                    configuration: .init(), enableAgentTools: false) { partial += $0 }
+            preconditionFailure("Cloud stream failure treated as a successful answer")
+        } catch { precondition(partial == "Partial response" && error.localizedDescription.contains("Please retry")) }
+        let http = HTTPURLResponse(url: URL(string: "https://example.org")!, statusCode: 429, httpVersion: nil,
+                                   headerFields: ["Retry-After": "37"])!
+        precondition(NovaAPIError.response(http, detail: "").localizedDescription.contains("37 seconds"))
+        precondition(NovaAPIError.response(http, detail: "Weekly usage limit").localizedDescription == "Weekly usage limit")
+        precondition(NovaAPIError.message(for: URLError(.cannotConnectToHost), provider: .ollama).contains("Ollama"))
+        precondition(NovaAPIError.message(for: URLError(.notConnectedToInternet), provider: .caelvyrCloud).contains("offline"))
+        precondition(PerformanceStats.shared.firstTextMS != nil && (PerformanceStats.memoryMB() ?? 0) > 0)
+        precondition(StreamBatch.wait(bytes: 100, elapsed: 20_000_000) == 0)
+        precondition(StreamBatch.wait(bytes: 9000, elapsed: 10_000_000) == 38_000_000)
+        let pending = NovaResponseStreamBuffer()
+        pending.append("A")
+        pending.append("B")
+        try await Task.sleep(nanoseconds: 80_000_000)
+        pending.append("C")
+        precondition(pending.text == "ABC")
+        print("Recovery across repeated outages, draft and provider isolation, cloud trailers, rate limits, history warmup, timing and memory passed.")
     }
 
     private static func customQuickActions(client: NovaAPIClient, reply: String) async throws {
