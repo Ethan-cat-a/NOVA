@@ -312,7 +312,8 @@ private struct StudySourceView: View {
                 }
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: session.destination + " · Precision").font(.caption.bold()).lineLimit(1)
+                        Text(verbatim: session.destination + " · Precision").font(.caption.bold())
+                            .lineLimit(1).truncationMode(.middle).help(session.destination)
                         Text(session.includeImage ? "Sends subject, material and crop" : "Sends subject and reviewed text")
                             .font(.caption).foregroundStyle(CaelvyrTheme.secondaryInk)
                     }
@@ -360,7 +361,9 @@ private struct StudySourceView: View {
                     .font(.body).scrollContentBackground(.hidden).accessibilityLabel("Study material")
             }.frame(minHeight: 55, maxHeight: .infinity)
             HStack {
-                Text(session.material.truncated ? "Excerpt only. Check the text before sending." : "Review before sending.")
+                Text(session.material.pageWarning ?? (session.material.truncated ? "Excerpt only. Check the text before sending." : "Review before sending."))
+                    .fontWeight(session.material.truncated ? .semibold : .regular)
+                    .foregroundStyle(session.material.truncated ? CaelvyrTheme.deepViolet : CaelvyrTheme.secondaryInk)
                 Spacer()
                 Text("\(session.material.text.count) / \(limit)").monospacedDigit()
                     .foregroundStyle(session.material.text.count > limit ? Color.red : CaelvyrTheme.secondaryInk)

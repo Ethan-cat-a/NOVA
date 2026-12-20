@@ -1074,11 +1074,11 @@ struct AssistantView: View {
         } label: {
             HStack(spacing: 7) {
                 if !accountStore.usesCaelvyrCloud {
-                    let provider = accountStore.aiProviderConfiguration.provider
-                    Image(systemName: provider == .ollama ? "desktopcomputer" : "key.fill")
+                    let provider = accountStore.aiProviderConfiguration
+                    Image(systemName: provider.isLocalOllama ? "desktopcomputer" : "key.fill")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(accent)
-                    Text(provider.badgeTitle)
+                    Text(verbatim: provider.destination).lineLimit(1).truncationMode(.middle).help(provider.destination)
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(ink)
                 } else if accountStore.isOwner {
@@ -1122,7 +1122,7 @@ struct AssistantView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(!accountStore.usesCaelvyrCloud
-            ? "Using \(accountStore.aiProviderConfiguration.provider.title). Open Preferences to change provider settings."
+            ? "Using \(accountStore.aiProviderConfiguration.destination). Open Preferences to change provider settings."
             : accountStore.isOwner
                 ? "Unlimited owner usage"
                 : accountStore.hasVerifiedCreditBalance
@@ -2194,7 +2194,7 @@ struct AssistantView: View {
                             .foregroundStyle(model.skipNextMemory ? Color.secondary : CaelvyrTheme.deepViolet)
                     }
                     .buttonStyle(.plain)
-                    .help("Review notes for \(model.memoryProvider.provider.title)")
+                    .help("Review notes for \(model.memoryProvider.destination)")
                     Button { model.skipNextMemory.toggle() } label: {
                         Image(systemName: model.skipNextMemory ? "arrow.uturn.backward.circle" : "pause.circle")
                             .font(.system(size: 12))
@@ -2637,9 +2637,9 @@ private struct ContextReviewPopover: View {
             .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 8))
 
             HStack {
-                Text(attachment.wasTruncated
+                Text(attachment.pageWarning ?? (attachment.wasTruncated
                      ? "First \(attachment.extractedText.count.formatted()) of \(attachment.originalCharacterCount.formatted()) characters"
-                     : "\(attachment.extractedText.count.formatted()) characters")
+                     : "\(attachment.extractedText.count.formatted()) characters"))
                     .font(.system(size: 9.5, weight: .medium))
                     .foregroundStyle(muted)
                 Spacer(minLength: 0)

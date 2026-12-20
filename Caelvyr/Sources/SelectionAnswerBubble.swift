@@ -639,7 +639,7 @@ struct QuickStartGuideView: View {
                 }
 
                 guideSection("Choose your provider", icon: "point.3.connected.trianglepath.dotted") {
-                    Text("Caelvyr Cloud is ready by default. In Caelvyr → Preferences, you can configure OpenRouter, another OpenAI-compatible provider, or local Ollama. Hosted providers may charge for their API usage; Ollama runs on your Mac.")
+                    Text("Caelvyr Cloud is ready by default. In Caelvyr → Preferences, you can configure OpenRouter, another OpenAI-compatible provider, or Ollama. Check the server address before sharing material. Hosted providers may charge for API usage.")
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

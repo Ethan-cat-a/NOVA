@@ -165,7 +165,7 @@ struct FlashcardReview: View {
                 catch { self.error = error.localizedDescription }
             }
             Button("Cancel", role: .cancel) {}
-        } message: { card in Text(verbatim: card.text.question) }
+        } message: { card in Text(verbatim: store.displayQuestion(card)) }
     }
 
     @ViewBuilder
@@ -174,7 +174,7 @@ struct FlashcardReview: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("QUESTION").font(.caption.bold()).tracking(0.8).foregroundStyle(CaelvyrTheme.deepViolet)
-                Text(verbatim: card.text.question)
+                Text(verbatim: store.displayQuestion(card))
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
                 if revealed {
                     CaelvyrRule()
@@ -228,7 +228,7 @@ struct FlashcardReview: View {
                 ForEach(shownCards) { card in
                     HStack {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(verbatim: card.text.question).font(.body.weight(.medium)).lineLimit(3)
+                            Text(verbatim: store.displayQuestion(card)).font(.body.weight(.medium)).lineLimit(3)
                             if subject == nil, let name = libraryStore.subjects.first(where: { $0.id == card.subjectID })?.name {
                                 Text(verbatim: name).font(.caption.bold()).foregroundStyle(.secondary)
                             }
@@ -247,7 +247,7 @@ struct FlashcardReview: View {
                             Button("Delete…", role: .destructive) { pendingDeletion = card }
                         } label: { Image(systemName: "ellipsis").frame(width: 26, height: 26).caelvyrPill() }
                         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-                        .accessibilityLabel("Options for \(card.text.question)")
+                        .accessibilityLabel("Options for \(store.displayQuestion(card))")
                     }
                     .padding(12)
                     .caelvyrCard(radius: 14)

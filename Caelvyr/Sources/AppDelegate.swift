@@ -481,7 +481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let settings = quickActions.settings
         let bar = QuickActionBar(
             preview: limited.isEmpty ? "Select text and use Services, or copy it first." : preview,
-            provider: limited.isEmpty ? "Couldn’t read this selection" : label + "  ·  " + provider.provider.badgeTitle,
+            provider: limited.isEmpty ? "Couldn’t read this selection" : label + "  ·  " + provider.destination,
             suggestions: settings.suggestions(for: limited),
             onChoose: { [weak self] action in
                 guard let self, self.selectionGeneration == generation else { return }
@@ -1283,7 +1283,7 @@ private final class AIProviderPreferencesState: ObservableObject {
         guard provider == .ollama, !isLoadingOllamaModels else { return }
         let configuration = AIProviderConfiguration(provider: .ollama, baseURL: baseURL, modelOverride: rapidModelOverride)
         isLoadingOllamaModels = true
-        ollamaModelStatus = "Looking for models on this Mac…"
+        ollamaModelStatus = "Looking for models on the configured Ollama server…"
         ollamaDiscoveryTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -1461,7 +1461,7 @@ private struct UpdaterPreferencesView: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
                         }
-                        Text("Caelvyr reads installed models from Ollama running locally on this Mac.")
+                        Text("The base URL determines where requests go. Use localhost for Ollama on this Mac.")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     } else {

@@ -88,7 +88,7 @@ struct MemoryEditor: View {
                 Spacer()
                 Toggle("Use in chats", isOn: $enabled).toggleStyle(.switch).controlSize(.small)
             }
-            Text("Saved on this Mac. When enabled, checked notes go to \(provider.provider.title) with each chat message. Ask Caelvyr bubbles never include them.")
+            Text("Saved on this Mac. When enabled, checked notes go to \(provider.destination) with each chat message. Ask Caelvyr bubbles never include them.")
                 .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if provider.provider != .caelvyrCloud {
                 Text(provider.baseURL).font(.caption.monospaced()).lineLimit(2).textSelection(.enabled)

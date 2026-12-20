@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import CoreText
 
 // A private ephemeral session intercepts every request before it reaches the network.
 private final class AgentFixture: URLProtocol {
@@ -241,6 +242,7 @@ enum AgentRunTests {
         try await customQuickActions(client: client, reply: reply)
         try await testRecovery(client: client, reply: reply)
         try await study(client: client, reply: reply)
+        try await studyRegression(client: client)
         try await flashcards(client: client)
         try await memoryAndStudy(client: client, reply: reply)
     }
@@ -278,7 +280,7 @@ enum AgentRunTests {
     }
 
     private static func flashcards(client: NovaAPIClient) async throws {
-        let source = #"Here are your cards: [{"question":"  What is 氷? ","answer":"Ice 🧊","intervalDays":999},{"question":"what   is 氷?","answer":"Duplicate"},{"question":"Missing","answer":" "},{"question":"How cold?","answer":"Below freezing."}]"#
+        let source = #"Here are your cards: [{"question":"  What is 氷? ","answer":"Ice 🧊","intervalDays":999},{"question":"What   is 氷?","answer":"Duplicate"},{"question":"Missing","answer":" "},{"question":"How cold?","answer":"Below freezing."}]"#
         let parsed = CardText.parse(source)
         precondition(parsed.count == 2 && parsed[0].question == "What is 氷?" && parsed[0].answer == "Ice 🧊")
         precondition(CardText.parse("[]").isEmpty && CardText.parse("oops").isEmpty)
@@ -346,6 +348,95 @@ enum AgentRunTests {
         let untouched = try Data(contentsOf: file)
         precondition(untouched == invalid && AgentFixture.requests.count == 2)
         print("Flashcard generation, retry, local review scheduling, edits, deletion and safe storage passed.")
+    }
+
+    private static func studyRegression(client: NovaAPIClient) async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        func provider(_ host: String, _ kind: AIProvider = .ollama) -> AIProviderConfiguration {
+            AIProviderConfiguration(provider: kind, baseURL: "https://\(host)/v1", modelOverride: "fixture")
+        }
+        for host in ["localhost", "LOCALHOST:11434", "127.0.0.1", "[::1]:11434"] {
+            precondition(provider(host).destination == "Local · Ollama")
+        }
+        for host in ["remote.example.invalid", "localhost.example.invalid", "127.0.0.1.example.invalid"] {
+            precondition(provider(host).destination == "Remote · " + host)
+            precondition(provider(host, .openRouter).destination == "BYOK · " + host)
+        }
+        precondition(provider("openrouter.ai", .openRouter).destination == "BYOK · OpenRouter")
+        precondition(AIProviderConfiguration(provider: .ollama).destination != "Local · Ollama")
+        precondition(AIProviderConfiguration().destination == "Caelvyr Cloud")
+
+        func pdf(_ pages: Int) throws -> URL {
+            let url = dir.appendingPathComponent("lesson-\(pages).pdf")
+            var bounds = CGRect(x: 0, y: 0, width: 580, height: 750)
+            let context = CGContext(url as CFURL, mediaBox: &bounds, nil)!
+            for page in 1...pages {
+                context.beginPDFPage(nil)
+                let text = NSAttributedString(string: "Physics lesson \(page) includes a short chapter about gravity.",
+                                              attributes: [.font: NSFont.systemFont(ofSize: 14)])
+                context.textPosition = CGPoint(x: 50, y: 450)
+                CTLineDraw(CTLineCreateWithAttributedString(text), context)
+                context.endPDFPage()
+            }
+            context.closePDF()
+            return url
+        }
+        let short = try await StudyMaterial.load(pdf(12))
+        let long = try await StudyMaterial.load(pdf(13))
+        precondition(!short.truncated && short.pageWarning == nil)
+        precondition(short.text == long.text && long.text.contains("lesson 12") && !long.text.contains("lesson 13"))
+        precondition(long.truncated && long.pageWarning?.contains("12 of 13") == true)
+
+        func unit(_ symbol: String) -> StudyQuestion {
+            StudyQuestion(topic: symbol, question: "What does \(symbol) stand for?",
+                          options: ["milliwatt", "megawatt", "kilowatt", "watt"],
+                          correct: symbol == "mW" ? 0 : 1, explanation: "Check the prefix.")
+        }
+        let options = StudyQuestion(topic: "Units", question: "Which symbol means milliwatt?",
+                                    options: ["mW", "MW", "kW", "W"], correct: 0, explanation: "Lowercase m means milli.")
+        let expected = [unit("mW"), unit("MW"), options]
+        let encoded = try expected.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
+        let broken = #"{"question":"missing answer"},null,42,{"correct":"A"}"#
+        let mixed = "[" + encoded.joined(separator: "," + broken + ",") + "," + encoded[0] + "]"
+        let usable = try StudyQuestion.parse(mixed, limit: 5)
+        precondition(usable == expected)
+        let limited = try StudyQuestion.parse(mixed, limit: 2)
+        precondition(limited == Array(expected.prefix(2)))
+        precondition((try? StudyQuestion.parse("[" + broken + "]", limit: 5)) == nil)
+        let repeatedOption = encoded[2].replacingOccurrences(of: "\"MW\"", with: "\" mW \"")
+        precondition((try? StudyQuestion.parse("[" + repeatedOption + "]", limit: 1)) == nil)
+        let cards = FlashcardStore(file: dir.appendingPathComponent("units.json"))
+        let saved = try cards.add(usable.map(\.card))
+        precondition(saved == 3)
+        let marks = expected.prefix(2).map { StudyMark(topic: $0.topic, correct: false) }
+        precondition(StudySubject(name: "Physics", marks: marks).weakTopics.count == 2)
+
+        // Inspect the outgoing request after the history window fills, without contacting the host.
+        let target = provider("remote.example.invalid")
+        let session = StudySession(client: client) { target }
+        precondition(session.destination == target.destination)
+        session.replace(short)
+        for i in 0...12 {
+            AgentFixture.set("data: {\"choices\":[{\"delta\":{\"content\":\"Tutor \(i)\"}}]}\n\ndata: [DONE]\n")
+            if i == 0 { session.start(StudySubject(name: "Physics")) }
+            else { session.ask("Follow-up \(i)") }
+            try await wait { !session.busy }
+            precondition(session.problem == nil && AgentFixture.requests.count == 1)
+            let payload = try JSONSerialization.jsonObject(with: Data(AgentFixture.requests[0].utf8)) as! [String: Any]
+            let messages = payload["messages"] as! [[String: String]]
+            precondition(messages[0]["role"] == "system" && messages[1]["content"]!.contains("lesson 12"))
+            precondition(messages.count <= 12 && messages.last?["role"] == "user")
+            for j in 1..<messages.count { precondition(messages[j]["role"] == (j.isMultiple(of: 2) ? "assistant" : "user")) }
+            if i > 0 {
+                precondition(messages[2]["content"] == "Tutor 0" && messages.last?["content"] == "Follow-up \(i)")
+                if i > 1 { precondition(messages[messages.count - 2]["content"] == "Tutor \(i - 1)") }
+                if i > 5 { precondition(messages[3]["content"] == "Follow-up \(i - 4)") }
+            }
+        }
+        print("Study destination labels, PDF limits, mixed exams, case-sensitive units and long tutor history passed.")
     }
 
     private static func study(client: NovaAPIClient, reply: String) async throws {
@@ -424,6 +515,23 @@ enum AgentRunTests {
         try library.remove(subject.id, cards: cards)
         let restored = FlashcardStore(file: file)
         precondition(restored.cards.contains(old) && restored.cards.count == 4 && restored.cards.allSatisfy { $0.subjectID == nil })
+
+        let copies = restored.cards.filter { $0.text.key == old.text.key }
+        precondition(copies.count == 2 && Set(copies.map { restored.displayQuestion($0) }).count == 2)
+        precondition(Set(copies.map { restored.displayQuestion($0) }) == Set(copies.map { cards.displayQuestion($0) }))
+        for (i, card) in copies.enumerated() {
+            try restored.edit(card, text: CardText(question: card.text.question, answer: "Correction \(i)"))
+        }
+        let updated = FlashcardStore(file: file)
+        for (i, card) in copies.enumerated() {
+            let saved = updated.cards.first { $0.id == card.id }!
+            precondition(saved.text.answer == "Correction \(i)" && saved.due == card.due && saved.intervalDays == card.intervalDays)
+        }
+        let extra = try updated.add([old.text])
+        precondition(extra == 0)
+        try updated.remove(updated.cards.first { $0.id == old.id }!)
+        let single = updated.cards.first { $0.text.key == old.text.key }!
+        precondition(updated.displayQuestion(single) == old.text.question)
 
         let canvas = CGContext(data: nil, width: 120, height: 80, bitsPerComponent: 8, bytesPerRow: 0,
                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!

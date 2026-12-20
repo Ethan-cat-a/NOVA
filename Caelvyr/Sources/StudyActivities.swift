@@ -8,7 +8,8 @@ struct StudyLessonView: View {
                 Label(session.lessonType.rawValue, systemImage: "lightbulb").font(.headline)
                 Spacer()
                 Text(verbatim: session.destination + (session.includeImage ? " · Includes image" : ""))
-                    .font(.caption).lineLimit(1).foregroundStyle(CaelvyrTheme.secondaryInk)
+                    .font(.caption).lineLimit(1).truncationMode(.middle).help(session.destination)
+                    .foregroundStyle(CaelvyrTheme.secondaryInk)
             }
             ScrollViewReader { proxy in
                 ScrollView {

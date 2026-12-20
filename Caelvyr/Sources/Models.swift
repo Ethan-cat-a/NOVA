@@ -18,7 +18,7 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
         case .caelvyrCloud: return "Caelvyr Cloud"
         case .openRouter: return "OpenRouter (BYOK)"
         case .openAICompatible: return "OpenAI / Custom"
-        case .ollama: return "Ollama (Local)"
+        case .ollama: return "Ollama"
         }
     }
 
@@ -28,15 +28,6 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
         case .openRouter: return "https://openrouter.ai/api/v1"
         case .openAICompatible: return "https://api.openai.com/v1"
         case .ollama: return "http://localhost:11434/v1"
-        }
-    }
-
-    var badgeTitle: String {
-        switch self {
-        case .caelvyrCloud: return "Caelvyr Cloud"
-        case .openRouter: return "BYOK · OpenRouter"
-        case .openAICompatible: return "BYOK · Custom"
-        case .ollama: return "Local · Ollama"
         }
     }
 
@@ -51,6 +42,27 @@ struct AIProviderConfiguration: Codable, Equatable {
     var modelOverride = ""
     // Optional so configurations saved by earlier versions continue decoding.
     var modeModelOverrides: [String: String]? = nil
+
+    // Use the actual endpoint for disclosure. A provider preset can point to a different server.
+    private var endpointHost: String? {
+        URLComponents(string: baseURL.trimmingCharacters(in: .whitespacesAndNewlines))?.host?.lowercased()
+    }
+
+    static func isLoopback(_ host: String) -> Bool {
+        ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host.lowercased())
+    }
+
+    var isLocalOllama: Bool {
+        provider == .ollama && endpointHost.map(Self.isLoopback) == true
+    }
+
+    var destination: String {
+        if provider == .caelvyrCloud { return provider.title }
+        guard let host = endpointHost, !host.isEmpty else { return "Check provider URL" }
+        if provider == .ollama { return Self.isLoopback(host) ? "Local · Ollama" : "Remote · " + host }
+        if provider == .openRouter { return host == "openrouter.ai" ? "BYOK · OpenRouter" : "BYOK · " + host }
+        return host
+    }
 
     func modelOverride(for mode: NovaMode) -> String {
         let requested = modeModelOverrides?[mode.providerModelKey]?

@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.0.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.0.1 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -20,7 +20,7 @@ Press **⌘K** in Caelvyr and choose **Study**, or open it from the sidebar or *
 
 ### Learn from your own material
 
-1. Enter a question or choose **Add file** to replace the input with a PDF, Word document, text file or image. Check the preview. Study uses up to the first 12 PDF pages and up to 15,000 characters. If a scanned page has no readable text, try adding an image of the page.
+1. Enter a question or choose **Add file** to replace the input with a PDF, Word document, text file or image. Check the preview. Study uses up to the first 12 PDF pages and up to 15,000 characters. An excerpt notice shows how many pages were read when later pages are left out. For later chapters, add a smaller PDF or paste the relevant passage. If a scanned page has no readable text, try adding an image of the page.
 2. For a diagram or equation on macOS 14 or later, choose **Capture area**, pick one window or display, then drag over just the part you want. Choose **Use region**. On macOS 13, use **⇧⌘4** to save a screenshot and add it as a file instead.
 3. Check symbols and correct the recognized text. Caelvyr Cloud uses text only, so describe shapes and arrows in words. With a compatible direct vision model you can select **Send this image too** for a preview up to 4 MB. The chosen image is included again with lesson follow-ups.
 4. Choose **Tutor** for a guiding question. Answer in your own words or ask for a hint. **Show solution** requests the full answer. Choose **Explain** to start with a worked example instead.
@@ -36,9 +36,9 @@ Choose **Practice** or **Practice this** after a lesson. Choose 3, 5 or 10 quest
 ### Subject memory and privacy
 
 - Open the subject menu and choose **Edit subject and memory** to add goals or preferences. Use **Preview** and **Include subject memory** to share those notes for one lesson or exam. Study keeps regular chat memory, other subjects and Agent tools out of requests.
-- Check the provider shown before starting. Study uses Precision for lessons and exams. It sends the subject name, current difficulty, reviewed material and any options you enabled. Follow-ups include the original material and recent lesson messages. Model requests can use credits or incur provider fees. Grading and flashcard review work locally.
+- Check the provider shown before starting. Study uses Precision for lessons and exams. It sends the subject name, current difficulty, reviewed material and any options you enabled. Follow-ups include the original material, the opening response and up to four recent exchanges. Model requests can use credits or incur provider fees. Grading and flashcard review work locally.
 - Each subject starts at Standard. After three answers, the latest ten determine the next difficulty. Below 60% gives Foundations, 80% or higher gives Challenge and the rest stay at Standard.
-- Subject names, notes and up to 200 recent topic results per subject stay on this Mac. Use **Edit subject and memory → Manage** to reset scores or remove a subject. Removing a subject keeps its cards in **All cards**. Closing Study discards the open lesson, source and unsaved answers.
+- Subject names, notes and up to 200 recent topic results per subject stay on this Mac. Use **Edit subject and memory → Manage** to reset scores or remove a subject. Removing a subject keeps its cards in **All cards**. If multiple unfiled cards have the same question, each has a copy number. You can change either answer without renaming the question. Closing Study discards the open lesson, source and unsaved answers.
 
 ## Choose what Caelvyr remembers
 
@@ -113,7 +113,7 @@ Edits, summaries and reply drafts use Rapid. Explain, Quiz me and Debug use Prec
 
 ## Choose an AI provider
 
-Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. You can also set up OpenRouter, an OpenAI-compatible endpoint, or local Ollama. For a direct provider, choose separate model IDs for **Rapid**, **Precision**, and **Agent**; Word Doc requests use Agent. Leave Precision or Agent blank to reuse the Rapid model. Existing shared model settings are carried into all three fields. Hosted providers may bill you for their API usage. Provider keys are stored in macOS Keychain, and direct requests go to the provider you configured.
+Open **Caelvyr → Preferences → AI Provider**. Caelvyr Cloud is the default. You can also set up OpenRouter, an OpenAI-compatible endpoint, or Ollama. **Local · Ollama** means the configured server address points to this Mac. A remote Ollama address or a custom OpenRouter server shows its hostname. Review that destination before sending sensitive material. For a direct provider, choose separate model IDs for **Rapid**, **Precision**, and **Agent**; Word Doc requests use Agent. Leave Precision or Agent blank to reuse the Rapid model. Existing shared model settings are carried into all three fields. Hosted providers may bill you for their API usage. Provider keys are stored in macOS Keychain, and direct requests go to the provider you configured.
 
 ## Use the computer pointer
 
@@ -195,4 +195,4 @@ Refresh **App memory** to sample the app’s current memory footprint. The panel
 
 ## Privacy and control
 
-Caelvyr sends text when you choose an action or use a direct shortcut you enabled. Direct shortcuts use the live selection and never send clipboard contents automatically. The text goes to Caelvyr Cloud, your configured hosted provider, or your local Ollama endpoint. The answer bubble stays temporary unless you choose **Save to chat**. The bubble can copy its answer to your clipboard when you choose **Copy**.
+Caelvyr sends text when you choose an action or use a direct shortcut you enabled. Direct shortcuts use the live selection and never send clipboard contents automatically. The text goes to Caelvyr Cloud, your configured hosted provider, or your configured Ollama server. The answer bubble stays temporary unless you choose **Save to chat**. The bubble can copy its answer to your clipboard when you choose **Copy**.

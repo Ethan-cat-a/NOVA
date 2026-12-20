@@ -52,10 +52,10 @@ struct NovaAccountView: View {
                     Text(store.isGuest ? "This device’s guest profile" : (store.email ?? "Caelvyr account"))
                         .font(.system(size: 13, weight: .medium))
                     if !store.usesCaelvyrCloud {
-                        Label("Using \(store.aiProviderConfiguration.provider.title)", systemImage: store.aiProviderConfiguration.provider == .ollama ? "desktopcomputer" : "key.fill")
+                        Label("Using \(store.aiProviderConfiguration.destination)", systemImage: store.aiProviderConfiguration.isLocalOllama ? "desktopcomputer" : "key.fill")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(CaelvyrTheme.deepViolet)
-                        Text("Direct provider requests bypass Caelvyr Cloud usage limits and refill credits. Hosted providers bill your own account; Ollama runs on this Mac.")
+                        Text("Direct requests go to the server in Preferences and bypass Caelvyr Cloud limits. Hosted providers may charge your account.")
                             .font(.system(size: 10)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {

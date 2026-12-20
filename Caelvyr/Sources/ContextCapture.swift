@@ -45,7 +45,9 @@ struct ContextAttachment: Identifiable {
     let originalCharacterCount: Int
     var fromLibrary: Bool = false
 
-    var wasTruncated: Bool { extractedText.count < originalCharacterCount }
+    // The text length alone cannot tell us about PDF pages we did not read.
+    var pageWarning: String?
+    var wasTruncated: Bool { pageWarning != nil || extractedText.count < originalCharacterCount }
 }
 
 enum ContextCaptureError: LocalizedError {
@@ -176,6 +178,7 @@ enum ContextTextExtractor {
 
         var sections: [String] = []
         let pageLimit = min(document.pageCount, maximumPDFPages)
+        var pagesRead = 0
         for pageIndex in 0..<pageLimit {
             guard let page = document.page(at: pageIndex) else { continue }
             let pageText = page.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -190,17 +193,22 @@ enum ContextTextExtractor {
                     }
                 }
             }
+            pagesRead = pageIndex + 1
             if sections.joined(separator: "\n\n").count >= maximumCharacters { break }
         }
 
         let previewImage = document.page(at: 0)?.thumbnail(of: NSSize(width: 520, height: 680), for: .cropBox)
         let previewData = previewImage.flatMap(pngData(from:))
-        return try makeAttachment(
+        var attachment = try makeAttachment(
             name: url.lastPathComponent,
             kind: .pdf,
             text: sections.joined(separator: "\n\n"),
             previewData: previewData
         )
+        if pagesRead < document.pageCount {
+            attachment.pageWarning = "Excerpt only · Read \(pagesRead) of \(document.pageCount) pages"
+        }
+        return attachment
     }
 
     private static func recognizeText(in image: CGImage) throws -> String {

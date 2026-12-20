@@ -200,7 +200,7 @@ final class NovaAccountStore: ObservableObject {
               components.query == nil, components.fragment == nil else {
             throw NovaAccountError.message("Enter a valid provider base URL, such as https://api.openai.com/v1.")
         }
-        let localHost = ["localhost", "127.0.0.1", "::1"].contains(host)
+        let localHost = AIProviderConfiguration.isLoopback(host)
         guard scheme == "https" || (scheme == "http" && localHost) else {
             throw NovaAccountError.message("Provider URLs must use HTTPS. HTTP is allowed only for localhost Ollama.")
         }

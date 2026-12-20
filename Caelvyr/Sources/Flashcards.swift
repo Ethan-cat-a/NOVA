@@ -19,7 +19,8 @@ struct CardText: Codable, Equatable {
     }
 
     var key: String {
-        question.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased()
+        // Capitalization can change the meaning of a unit, variable or formula.
+        question.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
     static func parse(_ response: String) -> [Self] {
@@ -76,7 +77,29 @@ final class FlashcardStore: ObservableObject {
     static let shared = FlashcardStore(file: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Caelvyr/Flashcards-v1.json"))
 
-    @Published private(set) var cards: [Flashcard] = []
+    @Published private(set) var cards: [Flashcard] = [] {
+        didSet { updateCopyNumbers() }
+    }
+    private var copyNumbers: [UUID: Int] = [:]
+
+    // Keep both answers and both schedules when a removed deck collides with
+    // unfiled cards. Derive labels without rewriting the original questions.
+    private func updateCopyNumbers() {
+        copyNumbers.removeAll(keepingCapacity: true)
+        let groups = Dictionary(grouping: cards.filter { $0.subjectID == nil }, by: { $0.text.key })
+        for group in groups.values where group.count > 1 {
+            // Review dates change, so number the copies in stable ID order.
+            for (i, card) in group.sorted(by: { $0.id.uuidString < $1.id.uuidString }).enumerated() {
+                copyNumbers[card.id] = i + 1
+            }
+        }
+    }
+
+    func displayQuestion(_ card: Flashcard) -> String {
+        guard let number = copyNumbers[card.id] else { return card.text.question }
+        return "Copy \(number) · " + card.text.question
+    }
+
     private let file: URL
     private(set) var loadFailed = false
 
@@ -101,6 +124,7 @@ final class FlashcardStore: ObservableObject {
             guard stored.allSatisfy({ $0.text.isValid && (0...365).contains($0.intervalDays) }),
                   Set(stored.map(\.id)).count == stored.count else { throw Failure.unavailable }
             cards = stored.sorted { $0.due < $1.due }
+            updateCopyNumbers()
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
             // First use. Opening the viewer alone does not create a file.
         } catch { loadFailed = true }
@@ -135,7 +159,10 @@ final class FlashcardStore: ObservableObject {
     func edit(_ card: Flashcard, text: CardText) throws {
         guard let index = cards.firstIndex(of: card) else { throw Failure.missing }
         guard text.trimmed.isValid else { throw Failure.invalid }
-        guard !cards.contains(where: { $0.id != card.id && $0.subjectID == card.subjectID && $0.text.key == text.key }) else { throw Failure.duplicate }
+        // An existing collision must not prevent correcting either answer.
+        if text.key != card.text.key && cards.contains(where: {
+            $0.id != card.id && $0.subjectID == card.subjectID && $0.text.key == text.key
+        }) { throw Failure.duplicate }
         var updated = cards
         updated[index].text = text.trimmed
         try save(updated)

@@ -168,8 +168,8 @@ final class NovaAPIClient {
         if configuration.provider == .ollama {
             let models = try await fetchOllamaModels(configuration: configuration)
             return models.isEmpty
-                ? "Connected to Ollama. No models are installed yet."
-                : "Connected to Ollama. Found \(models.count) local model\(models.count == 1 ? "" : "s")."
+                ? "Connected to \(configuration.destination). No models are installed yet."
+                : "Connected to \(configuration.destination). Found \(models.count) model\(models.count == 1 ? "" : "s")."
         }
         let url = try providerEndpoint(configuration, suffix: "models")
         let key = try providerKey(configuration.provider)
@@ -191,12 +191,12 @@ final class NovaAPIClient {
                 ?? "The provider returned an error."
             throw NovaAPIError.response(http, detail: detail)
         }
-        return "Connected to \(configuration.provider.title)."
+        return "Connected to \(configuration.destination)."
     }
 
     func fetchOllamaModels(configuration: AIProviderConfiguration) async throws -> [String] {
         guard configuration.provider == .ollama else {
-            throw NovaAPIError.providerConfiguration("Select Ollama to discover local models.")
+            throw NovaAPIError.providerConfiguration("Select Ollama to discover models.")
         }
         let url = try ollamaModelsEndpoint(configuration)
         var request = URLRequest(url: url)
@@ -337,7 +337,7 @@ final class NovaAPIClient {
               components.query == nil, components.fragment == nil else {
             throw NovaAPIError.providerConfiguration("Enter a valid provider base URL in Preferences.")
         }
-        let isLocalhost = ["localhost", "127.0.0.1", "::1"].contains(host)
+        let isLocalhost = AIProviderConfiguration.isLoopback(host)
         guard scheme == "https" || (scheme == "http" && isLocalhost),
               let url = URL(string: base + "/" + suffix) else {
             throw NovaAPIError.providerConfiguration("Provider URLs must use HTTPS. HTTP is allowed only for localhost Ollama.")
@@ -348,14 +348,14 @@ final class NovaAPIClient {
     private func ollamaModelsEndpoint(_ configuration: AIProviderConfiguration) throws -> URL {
         let modelsURL = try providerEndpoint(configuration, suffix: "models")
         guard var components = URLComponents(url: modelsURL, resolvingAgainstBaseURL: false) else {
-            throw NovaAPIError.providerConfiguration("Enter a valid local Ollama URL in Preferences.")
+            throw NovaAPIError.providerConfiguration("Enter a valid Ollama URL in Preferences.")
         }
         var path = components.path
         if path.hasSuffix("/models") { path.removeLast("/models".count) }
         if path.lowercased().hasSuffix("/v1") { path.removeLast("/v1".count) }
         components.path = path.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/api/tags"
         guard let url = components.url else {
-            throw NovaAPIError.providerConfiguration("Enter a valid local Ollama URL in Preferences.")
+            throw NovaAPIError.providerConfiguration("Enter a valid Ollama URL in Preferences.")
         }
         return url
     }
@@ -515,7 +515,8 @@ final class NovaAPIClient {
             throw NovaAPIError.providerConfiguration("Add an API key in Preferences before chatting with this provider.")
         }
         let url = try providerEndpoint(configuration, suffix: "chat/completions")
-        let providerLabel = configuration.provider.badgeTitle + " · " + (url.host ?? "") + " · " + model
+        // Keep the actual host visible when approving a tool, including for presets.
+        let providerLabel = [configuration.provider.title, url.host, model].compactMap { $0 }.joined(separator: " · ")
         var tools = Self.agentToolDefinitions
         if let computer {
             if computer.webEnabled {
@@ -959,7 +960,7 @@ enum NovaAPIError: LocalizedError {
         case NSURLErrorNotConnectedToInternet where provider != .ollama:
             return "You’re offline. Reconnect to the internet and try again."
         case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed, NSURLErrorCannotConnectToHost, NSURLErrorNotConnectedToInternet:
-            if provider == .ollama { return "Can’t reach Ollama. Start Ollama and check the local address in Preferences." }
+            if provider == .ollama { return "Can’t reach Ollama. Check the server address in Preferences." }
             if provider == .openAICompatible { return "Can’t reach this provider. Check the base URL in Preferences and your connection." }
             return "Can’t reach the provider. Check your internet connection and try again."
         case NSURLErrorSecureConnectionFailed, NSURLErrorServerCertificateUntrusted:

@@ -12,21 +12,30 @@ struct StudyQuestion: Codable, Equatable {
         CardText(question: question, answer: options[correct] + "\n\n" + explanation)
     }
 
+    // Decode the array as a whole, but let a bad row fail independently.
+    private struct Row: Decodable {
+        let question: StudyQuestion?
+        init(from decoder: Decoder) throws {
+            question = try? StudyQuestion(from: decoder)
+        }
+    }
+
     static func parse(_ text: String, limit: Int) throws -> [Self] {
-        guard text.utf8.count <= 65_536, let start = text.firstIndex(of: "["),
+        guard limit > 0, text.utf8.count <= 65_536, let start = text.firstIndex(of: "["),
               let end = text.lastIndex(of: "]"), start < end,
-              let rows = try? JSONDecoder().decode([Self].self, from: Data(text[start...end].utf8))
+              let rows = try? JSONDecoder().decode([Row].self, from: Data(text[start...end].utf8))
         else { throw StudyError.invalidExam }
         var seen = Set<String>()
         var result: [Self] = []
         func tidy(_ s: String) -> String { s.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
-        for row in rows {
+        for entry in rows {
+            guard let row = entry.question else { continue }
             let item = Self(topic: tidy(row.topic), question: row.question.trimmingCharacters(in: .whitespacesAndNewlines),
                             options: row.options.map(tidy), correct: row.correct, explanation: tidy(row.explanation))
             guard (1...60).contains(item.topic.count), item.options.count == 4,
                   item.options.indices.contains(item.correct),
                   item.options.allSatisfy({ (1...240).contains($0.count) }),
-                  Set(item.options.map { $0.lowercased() }).count == 4,
+                  Set(item.options).count == 4,
                   !item.explanation.isEmpty, item.card.isValid, seen.insert(item.card.key).inserted else { continue }
             result.append(item)
             if result.count >= limit { break }
@@ -84,11 +93,11 @@ struct StudySubject: Identifiable, Codable, Equatable {
         let name: String
         let correct: Int
         let total: Int
-        var id: String { name.lowercased() }
+        var id: String { name }
     }
 
     var weakTopics: [Topic] {
-        Dictionary(grouping: marks.suffix(30), by: { $0.topic.lowercased() }).values.compactMap { group in
+        Dictionary(grouping: marks.suffix(30), by: { $0.topic }).values.compactMap { group in
             let correct = group.filter(\.correct).count
             guard let last = group.last, correct < group.count else { return nil }
             return Topic(name: last.topic, correct: correct, total: group.count)

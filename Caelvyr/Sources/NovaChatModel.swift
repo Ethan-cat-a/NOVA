@@ -447,8 +447,8 @@ final class NovaChatModel: ObservableObject {
                     .replacingOccurrences(of: "\n", with: " ")
                     .replacingOccurrences(of: "\r", with: " ")
                 let count = attachment.extractedText.count.formatted()
-                let truncation = attachment.wasTruncated ? " · first \(count) characters" : " · \(count) characters"
-                return "\(safeName) (\(attachment.kind.label)\(truncation))"
+                let summary = attachment.pageWarning ?? (attachment.wasTruncated ? "first \(count) characters" : "\(count) characters")
+                return "\(safeName) (\(attachment.kind.label) · \(summary))"
             }.joined(separator: "\n")
             var summaryParts: [String] = []
             if !contextAttachments.isEmpty {
@@ -829,7 +829,7 @@ final class NovaChatModel: ObservableObject {
                 }
             }
             if self.isConnected && self.lastError == nil && !Task.isCancelled {
-                self.connectionStatus = usesCloudProvider ? "Caelvyr connected" : "\(providerConfiguration.provider.title) connected"
+                self.connectionStatus = usesCloudProvider ? "Caelvyr connected" : "\(providerConfiguration.destination) connected"
             }
         }
     }

@@ -192,7 +192,7 @@ private enum DocumentLibrarySearch {
                 extractedText: excerpt,
                 previewData: nil,
                 originalCharacterCount: document.attachment.originalCharacterCount,
-                fromLibrary: true
+                fromLibrary: true, pageWarning: document.attachment.pageWarning
             )
         }
     }

@@ -72,12 +72,7 @@ struct QuickActionEditor: View {
         !draft.digits.isEmpty && draft.shortcutProvider != nil && draft.shortcutProvider != provider
     }
 
-    private var destination: String {
-        if provider.provider == .openAICompatible, let host = URL(string: provider.baseURL)?.host {
-            return host
-        }
-        return provider.provider.badgeTitle
-    }
+    private var destination: String { provider.destination }
 
     private var header: some View {
         HStack(spacing: 11) {

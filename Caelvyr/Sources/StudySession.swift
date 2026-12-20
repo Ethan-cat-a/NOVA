@@ -8,6 +8,7 @@ struct StudyMaterial {
     var label = ""
     var image: Data?
     var truncated = false
+    var pageWarning: String?
 
     static func load(_ url: URL) async throws -> Self {
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true {
@@ -24,7 +25,7 @@ struct StudyMaterial {
             }.value
         }
         let item = try await ContextTextExtractor.readFile(at: url)
-        return Self(text: item.extractedText, label: item.name, truncated: item.wasTruncated)
+        return Self(text: item.extractedText, label: item.name, truncated: item.wasTruncated, pageWarning: item.pageWarning)
     }
 
     static func fromImage(_ image: CGImage, name: String) async throws -> Self {
@@ -93,11 +94,7 @@ final class StudySession: ObservableObject {
         }
     }
 
-    var destination: String {
-        let title = provider.provider.badgeTitle
-        if provider.provider == .openAICompatible, let host = URL(string: provider.baseURL)?.host { return host }
-        return title
-    }
+    var destination: String { provider.destination }
 
     var busy: Bool { working != nil }
     var hasLesson: Bool { !context.isEmpty }
@@ -198,7 +195,12 @@ final class StudySession: ObservableObject {
     func ask(_ input: String) {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard hasLesson, !busy, !text.isEmpty, text.count <= 2000 else { return }
-        let messages = context + Array(dialogue.suffix(8)) + [NovaAPIMessage(role: "user", content: text)]
+        // Retain the original tutor question and up to four complete exchanges.
+        // The source already ends with a user turn, so the next role must be assistant.
+        var messages = context
+        messages.append(contentsOf: dialogue.prefix(1))
+        messages.append(contentsOf: dialogue.dropFirst().suffix(8))
+        messages.append(NovaAPIMessage(role: "user", content: text))
         submit(messages, image: sharedImage, activity: lessonType, question: text)
     }
 
