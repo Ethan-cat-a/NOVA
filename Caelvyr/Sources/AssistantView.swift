@@ -62,6 +62,7 @@ struct AssistantView: View {
     let onQuit: () -> Void
     let onCheckForUpdates: () -> Void
     let onShowPreferences: () -> Void
+    let onStudy: () -> Void
     let onAskAboutText: (String) -> Void
     let onShowGuide: () -> Void
     @ObservedObject var updateStatus: UpdaterStatus
@@ -341,6 +342,14 @@ struct AssistantView: View {
                 }
             ),
             AssistantPaletteCommand(
+                id: "study",
+                title: "Study",
+                subtitle: "Learn with a tutor, take practice exams and review subjects",
+                symbol: "graduationcap.fill",
+                searchTerms: "study tutor exam subjects learn quiz practice capture area formula diagram",
+                action: onStudy
+            ),
+            AssistantPaletteCommand(
                 id: "flashcards",
                 title: "Flashcards",
                 subtitle: "Review due cards and manage your saved questions",
@@ -605,6 +614,13 @@ struct AssistantView: View {
                 .foregroundStyle(accent)
                 .padding(.horizontal, 4)
 
+            Button(action: onStudy) {
+                Label("Study", systemImage: "graduationcap.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8).padding(.vertical, 7)
+            }.buttonStyle(.plain).help("Learn, practice and review by subject")
             Button { showsMemory = true } label: {
                 Label("Memory", systemImage: "brain")
                     .font(.system(size: 12, weight: .medium))
@@ -905,6 +921,7 @@ struct AssistantView: View {
             Menu {
                 Button { model.newChat() } label: { Label("New chat", systemImage: "plus.message") }
                 Button { showsMemory = true } label: { Label("Memory…", systemImage: "brain") }
+                Button(action: onStudy) { Label("Study…", systemImage: "graduationcap.fill") }
                 Button { showsFlashcards = true } label: { Label("Flashcards…", systemImage: "rectangle.stack.fill") }
                 Button { showsCommandPalette = true } label: {
                     Label("Command palette…", systemImage: "command")

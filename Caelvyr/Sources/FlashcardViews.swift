@@ -4,6 +4,8 @@ struct FlashcardDraftsView: View {
     @ObservedObject var model: SelectionAnswerModel
     let store: FlashcardStore
     let onDismiss: () -> Void
+    @ObservedObject private var library = StudyLibrary.shared
+    @State private var deckID: UUID?
     @State private var skipped: Set<Int> = []
     @State private var saved: Int?
     @State private var error: String?
@@ -49,10 +51,13 @@ struct FlashcardDraftsView: View {
             }
             if let error { Text(error).font(.caption).foregroundStyle(.red) }
             HStack {
-                Text("Save locally on this Mac").font(.caption).foregroundStyle(.secondary)
+                Picker("Deck", selection: $deckID) {
+                    Text("Unfiled").tag(UUID?.none)
+                    ForEach(library.subjects) { item in Text(verbatim: item.name).tag(Optional(item.id)) }
+                }.labelsHidden().frame(maxWidth: 190).accessibilityLabel("Subject deck").disabled(library.loadFailed)
                 Spacer()
                 Button {
-                    do { saved = try store.add(chosen) }
+                    do { saved = try store.add(chosen, subjectID: deckID) }
                     catch { self.error = error.localizedDescription }
                 } label: {
                     Text(chosen.count == 1 ? "Save 1 card" : "Save \(chosen.count) cards")
@@ -92,6 +97,12 @@ private struct StudyNotice: View {
 
 struct FlashcardReview: View {
     @ObservedObject var store: FlashcardStore
+    var subject: StudySubject? = nil
+    @ObservedObject private var libraryStore = StudyLibrary.shared
+    private var shownCards: [Flashcard] {
+        guard let subject else { return store.cards }
+        return store.cards.filter { $0.subjectID == subject.id }
+    }
     @Environment(\.dismiss) private var dismiss
     @State private var showingLibrary = false
     @State private var revealedID: UUID?
@@ -101,17 +112,17 @@ struct FlashcardReview: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { clock in
-            let due = store.dueCount(at: clock.date)
+            let due = shownCards.prefix { $0.due <= clock.date }.count
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
                     Image(systemName: "rectangle.stack.fill").frame(width: 34, height: 34).caelvyrPill()
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Flashcards").font(.system(size: 17, weight: .bold, design: .rounded))
-                        Text("\(due) due  ·  \(store.cards.count) on this Mac")
+                        Text(subject?.name ?? "Flashcards").lineLimit(1).font(.system(size: 17, weight: .bold, design: .rounded))
+                        Text("\(due) due  ·  \(shownCards.count) on this Mac")
                             .font(.caption).foregroundStyle(CaelvyrTheme.secondaryInk)
                     }
                     Spacer()
-                    if !store.cards.isEmpty {
+                    if !shownCards.isEmpty {
                         Button(showingLibrary ? "Review" : "All cards") {
                             showingLibrary.toggle()
                             revealedID = nil
@@ -126,14 +137,14 @@ struct FlashcardReview: View {
                 if store.loadFailed {
                     StudyNotice(icon: "exclamationmark.circle", title: "Cards unavailable",
                                 detail: FlashcardStore.Failure.unavailable.localizedDescription)
-                } else if store.cards.isEmpty {
+                } else if shownCards.isEmpty {
                     StudyNotice(icon: "rectangle.stack.badge.plus", title: "Make your first cards",
                                 detail: "Select text and press ⌃⇧Space, or copy it and click the lightning button. Choose … → Make flashcards, then save the cards you want.")
                 } else if showingLibrary {
                     library(at: clock.date)
-                } else if let card = store.cards.first, due > 0 {
+                } else if let card = shownCards.first, due > 0 {
                     review(card).id(card.id)
-                } else if let next = store.cards.first {
+                } else if let next = shownCards.first {
                     StudyNotice(icon: "checkmark.circle.fill", title: "All caught up",
                                 detail: "Next review \(next.due.formatted(date: .abbreviated, time: .shortened)). Come back with ⌘K → Flashcards.")
                 }
@@ -206,19 +217,33 @@ struct FlashcardReview: View {
         }
     }
 
+    private func move(_ card: Flashcard, to id: UUID?) {
+        do { try store.move(card, to: id); error = nil }
+        catch { self.error = error.localizedDescription }
+    }
+
     private func library(at date: Date) -> some View {
         ScrollView {
             LazyVStack(spacing: 8) {
-                ForEach(store.cards) { card in
+                ForEach(shownCards) { card in
                     HStack {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: card.text.question).font(.body.weight(.medium)).lineLimit(3)
+                            if subject == nil, let name = libraryStore.subjects.first(where: { $0.id == card.subjectID })?.name {
+                                Text(verbatim: name).font(.caption.bold()).foregroundStyle(.secondary)
+                            }
                             Text(card.due <= date ? "Due now" : card.due.formatted(date: .abbreviated, time: .shortened))
                                 .font(.caption).foregroundStyle(CaelvyrTheme.deepViolet)
                         }
                         Spacer()
                         Menu {
                             Button("View and edit") { editing = card }
+                            Menu("Move to deck") {
+                                Button("Unfiled") { move(card, to: nil) }.disabled(card.subjectID == nil)
+                                ForEach(libraryStore.subjects) { item in
+                                    Button(item.name) { move(card, to: item.id) }.disabled(item.id == card.subjectID)
+                                }
+                            }.disabled(libraryStore.loadFailed)
                             Button("Delete…", role: .destructive) { pendingDeletion = card }
                         } label: { Image(systemName: "ellipsis").frame(width: 26, height: 26).caelvyrPill() }
                         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)

@@ -108,12 +108,19 @@ final class NovaAPIClient {
         configuration: AIProviderConfiguration,
         mode: NovaMode = .fast,
         enableAgentTools: Bool = true,
+        studyImage: Data? = nil,
         computer: ComputerUse? = nil,
         onPlan: (@MainActor ([AgentRun.TaskItem]) -> Void)? = nil,
         onToolApproval: @escaping @MainActor (AgentToolApprovalRequest) async -> AgentToolApprovalDecision = { _ in .deny },
         onToolActivity: @escaping @MainActor (AgentToolActivity) -> Void = { _ in },
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
+        if let studyImage {
+            guard !enableAgentTools, configuration.provider != .caelvyrCloud,
+                  !studyImage.isEmpty, studyImage.count <= 4_194_304, messages.dropFirst().first?.role == "user" else {
+                throw StudyError.imageUnsupported
+            }
+        }
         let onText = PerformanceStats.shared.timed(onText)
         var reader = AgentPlanReader()
         let emit: @MainActor (String) -> Void = { text in
@@ -150,7 +157,7 @@ final class NovaAPIClient {
             finishPlan()
             return
         }
-        try await streamOpenAICompatible(messages: messages, configuration: configuration, mode: mode, onText: onText)
+        try await streamOpenAICompatible(messages: messages, configuration: configuration, mode: mode, image: studyImage, onText: onText)
     }
 
     func testDirectProviderConnection() async throws -> String {
@@ -223,6 +230,7 @@ final class NovaAPIClient {
         messages: [NovaAPIMessage],
         configuration: AIProviderConfiguration,
         mode: NovaMode,
+        image: Data?,
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
         let model = configuration.modelOverride(for: mode)
@@ -245,7 +253,19 @@ final class NovaAPIClient {
         let openAIMessages = messages.enumerated().map { index, message in
             NovaAPIMessage(role: index == 0 && message.role == "assistant" ? "system" : message.role, content: message.content)
         }
-        request.httpBody = try JSONEncoder().encode(OpenAICompatibleChatRequest(model: model, messages: openAIMessages))
+        if let image {
+            request.httpBody = try await Task.detached(priority: .userInitiated) {
+                var payload: [[String: Any]] = openAIMessages.map { ["role": $0.role, "content": $0.content] }
+                payload[1]["content"] = [
+                    ["type": "text", "text": openAIMessages[1].content],
+                    ["type": "image_url", "image_url": ["url": "data:image/png;base64," + image.base64EncodedString()]]
+                ] as [[String: Any]]
+                return try JSONSerialization.data(withJSONObject: ["model": model, "messages": payload, "stream": true])
+            }.value
+            try Task.checkCancellation()
+        } else {
+            request.httpBody = try JSONEncoder().encode(OpenAICompatibleChatRequest(model: model, messages: openAIMessages))
+        }
 
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else { throw NovaAPIError.invalidResponse }

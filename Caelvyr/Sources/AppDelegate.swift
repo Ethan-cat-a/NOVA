@@ -270,6 +270,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
     private var eventHandlerReference: EventHandlerRef?
     private var isPanelAnimating = false
+    private let studyWindow = StudyWindow()
     private var preferencesWindow: NSWindow?
     private var standardWindow: NSWindow?
     private var quickStartWindow: NSWindow?
@@ -496,6 +497,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
                 self?.askAboutCopiedText()
             },
             actions: settings.actions,
+            practice: { [weak self] in
+                guard let self, self.selectionGeneration == generation else { return }
+                self.dismissSelectionAnswerBubble()
+                self.studyWindow.open(passage: limited)
+            },
             customize: { [weak self] in
                 guard let self, self.selectionGeneration == generation else { return }
                 self.dismissSelectionAnswerBubble()
@@ -1105,6 +1111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             onQuit: { NSApp.terminate(nil) },
             onCheckForUpdates: { [weak self] in self?.checkForUpdates() },
             onShowPreferences: { [weak self] in self?.showPreferencesWindow() },
+            onStudy: { [weak self] in self?.studyWindow.open() },
             onAskAboutText: { [weak self] text in self?.showQuickActions(text) },
             onShowGuide: { [weak self] in self?.showQuickStartGuide() },
             updateStatus: updateStatus

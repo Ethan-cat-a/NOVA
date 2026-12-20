@@ -240,6 +240,7 @@ enum AgentRunTests {
         try await quickActions(client: client, reply: reply)
         try await customQuickActions(client: client, reply: reply)
         try await testRecovery(client: client, reply: reply)
+        try await study(client: client, reply: reply)
         try await flashcards(client: client)
         try await memoryAndStudy(client: client, reply: reply)
     }
@@ -345,6 +346,144 @@ enum AgentRunTests {
         let untouched = try Data(contentsOf: file)
         precondition(untouched == invalid && AgentFixture.requests.count == 2)
         print("Flashcard generation, retry, local review scheduling, edits, deletion and safe storage passed.")
+    }
+
+    private static func study(client: NovaAPIClient, reply: String) async throws {
+        let key = "test.study." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: key)!
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(key)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer {
+            defaults.removePersistentDomain(forName: key)
+            try? FileManager.default.removeItem(at: dir)
+        }
+
+        let library = StudyLibrary(defaults: defaults)
+        let subject = StudySubject(name: "Astronomy", notes: "private goals")
+        try library.update(subject)
+        do { try library.update(StudySubject(name: " astronomy ")); preconditionFailure() }
+        catch StudyError.invalidSubject {}
+        let doc = dir.appendingPathComponent("Lunar phases.txt")
+        try "The Moon orbits Earth.".write(to: doc, atomically: true, encoding: .utf8)
+        let local = AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "fixture")
+        var config = local
+        let session = StudySession(passage: "selection", client: client) { config }
+        AgentFixture.set()
+        precondition(session.tab == .practice && session.material.text == "selection")
+        session.importSource { try await StudyMaterial.load(doc) }
+        try await wait { !session.busy }
+        precondition(session.material.text == "The Moon orbits Earth." && AgentFixture.requests.isEmpty)
+        func sse(_ content: String) throws -> String {
+            let data = try JSONSerialization.data(withJSONObject: ["choices": [["delta": ["content": content]]]])
+            return "data: " + String(decoding: data, as: UTF8.self) + "\ndata: [DONE]\n"
+        }
+        func question(_ n: Int, _ answer: Int) -> StudyQuestion {
+            StudyQuestion(topic: "Orbits", question: "Question \(n)?", options: ["A", "B", "C", "D"],
+                          correct: answer, explanation: "Explanation \(n)")
+        }
+        let questions = (0..<3).map { question($0, $0) }
+        let json = String(decoding: try JSONEncoder().encode(questions + [questions[0], question(4, 4)]), as: UTF8.self)
+        let parsed = try StudyQuestion.parse(json, limit: 10)
+        precondition(parsed == questions)
+        for bad in ["[]", "broken", String(repeating: " ", count: 65537) + json,
+                    String(decoding: try JSONEncoder().encode([question(1, -1)]), as: UTF8.self)] {
+            precondition((try? StudyQuestion.parse(bad, limit: 3)) == nil)
+        }
+        session.count = 3
+        AgentFixture.set(try sse(json))
+        session.start(subject)
+        try await wait { !session.busy }
+        precondition(session.exam?.questions == questions && session.problem == nil)
+        let body = AgentFixture.requests[0]
+        precondition(body.contains("The Moon orbits Earth.") && !body.contains("private goals") && !body.contains("\"tools\""))
+        session.grade(in: library, subjectID: subject.id)
+        precondition(!session.graded && library.subjects[1].marks.isEmpty)
+        for i in questions.indices { session.index = i; session.choose(i) }
+        session.grade(in: library, subjectID: subject.id)
+        session.grade(in: library, subjectID: subject.id)
+        session.choose(0)
+        precondition(session.exam?.score == 3 && library.subjects[1].marks.count == 3)
+        try library.update(subject)
+        precondition(StudyLibrary(defaults: defaults).subjects[1].level == .advanced)
+        var missed = StudyExam(questions: questions)
+        for i in questions.indices { missed.choose(3, for: i) }
+        try library.record(missed, for: subject.id)
+        precondition(library.subjects[1].level == .foundation && library.subjects[1].weakTopics.first?.correct == 3)
+        precondition(library.subjects[0].marks.isEmpty)
+
+        let file = dir.appendingPathComponent("cards.json")
+        let old = Flashcard(id: UUID(), text: questions[0].card, due: Date(timeIntervalSince1970: 123456), intervalDays: 7)
+        try JSONEncoder().encode([old]).write(to: file)
+        let cards = FlashcardStore(file: file)
+        precondition(cards.cards == [old])
+        let added = try cards.add(questions.map(\.card), subjectID: subject.id)
+        let duplicates = try cards.add(questions.map(\.card), subjectID: subject.id)
+        precondition(added == 3 && duplicates == 0)
+        try library.reset(subject.id)
+        precondition(library.subjects[1].level == .standard)
+        try library.remove(subject.id, cards: cards)
+        let restored = FlashcardStore(file: file)
+        precondition(restored.cards.contains(old) && restored.cards.count == 4 && restored.cards.allSatisfy { $0.subjectID == nil })
+
+        let canvas = CGContext(data: nil, width: 120, height: 80, bitsPerComponent: 8, bytesPerRow: 0,
+                               space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        canvas.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        canvas.fill(CGRect(x: 0, y: 0, width: 120, height: 80))
+        canvas.setFillColor(CGColor(red: 0, green: 1, blue: 0, alpha: 1))
+        canvas.fill(CGRect(x: 10, y: 40, width: 50, height: 30))
+        let crop = StudyCrop(image: canvas.makeImage()!)
+        precondition(crop.region(.zero, scale: 1) == nil)
+        let region = crop.region(CGRect(x: 5, y: 5, width: 25, height: 15), scale: 0.5)!
+        let material = try await StudyMaterial.fromImage(region, name: "Region")
+        let preview = NSBitmapImageRep(data: material.image!)!
+        precondition(preview.pixelsWide == 50 && preview.pixelsHigh == 30)
+        precondition(preview.colorAt(x: 0, y: 0)!.greenComponent > 0.95 && preview.colorAt(x: 49, y: 29)!.greenComponent > 0.95)
+        session.replace(material)
+        session.material.text = "Green diagram"
+        session.tab = .learn
+        AgentFixture.set(reply)
+        session.start(subject)
+        try await wait { !session.busy }
+        precondition(session.hasLesson && !AgentFixture.requests[0].contains("image_url"))
+        session.restart()
+        session.includeNotes = true
+        session.includeImage = true
+        AgentFixture.set(reply, reply)
+        session.start(subject)
+        try await wait { !session.busy }
+        session.ask("Give me a hint")
+        try await wait { !session.busy }
+        precondition(session.dialogue.count == 3 && AgentFixture.requests.count == 2)
+        for request in AgentFixture.requests {
+            let normalized = request.replacingOccurrences(of: "\\/", with: "/")
+            precondition(normalized.contains("private goals") && normalized.contains(material.image!.base64EncodedString()))
+            precondition(!normalized.contains("\"tools\""))
+        }
+        config = AIProviderConfiguration()
+        session.ask("Do not send")
+        precondition(!session.busy && session.problem != nil && AgentFixture.requests.count == 2)
+        session.restart()
+        precondition(!session.includeNotes && !session.includeImage && !session.hasLesson)
+        do {
+            try await client.stream(messages: StudyActivity.tutor.messages(subject: subject, includeNotes: false, source: "test", count: 3, image: true),
+                                    accessToken: "fixture", configuration: config, mode: .thinker, enableAgentTools: false,
+                                    studyImage: material.image) { _ in }
+            preconditionFailure()
+        } catch StudyError.imageUnsupported {}
+        precondition(AgentFixture.requests.count == 2)
+        session.importSource { try await Task.sleep(nanoseconds: 100_000_000); return StudyMaterial(text: "stale") }
+        session.cancel()
+        await Task.yield()
+        precondition(session.material.text == "Green diagram" && !session.busy)
+        precondition(QuickAction.suggested(for: "E = mc²").first == .formula)
+        var actions = QuickActionSettings()
+        let custom = CustomQuickAction(name: "Formula", instruction: "My old formula")
+        actions.custom = [custom]
+        actions.setAction(custom.id.uuidString, at: 0)
+        defaults.set(try JSONEncoder().encode(actions), forKey: "com.cometbound.caelvyr.quickActions.v1")
+        let migrated = QuickActionStore(defaults: defaults) { _ in nil }.settings
+        precondition(migrated.valid && migrated.slots[0].actionID == custom.id.uuidString)
+        print("Study sessions, grading, profile isolation, cards and crop privacy passed")
     }
 
     private static func testRecovery(client: NovaAPIClient, reply: String) async throws {

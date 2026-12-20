@@ -3,11 +3,11 @@ import NaturalLanguage
 
 enum QuickAction: Hashable, Identifiable {
     case explain, rewrite, summarize, grammar, shorten, professional
-    case reply, translate, quiz, debug, flashcards
+    case reply, translate, quiz, debug, flashcards, formula
     case custom(CustomQuickAction)
 
     static let builtIns: [Self] = [.explain, .rewrite, .summarize, .grammar, .shorten, .professional,
-                                   .reply, .translate, .quiz, .debug, .flashcards]
+                                   .reply, .translate, .quiz, .debug, .flashcards, .formula]
 
     var id: String {
         // These IDs are saved in preferences and must survive label changes.
@@ -23,6 +23,7 @@ enum QuickAction: Hashable, Identifiable {
         case .translate: return "translate"
         case .quiz: return "quiz"
         case .debug: return "debug"
+        case .formula: return "formula"
         case .flashcards: return "flashcards"
         }
     }
@@ -39,6 +40,7 @@ enum QuickAction: Hashable, Identifiable {
         case .translate: return "Translate"
         case .quiz: return "Quiz me"
         case .debug: return "Debug"
+        case .formula: return "Formula"
         case .flashcards: return "Make flashcards"
         case .custom(let item): return item.name
         }
@@ -57,6 +59,7 @@ enum QuickAction: Hashable, Identifiable {
         case .translate: return "globe"
         case .quiz: return "questionmark.circle"
         case .debug: return "ladybug"
+        case .formula: return "function"
         case .flashcards: return "rectangle.stack.fill"
         }
     }
@@ -80,6 +83,8 @@ enum QuickAction: Hashable, Identifiable {
             let language = Locale.preferredLanguages.first ?? "en"
             let name = Locale(identifier: "en").localizedString(forIdentifier: language) ?? language
             return "Translate into " + name + "." + edit
+        case .formula:
+            return "Explain the selected formula step by step. Define each symbol, show the reasoning, give a small worked example and check units where applicable. Identify ambiguous notation instead of guessing."
         case .flashcards:
             return """
             Make 1 to 5 distinct flashcards in the language of the passage, based only on its facts.
@@ -107,6 +112,10 @@ enum QuickAction: Hashable, Identifiable {
         if ["dear ", "hi ", "hello ", "subject:", "from:"].contains(where: text.hasPrefix) || text.contains("\nregards,") {
             return [.reply, .professional, .shorten]
         }
+        if ["∫", "∑", "√", "±", "≈", "²", "³", "∂", "\\frac", "\\sqrt"].contains(where: text.contains)
+            || (text.contains("=") && text.rangeOfCharacter(from: .decimalDigits) != nil && text.count < 180) {
+            return [.formula, .explain, .quiz]
+        }
         if sample.utf8.count >= 24, let language = NLLanguageRecognizer.dominantLanguage(for: sample),
            language.rawValue.split(separator: "-").first != Locale.preferredLanguages.first?.split(separator: "-").first {
             return [.translate, .explain, .summarize]
@@ -125,6 +134,7 @@ struct QuickActionBar: View {
     let useClipboard: () -> Void
     var isReading = false
     var actions = QuickAction.builtIns
+    var practice: (() -> Void)?
     var customize: (() -> Void)?
     static let size = NSSize(width: 410, height: 102)
 
@@ -167,6 +177,10 @@ struct QuickActionBar: View {
                     }
                     Spacer(minLength: 0)
                     Menu {
+                        if let practice {
+                            Button { practice() } label: { Label("Practice in Study…", systemImage: "graduationcap") }
+                            Divider()
+                        }
                         ForEach(actions.filter { !suggestions.contains($0) }) { action in
                             Button { onChoose(action) } label: { Label(action.title, systemImage: action.icon) }
                         }

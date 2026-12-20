@@ -613,6 +613,12 @@ struct QuickStartGuideView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                guideSection("Study", icon: "graduationcap.fill") {
+                    guideStep("Learn", "Press ⌘K and choose Study. Pick a subject and add material. Choose Tutor for hints or Explain for a worked example.")
+                    guideStep("Practice", "Create a short exam or select text and choose … → Practice in Study. Check the answer key against your source.")
+                    guideStep("Review", "Save missed questions as flashcards. Open Review to revisit topics and see which cards are due.")
+                }
+
                 guideSection("Flashcards", icon: "rectangle.stack.fill") {
                     guideStep("Make", "Select text, open Quick Actions and choose … → Make flashcards. Check the answers before saving.")
                     guideStep("Review", "Press ⌘K in Caelvyr and choose Flashcards. Show the answer, then rate how well you knew it. Review works offline.")

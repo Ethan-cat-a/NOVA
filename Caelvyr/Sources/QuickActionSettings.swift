@@ -95,6 +95,7 @@ struct QuickActionSettings: Codable, Equatable {
         switch ranked.first {
         case .debug: context = .code
         case .reply: context = .email
+        case .formula: context = .study
         case .translate: context = .manual
         default:
             let sample = String(source.prefix(800)).lowercased()
@@ -131,8 +132,19 @@ final class QuickActionStore: ObservableObject {
         self.defaults = defaults
         self.register = register
         if let data = defaults.data(forKey: Self.key),
-           let stored = try? JSONDecoder().decode(QuickActionSettings.self, from: data), stored.valid {
-            settings = stored
+           var stored = try? JSONDecoder().decode(QuickActionSettings.self, from: data) {
+            // Preserve the identity and shortcuts of a pre-4.0 custom Formula action.
+            if let i = stored.custom.firstIndex(where: { $0.trimmed.name.caseInsensitiveCompare(QuickAction.formula.title) == .orderedSame }) {
+                var item = stored.custom[i]
+                item.name = "My formula"
+                var n = 2
+                while stored.nameTaken(item) {
+                    item.name = "My formula " + String(n)
+                    n += 1
+                }
+                stored.custom[i] = item
+            }
+            if stored.valid { settings = stored }
         }
     }
 

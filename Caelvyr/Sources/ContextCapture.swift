@@ -52,7 +52,7 @@ enum ContextCaptureError: LocalizedError {
     case unsupportedFile
     case fileTooLarge
     case noReadableText
-    case systemCaptureUnavailable
+    case systemCaptureUnavailable, captureInProgress
 
     var errorDescription: String? {
         switch self {
@@ -62,6 +62,7 @@ enum ContextCaptureError: LocalizedError {
             return "This file is too large to read. Choose a file smaller than 20 MB."
         case .noReadableText:
             return "Caelvyr couldn’t find readable text. Try a clearer image or a document containing text."
+        case .captureInProgress: return "Finish the open screen capture first."
         case .systemCaptureUnavailable:
             return "Screen capture requires macOS 14 or later. You can still add an image or PDF."
         }
@@ -264,13 +265,28 @@ protocol ScreenContextCapturing: AnyObject {
 @available(macOS 14.0, *)
 @MainActor
 final class ScreenContextPicker: NSObject, @preconcurrency SCContentSharingPickerObserver, ScreenContextCapturing {
-    private var completion: ((Result<ContextAttachment, Error>) -> Void)?
+    private var completion: ((Result<CGImage, Error>) -> Void)?
     private var isRegistered = false
 
     func present(completion: @escaping (Result<ContextAttachment, Error>) -> Void) throws {
-        self.completion = completion
+        try presentImage { result in
+            Task { @MainActor in
+                do {
+                    let item = try await ContextTextExtractor.readScreenshot(result.get(), name: "Screen capture")
+                    completion(.success(item))
+                } catch { completion(.failure(error)) }
+            }
+        }
+    }
 
+    func cancel() {
+        if isRegistered { finish(.failure(CancellationError()), picker: .shared) }
+    }
+
+    func presentImage(completion: @escaping (Result<CGImage, Error>) -> Void) throws {
         let picker = SCContentSharingPicker.shared
+        guard !picker.isActive else { throw ContextCaptureError.captureInProgress }
+        self.completion = completion
         var configuration = SCContentSharingPickerConfiguration()
         configuration.allowedPickerModes = [.singleDisplay, .singleWindow]
         configuration.excludedBundleIDs = [Bundle.main.bundleIdentifier ?? "com.novatechnologies.novacopilot"]
@@ -290,15 +306,17 @@ final class ScreenContextPicker: NSObject, @preconcurrency SCContentSharingPicke
         Task { @MainActor in
             do {
                 let configuration = SCStreamConfiguration()
-                configuration.width = 1920
-                configuration.height = 1080
+                guard isRegistered else { return }
+                let size = filter.contentRect.size
+                let scale = min(CGFloat(filter.pointPixelScale), 4096 / max(1, size.width, size.height))
+                configuration.width = max(1, Int(size.width * scale))
+                configuration.height = max(1, Int(size.height * scale))
                 configuration.showsCursor = false
                 let image = try await SCScreenshotManager.captureImage(
                     contentFilter: filter,
                     configuration: configuration
                 )
-                let attachment = try await ContextTextExtractor.readScreenshot(image, name: "Screen capture")
-                finish(.success(attachment), picker: picker)
+                finish(.success(image), picker: picker)
             } catch {
                 finish(.failure(error), picker: picker)
             }
@@ -313,12 +331,11 @@ final class ScreenContextPicker: NSObject, @preconcurrency SCContentSharingPicke
         finish(.failure(error), picker: .shared)
     }
 
-    private func finish(_ result: Result<ContextAttachment, Error>, picker: SCContentSharingPicker) {
-        if isRegistered {
-            picker.remove(self)
-            picker.isActive = false
-            isRegistered = false
-        }
+    private func finish(_ result: Result<CGImage, Error>, picker: SCContentSharingPicker) {
+        guard isRegistered else { return }
+        isRegistered = false
+        picker.remove(self)
+        picker.isActive = false
         let callback = completion
         completion = nil
         callback?(result)

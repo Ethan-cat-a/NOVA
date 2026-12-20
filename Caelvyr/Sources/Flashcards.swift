@@ -44,6 +44,7 @@ struct Flashcard: Codable, Identifiable, Equatable {
     var text: CardText
     var due: Date
     var intervalDays = 0
+    var subjectID: UUID? = nil
 
     enum Rating: String, CaseIterable {
         case again = "Again", hard = "Hard", good = "Good", easy = "Easy"
@@ -110,13 +111,13 @@ final class FlashcardStore: ObservableObject {
     }
 
     @discardableResult
-    func add(_ drafts: [CardText], at now: Date = Date()) throws -> Int {
-        var questions = Set(cards.map { $0.text.key })
+    func add(_ drafts: [CardText], at now: Date = Date(), subjectID: UUID? = nil) throws -> Int {
+        var questions = Set(cards.filter { $0.subjectID == subjectID }.map { $0.text.key })
         var added: [Flashcard] = []
         for draft in drafts.map(\.trimmed) {
             guard draft.isValid else { throw Failure.invalid }
             if questions.insert(draft.key).inserted {
-                added.append(Flashcard(id: UUID(), text: draft, due: now))
+                added.append(Flashcard(id: UUID(), text: draft, due: now, subjectID: subjectID))
             }
         }
         guard !added.isEmpty else { return 0 }
@@ -134,9 +135,26 @@ final class FlashcardStore: ObservableObject {
     func edit(_ card: Flashcard, text: CardText) throws {
         guard let index = cards.firstIndex(of: card) else { throw Failure.missing }
         guard text.trimmed.isValid else { throw Failure.invalid }
-        guard !cards.contains(where: { $0.id != card.id && $0.text.key == text.key }) else { throw Failure.duplicate }
+        guard !cards.contains(where: { $0.id != card.id && $0.subjectID == card.subjectID && $0.text.key == text.key }) else { throw Failure.duplicate }
         var updated = cards
         updated[index].text = text.trimmed
+        try save(updated)
+    }
+
+    func move(_ card: Flashcard, to id: UUID?) throws {
+        guard let index = cards.firstIndex(of: card) else { throw Failure.missing }
+        guard !cards.contains(where: { $0.id != card.id && $0.subjectID == id && $0.text.key == card.text.key })
+        else { throw Failure.duplicate }
+        var updated = cards
+        updated[index].subjectID = id
+        try save(updated)
+    }
+
+    func unfile(subjectID: UUID) throws {
+        guard !loadFailed else { throw Failure.unavailable }
+        guard cards.contains(where: { $0.subjectID == subjectID }) else { return }
+        var updated = cards
+        for index in updated.indices where updated[index].subjectID == subjectID { updated[index].subjectID = nil }
         try save(updated)
     }
 

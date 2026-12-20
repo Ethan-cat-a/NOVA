@@ -1,6 +1,6 @@
 # Caelvyr Product Ideas
 
-Updated December 19, 2026. This is a brainstorm backlog, not a committed release plan.
+Updated December 20, 2026. This is a brainstorm backlog, not a committed release plan.
 
 ## Direction: Caelvyr Study
 
@@ -25,11 +25,9 @@ Version 3.0.0 adds inline approvals, reviewed Terminal output, app handoffs and 
 
 ### 3. Study context and memory
 
-In Caelvyr 3.5.0 for Mac, users can write and edit local notes, select what goes to the chosen provider, and skip one message. The bubble has Explain simpler, Quiz me and Save to chat. Subject profiles remain a future option.
+In Caelvyr 3.5.0 for Mac, users can write and edit local notes, select what goes to the chosen provider, and skip one message. The bubble has Explain simpler, Quiz me and Save to chat.
 
-- Add optional local subject profiles, such as Biology or Calculus, with preferred explanation level and study goals.
-- Keep profiles on the Mac and let the user choose one per chat; do not silently attach saved documents to requests.
-- Add a Socratic option that asks the learner a question before revealing the answer.
+The Mac 4.0.0 preview adds [Study](Caelvyr/USER_GUIDE.md#study) with local subject profiles, optional notes, guided tutoring, adaptive practice exams and subject flashcard decks. Quick Actions can explain formulas and prepare a passage for practice. On macOS 14 or later, learners can also crop a diagram before sharing it.
 
 ## Gemini’s five suggestions
 

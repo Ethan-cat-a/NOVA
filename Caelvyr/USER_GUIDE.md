@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.9.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.0.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,32 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Study
+
+Press **⌘K** in Caelvyr and choose **Study**, or open it from the sidebar or **…** menu. Your chat draft stays in place. Start with **General** or use **+** to create a subject.
+
+### Learn from your own material
+
+1. Enter a question or choose **Add file** to replace the input with a PDF, Word document, text file or image. Check the preview. Study uses up to the first 12 PDF pages and up to 15,000 characters. If a scanned page has no readable text, try adding an image of the page.
+2. For a diagram or equation on macOS 14 or later, choose **Capture area**, pick one window or display, then drag over just the part you want. Choose **Use region**. On macOS 13, use **⇧⌘4** to save a screenshot and add it as a file instead.
+3. Check symbols and correct the recognized text. Caelvyr Cloud uses text only, so describe shapes and arrows in words. With a compatible direct vision model you can select **Send this image too** for a preview up to 4 MB. The chosen image is included again with lesson follow-ups.
+4. Choose **Tutor** for a guiding question. Answer in your own words or ask for a hint. **Show solution** requests the full answer. Choose **Explain** to start with a worked example instead.
+
+To start from another app, select an equation and press **⌃⇧Space**. Choose **Formula** in Quick Actions or its **…** menu. To practice a passage, choose **… → Practice in Study**. Review the text and subject before starting.
+
+### Practice and review
+
+Choose **Practice** or **Practice this** after a lesson. Choose 3, 5 or 10 questions and click **Create exam**. You may get fewer if the material is short or some questions are unusable. Answer every question, then grade the exam. Caelvyr compares your answers locally with the model’s key. Check the explanations against your original material, especially before saving missed questions as cards.
+
+**Review** shows your subject’s due cards, next review time and missed topics from the last 30 answers. Click **Practice** beside a topic to put its name in the input. Add any source material you want the exam to use. Existing flashcards stay in **⌘K → Flashcards → All cards**. Choose **… → Move to deck** beside a card to file it without changing its schedule.
+
+### Subject memory and privacy
+
+- Open the subject menu and choose **Edit subject and memory** to add goals or preferences. Use **Preview** and **Include subject memory** to share those notes for one lesson or exam. Study keeps regular chat memory, other subjects and Agent tools out of requests.
+- Check the provider shown before starting. Study uses Precision for lessons and exams. It sends the subject name, current difficulty, reviewed material and any options you enabled. Follow-ups include the original material and recent lesson messages. Model requests can use credits or incur provider fees. Grading and flashcard review work locally.
+- Each subject starts at Standard. After three answers, the latest ten determine the next difficulty. Below 60% gives Foundations, 80% or higher gives Challenge and the rest stay at Standard.
+- Subject names, notes and up to 200 recent topic results per subject stay on this Mac. Use **Edit subject and memory → Manage** to reset scores or remove a subject. Removing a subject keeps its cards in **All cards**. Closing Study discards the open lesson, source and unsaved answers.
 
 ## Choose what Caelvyr remembers
 
