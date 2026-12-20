@@ -7,24 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.1.0</title>
-      <pubDate>Sun, 20 Dec 2026 09:20:57 GMT</pubDate>
-      <sparkle:version>89</sparkle:version>
-      <sparkle:shortVersionString>4.1.0</sparkle:shortVersionString>
+      <title>Version 4.2.0</title>
+      <pubDate>Sun, 20 Dec 2026 10:22:20 GMT</pubDate>
+      <sparkle:version>90</sparkle:version>
+      <sparkle:shortVersionString>4.2.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.1.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.2.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Close Study and choose Save & Close to keep one unfinished lesson or exam on this Mac. Click Resume when you come back.
-• Daily Review mixes up to five missed questions and due flashcards. It runs locally and takes about five minutes or less.
-• Mistake Notebook keeps your last 30 distinct missed questions per subject. Answer one correctly in Daily Review to clear it.
-• Smart Retest prepares recent mistakes for a fresh practice exam. Review the material and provider before clicking Create exam.
-• Choose up to 12 pages from anywhere in a PDF, such as 2, 8–11. The 15,000-character limit still applies.
-• Click a cited page in a lesson or graded explanation to read the extracted text. Links appear for pages the model cites from your selection. Check the passage to confirm the answer.
+• In Learn, choose Teach Me Back. Explain a concept in your own words and get feedback on what you understood and what to try next.
+• In Practice, choose an optional 5, 10, 15 or 30-minute mock exam. The timer starts when questions appear and keeps running while closed. Unanswered questions count as missed when time runs out.
+• In Review, set an exam date to see a countdown and a rolling plan for up to seven days. Each subject gets its own plan based on recent topics and mistakes.
+• Expand Mastery map to see accuracy by topic and prepare another practice exam.
+• Exam readiness shows your recent practice accuracy after five answers. It uses up to 30 answers and can’t predict your exam result.
+• A small streak shows consecutive study days for each subject. Plans, streaks, timers and scores stay on your Mac.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.1.0/Caelvyr-4.1.0.zip" length="8508889" type="application/octet-stream" sparkle:edSignature="ntKck/1J1yaHbR08KDfHGm946aull9+/c1GLo6LqQOScfAccyfdQSgMFpclT4cHSu+sTlP6Z250kO6ZvLWPeDA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.2.0/Caelvyr-4.2.0.zip" length="8660594" type="application/octet-stream" sparkle:edSignature="Ko0jGXWBjAlOvRlWZIy+3EpHZOfj0cnAvM7mtia3REkApBVWJQLM9AcZKShnOOZWyi+T28WmlqXKPfpQUzabCg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 56goFcwrK8313/BicJsuE/VrstV/bPYxeS1C8rWtgOwbrYE0S/qF6WyrQd3WNeWAIGpALZIT0SvwrQQRAZv3Ag==
-length: 2190
+edSignature: m83pGPH81yQTg/pvO/9y93zn+E+DSE3BcQUDZ1tTO6Ax1836zAxa8Bicg7DLcWXfy2taUA+IfKivob7H1tZ/Dw==
+length: 2215
 -->
