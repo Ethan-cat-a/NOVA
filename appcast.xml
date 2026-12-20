@@ -7,22 +7,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 3.7.0</title>
-      <pubDate>Sat, 19 Dec 2026 16:47:25 GMT</pubDate>
-      <sparkle:version>84</sparkle:version>
-      <sparkle:shortVersionString>3.7.0</sparkle:shortVersionString>
+      <title>Version 3.8.0</title>
+      <pubDate>Sun, 20 Dec 2026 02:05:59 GMT</pubDate>
+      <sparkle:version>85</sparkle:version>
+      <sparkle:shortVersionString>3.8.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.7.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.8.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Select a passage, press ⌃⇧Space, then choose … → Make flashcards. You can also copy the passage and use the lightning button. Check up to five suggested cards in the bubble and save the ones you want.
-• In Caelvyr, press ⌘K and choose Flashcards. Try to recall the answer before revealing it. Rate each card to schedule the next review. Missed cards return in 10 minutes.
-• Use All cards to edit or delete a card. Saved cards and review dates stay on this Mac. Generation uses your chosen AI provider, and review works offline.
-• The existing chat layout and three Quick Actions suggestions stay the same. There are no new notifications or permanent study controls.
+• Highlight text, press ⌃⇧Space and open … → Customize Quick Actions. Pin your favorites to any of the three buttons. Leave a spot on Automatic for suggestions based on the text.
+• Choose New to write a reusable prompt or try Exam notes, Simplify, Code review, Warm reply or Line edit. Set Suggest for to choose when your action can appear automatically.
+• Optional Control–Shift–1 through Control–Shift–9 shortcuts send the live selection straight to your saved AI provider. They start off. If you change provider settings, shortcuts show a preview until you confirm the change.
+• Your prompts and pins stay in Mac preferences. Suggestions run locally. Running a custom action sends its prompt and the selected text to your provider and opens the answer bubble without running Agent tools.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.7.0/Caelvyr-3.7.0.zip" length="7191907" type="application/octet-stream" sparkle:edSignature="etAoOOKNfP8S7MogKtha6/OPTzhTDhXSpWTVnNaARwlfoODAw6SkOba2im7tydqy65oqiF57d/vogeLYtJynCw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.8.0/Caelvyr-3.8.0.zip" length="7491241" type="application/octet-stream" sparkle:edSignature="OPTRNq8sNBrq/elXZB1R4YAvlX8dF4NcxC19pWqpaZW7QDKGuqJVv8EEVre/FaJc2nKPVL/tUsg5r2FwCPScBQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: ABU1Qq4REZWvW3QmA1WeKsA0ntpfsCUPo9H5hhi4LHTD0hAEkiPRLDaiOuv9OQH7HqsmS/VCvcHEMK8nut+qCg==
-length: 2070
+edSignature: Rzt4AJx2eSflsYF/Zv5bROsEdwwrFHQJ48UHDLlRnqdOQW2PJvwr8/w19pUH9CqluE3ICvYuB/CHouzrTwt6Bg==
+length: 2199
 -->
