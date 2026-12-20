@@ -506,7 +506,7 @@ struct AssistantView: View {
                 action: { showsDocumentLibrary = true }
             )
         ]
-        return Array(commands.prefix(1)) + everydayCommands + commands.dropFirst() + taskCommands
+        return Array(commands.prefix(1)) + everydayCommands + Array(commands.dropFirst()) + taskCommands
     }
 
     private func startStudyNotesFromPalette() {
