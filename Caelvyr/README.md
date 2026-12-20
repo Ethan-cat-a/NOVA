@@ -6,7 +6,7 @@
   <p><img alt="macOS source" src="https://img.shields.io/badge/source-3.9.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
   <p>Caelvyr 3.9.0 · Continue interrupted replies, see Quick Actions while your selection loads and check performance in Preferences.</p>
   <p><a href="RELEASE_NOTES_v3.9.0.md">Read the Caelvyr 3.9.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.8.0/Caelvyr-3.8.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.8.0 DMG</strong></a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.9.0/Caelvyr-3.9.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.9.0 DMG</strong></a></p>
 </div>
 
 <div align="center">
@@ -67,7 +67,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 ## Install
 
-1. [Download Caelvyr for Mac 3.8.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v3.8.0/Caelvyr-3.8.0.dmg).
+1. [Download Caelvyr for Mac 3.9.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v3.9.0/Caelvyr-3.9.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 

@@ -7,22 +7,23 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 3.8.0</title>
-      <pubDate>Sun, 20 Dec 2026 02:05:59 GMT</pubDate>
-      <sparkle:version>85</sparkle:version>
-      <sparkle:shortVersionString>3.8.0</sparkle:shortVersionString>
+      <title>Version 3.9.0</title>
+      <pubDate>Sun, 20 Dec 2026 02:55:58 GMT</pubDate>
+      <sparkle:version>86</sparkle:version>
+      <sparkle:shortVersionString>3.9.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.8.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v3.9.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Highlight text, press ⌃⇧Space and open … → Customize Quick Actions. Pin your favorites to any of the three buttons. Leave a spot on Automatic for suggestions based on the text.
-• Choose New to write a reusable prompt or try Exam notes, Simplify, Code review, Warm reply or Line edit. Set Suggest for to choose when your action can appear automatically.
-• Optional Control–Shift–1 through Control–Shift–9 shortcuts send the live selection straight to your saved AI provider. They start off. If you change provider settings, shortcuts show a preview until you confirm the change.
-• Your prompts and pins stay in Mac preferences. Suggestions run locally. Running a custom action sends its prompt and the selected text to your provider and opens the answer bubble without running Agent tools.
+• Press ⌃⇧Space to see Quick Actions while Caelvyr reads the selection. The bar stays where you invoked it. Close it to discard a pending result.
+• Chat and Ask Caelvyr show the first text immediately, batch fast bursts and skip extra waiting when replies arrive slowly. Caelvyr prepares saved chats in the background after the menu and drawer handle appear.
+• If an ordinary reply stops partway through, choose Continue reply in chat or Continue in the bubble. Caelvyr keeps the partial answer and requests the rest from the same provider. This uses another request and never replays Agent tools.
+• Connection errors now suggest what to check. When a provider supplies a numeric retry delay, Caelvyr can show how long to wait.
+• Expand Preferences → General → Performance for local first-text timing, network timing, connection reuse and memory usage. The chat header stays the same.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.8.0/Caelvyr-3.8.0.zip" length="7491241" type="application/octet-stream" sparkle:edSignature="OPTRNq8sNBrq/elXZB1R4YAvlX8dF4NcxC19pWqpaZW7QDKGuqJVv8EEVre/FaJc2nKPVL/tUsg5r2FwCPScBQ=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.9.0/Caelvyr-3.9.0.zip" length="7556976" type="application/octet-stream" sparkle:edSignature="REgoTSy5nCi7zia/H7uVxmvJA+NEdirbsYFbJFmvNcoVAyUGe0zoYKeYzi4HLNmfnXY/DDvENQWrKBc1Qq+fCw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: Rzt4AJx2eSflsYF/Zv5bROsEdwwrFHQJ48UHDLlRnqdOQW2PJvwr8/w19pUH9CqluE3ICvYuB/CHouzrTwt6Bg==
-length: 2199
+edSignature: dVc8qla7lYfMDIzlWCDbM+oo3JV1BnbMWQHiHimQXsHcR6rFkIRQ46Nf4nSiCOgloBzFWAJrtufKoiO88TGYCA==
+length: 2287
 -->
