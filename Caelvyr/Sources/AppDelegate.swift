@@ -20,11 +20,12 @@ private func novaCopilotHotKeyHandler(
         nil,
         &pressedID
     )
-    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), [1,2].contains(pressedID.id) else { return noErr }
+    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), ([1, 2].contains(pressedID.id) || (101...109).contains(pressedID.id)) else { return noErr }
     let delegate = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
-    let quick = pressedID.id == 2
+    let hotKey = Int(pressedID.id)
     DispatchQueue.main.async {
-        if quick { delegate.quickActionsForSelection(); return }
+        if hotKey == 2 { delegate.quickActionsForSelection(); return }
+        if hotKey > 100 { delegate.quickActionsForSelection(shortcut: hotKey - 100); return }
         if !VaeltrioRequest.requestFrontmostTab() { delegate.togglePanel() }
     }
     return noErr
@@ -253,6 +254,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var hotKeyReference: EventHotKeyRef?
     private var quickKeyReference: EventHotKeyRef?
     private var selectionGeneration = UUID()
+    private lazy var quickActions = QuickActionStore { [weak self] digit in
+        guard self?.eventHandlerReference != nil, (1...9).contains(digit) else { return nil }
+        let codes = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5,
+                     kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
+        var key: EventHotKeyRef?
+        let id = EventHotKeyID(signature: OSType(0x4E4F5641), id: UInt32(100 + digit))
+        guard RegisterEventHotKey(UInt32(codes[digit - 1]), UInt32(controlKey | shiftKey), id,
+                                  GetApplicationEventTarget(), 0, &key) == noErr, let key else { return nil }
+        return { UnregisterEventHotKey(key) }
+    }
     private var eventHandlerReference: EventHandlerRef?
     private var isPanelAnimating = false
     private var preferencesWindow: NSWindow?
@@ -286,6 +297,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         createApplicationMenu()
         createMenuBarItem()
         registerGlobalHotKey()
+        quickActions.start()
         isEdgeLauncherHidden = UserDefaults.standard.bool(forKey: edgeHandleHiddenKey)
 
         NotificationCenter.default.addObserver(
@@ -316,6 +328,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
               let screen = screenContainingPanel() ?? primaryScreen() else { return }
         positionDrawer(on: screen, open: edgeHandleViewState.isDrawerOpen)
         panel.orderFrontRegardless()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        quickActions.stop()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -387,11 +403,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         showQuickActions(copiedText)
     }
 
-    fileprivate func quickActionsForSelection() {
+    fileprivate func quickActionsForSelection(shortcut: Int? = nil) {
         if selectionAnswerPanel?.isVisible == true {
-            dismissSelectionAnswerBubble()
+            if shortcut == nil { dismissSelectionAnswerBubble() }
             return
         }
+        let settings = quickActions.settings
+        if let shortcut, !settings.digits.contains(shortcut) { return }
         let generation = UUID()
         selectionGeneration = generation
         guard let app = NSWorkspace.shared.frontmostApplication, ComputerUse.eligible(app) else {
@@ -399,8 +417,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             return
         }
         let pid = app.processIdentifier
-        // Only the deliberate shortcut asks the helper for the focused selection.
-        // No authorization dialog, automatic clipboard fallback or network call.
+        // Read only the focused selection. Never send clipboard contents as a fallback.
         Task { [weak self] in
             let link = PointerLink()
             let result = try? await link.send(PointerRequest(operation: .selection, pid: pid))
@@ -410,7 +427,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             let edit = result?.editToken.map { token in
                 QuickEdit(pid: pid, original: text, token: token, send: link.send)
             }
-            self.showQuickActions(text, edit: edit)
+            if let shortcut, settings == self.quickActions.settings,
+               let action = settings.directAction(digit: shortcut, provider: NovaAccountStore.shared.aiProviderConfiguration),
+               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               text.utf16.count <= ContextTextExtractor.maximumCharacters {
+                self.showAnswer(text, action: action, edit: action.isEdit ? edit : nil, at: NSEvent.mouseLocation)
+            } else {
+                self.showQuickActions(text, edit: edit)
+            }
         }
     }
 
@@ -425,13 +449,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let preview = String(limited.prefix(140)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let pointer = NSEvent.mouseLocation
         let panel = selectionPanel(at: pointer, size: QuickActionBar.size)
+        let settings = quickActions.settings
         let bar = QuickActionBar(
             preview: limited.isEmpty ? "Select text and use Services, or copy it first." : preview,
             provider: limited.isEmpty ? "Couldn’t read this selection" : label + "  ·  " + provider.provider.badgeTitle,
-            suggestions: limited.isEmpty ? [] : QuickAction.suggested(for: limited),
+            suggestions: settings.suggestions(for: limited),
             onChoose: { [weak self] action in
                 guard let self, self.selectionGeneration == generation else { return }
-                guard NovaAccountStore.shared.aiProviderConfiguration == provider else {
+                guard NovaAccountStore.shared.aiProviderConfiguration == provider, self.quickActions.settings == settings else {
                     self.showQuickActions(text, edit: edit)
                     return
                 }
@@ -441,6 +466,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             useClipboard: { [weak self] in
                 self?.dismissSelectionAnswerBubble()
                 self?.askAboutCopiedText()
+            },
+            actions: settings.actions,
+            customize: { [weak self] in
+                guard let self, self.selectionGeneration == generation else { return }
+                self.dismissSelectionAnswerBubble()
+                self.showPreferencesWindow()
+                self.quickActions.showEditor = true
             })
         panel.contentView = NSHostingView(rootView: bar)
         panel.hasShadow = true
@@ -795,6 +827,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         window.backgroundColor = .white
         window.contentView = NSHostingView(rootView: UpdaterPreferencesView(
             panelState: panelState,
+            quickActions: quickActions,
             updateSettings: UpdaterPreferencesState(updater: updaterController.updater),
             aiProviderSettings: AIProviderPreferencesState(onSettingsSaved: { [weak self] in
                 self?.chatModel.providerSettingsDidChange()
@@ -1299,6 +1332,7 @@ private final class AIProviderPreferencesState: ObservableObject {
 
 private struct UpdaterPreferencesView: View {
     @ObservedObject var panelState: PanelState
+    @ObservedObject var quickActions: QuickActionStore
     @ObservedObject var updateSettings: UpdaterPreferencesState
     @ObservedObject var aiProviderSettings: AIProviderPreferencesState
     let onCheckForUpdates: () -> Void
@@ -1314,6 +1348,19 @@ private struct UpdaterPreferencesView: View {
                     Text(error)
                         .font(.caption)
                         .foregroundStyle(.orange)
+                }
+            }
+
+            Section(header: Label("Quick Actions", systemImage: "bolt.fill").foregroundStyle(CaelvyrTheme.deepViolet)) {
+                HStack {
+                    Text("Prompts, favorites and shortcuts").font(.callout)
+                    Spacer()
+                    Button("Customize…") { quickActions.showEditor = true }
+                        .buttonStyle(LavenderButtonStyle())
+                }
+                if !quickActions.unavailable.isEmpty {
+                    Text("A shortcut is in use. Choose another in Customize.")
+                        .font(.caption).foregroundStyle(.orange)
                 }
             }
 
@@ -1446,6 +1493,9 @@ private struct UpdaterPreferencesView: View {
         .caelvyrPanel()
         .padding(.top, 8)
         .frame(width: 430, height: 560)
+        .sheet(isPresented: $quickActions.showEditor) {
+            QuickActionEditor(store: quickActions, provider: NovaAccountStore.shared.aiProviderConfiguration)
+        }
         .onAppear {
             if aiProviderSettings.provider == .ollama {
                 aiProviderSettings.refreshOllamaModels()

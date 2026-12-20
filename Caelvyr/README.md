@@ -3,9 +3,9 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-3.7.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 3.7.0 · Make flashcards from selected text. Press ⌘K and choose Flashcards to review offline.</p>
-  <p><a href="RELEASE_NOTES_v3.7.0.md">Read the Caelvyr 3.7.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-3.8.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 3.8.0 · Create custom Quick Actions, pin favorites and assign optional shortcuts.</p>
+  <p><a href="RELEASE_NOTES_v3.8.0.md">Read the Caelvyr 3.8.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v3.7.0/Caelvyr-3.7.0.dmg"><strong>↓ Download Caelvyr for Mac · 3.7.0 DMG</strong></a></p>
 </div>
 
@@ -35,6 +35,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - Retry a failed reply without losing the next message draft you’re writing.
 - Copy confirmations are brief, so they don’t crowd the panel.
 - Highlight text in a compatible app and choose **Services → Ask Caelvyr About Selection** to open Quick Actions without Accessibility. The **⌃⇧Space** shortcut also supports reviewed plain-text replacements in compatible fields with existing Accessibility permission. Ask about copied text from the welcome card, app menu, overflow menu or **⌘K**.
+- Open **Preferences → Quick Actions → Customize** to make prompts and pin favorites. Optional **Control–Shift–1** through **Control–Shift–9** shortcuts send the current selection directly to the saved provider. Use **⌃⇧Space** to preview first.
 - Choose **Create study notes** after reviewing selected text, screenshots, PDFs or documents. Caelvyr prepares the prompt and attaches only the reviewed source; it waits for you to submit.
 - Recent conversations to pick up where you left off.
 - Search local conversation titles and messages, rename useful chats, and delete old ones.

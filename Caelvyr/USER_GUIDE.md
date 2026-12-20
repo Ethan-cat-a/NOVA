@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 3.7.0 by Cometbound · macOS 13 or later**
+**Caelvyr 3.8.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -36,7 +36,18 @@ Hover over a reply for **Shorten** and **Continue**. Both send a follow-up witho
 
 1. Highlight a passage. Press **⌃⇧Space** (Control–Shift–Space) to show Quick Actions near the pointer. Press the same shortcut again to close it. The usual **⌘⇧Space** shortcut still opens the assistant.
 2. Live selection uses existing Accessibility permission. If the shortcut is unavailable, choose **Services → Ask Caelvyr About Selection** in the source app’s menu bar, or copy the passage and click the purple lightning button. These paths do not require Accessibility.
-3. Check the preview and provider. Caelvyr chooses three suggestions locally. Open **…** for more. Choosing an action sends the selection to the provider. Long passages are limited to the first 15,000 characters. For longer material use a document attachment.
+3. Check the preview and provider. Caelvyr shows your pins and fills any free spots with local suggestions. Open **…** for more. Choosing an action sends the selection to the provider. Long passages are limited to the first 15,000 characters. For longer material use a document attachment.
+
+### Customize Quick Actions
+
+1. Open **Preferences → Quick Actions → Customize** or choose **… → Customize Quick Actions** on the selection bar.
+2. Choose **New**. Start with a blank action or a template such as **Exam notes** or **Code review**. Give it a unique name and write your prompt. Caelvyr adds the selected text for you.
+3. Set **Suggest for** to choose when Caelvyr can suggest this action. **Never** keeps it available through **…** or a pin. Choose **Done** to return to the editor.
+4. Pick a favorite for any of the three positions or leave it on **Automatic**. Choose **Save**. You can edit or remove a prompt under **My actions**. Removing a prompt also removes its pin and shortcut.
+
+**Optional shortcuts** are off by default. Beside a pinned action, choose **⌃⇧1** through **⌃⇧9** and save. With the bubble closed, press that shortcut in a supported app to send the live selection directly to the saved provider. This requires existing Accessibility access. Use **⌃⇧Space** to preview before sending instead. If your provider settings change, number shortcuts show the preview until you confirm the destination by saving Quick Actions again.
+
+Caelvyr stores custom prompts on this Mac. Keep secrets out of prompts. Running a custom action shares its prompt and the selected text with the provider. Custom actions cannot run Agent tools or replace text in the source app. Use **Copy** or **Save to chat** to keep an answer.
 
 ### Make and review flashcards
 
@@ -146,4 +157,4 @@ After a tool request, expand **Tool activity** under Caelvyr’s reply to inspec
 
 ## Privacy and control
 
-Caelvyr sends selected or copied text only after you choose the corresponding action. The text goes to Caelvyr Cloud, your configured hosted provider, or your local Ollama endpoint. The answer bubble stays temporary unless you choose **Save to chat**. The bubble can copy its answer to your clipboard when you choose **Copy**.
+Caelvyr sends text when you choose an action or use a direct shortcut you enabled. Direct shortcuts use the live selection and never send clipboard contents automatically. The text goes to Caelvyr Cloud, your configured hosted provider, or your local Ollama endpoint. The answer bubble stays temporary unless you choose **Save to chat**. The bubble can copy its answer to your clipboard when you choose **Copy**.

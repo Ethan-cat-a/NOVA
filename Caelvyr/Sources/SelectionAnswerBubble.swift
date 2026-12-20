@@ -71,7 +71,7 @@ final class SelectionAnswerModel: ObservableObject {
         \(lastSelectedText)
         END \(boundary)
         """
-        history = [ChatMessage(role: .user, content: question, displayContent: action.rawValue + " this selection\n\n" + lastSelectedText)]
+        history = [ChatMessage(role: .user, content: question, displayContent: action.title + "\n\n" + lastSelectedText)]
         startRequest()
     }
 
@@ -230,7 +230,8 @@ struct SelectionAnswerBubbleView: View {
             HStack(spacing: 9) {
                 NovaAvatarView(size: 30, isActive: model.isThinking)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.quickAction == .explain ? "Ask Caelvyr" : model.quickAction.rawValue)
+                    Text(model.quickAction == .explain ? "Ask Caelvyr" : model.quickAction.title)
+                        .lineLimit(1)
                         .foregroundStyle(CaelvyrTheme.deepViolet)
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                     HStack(spacing: 5) {
@@ -580,6 +581,7 @@ struct QuickStartGuideView: View {
                     guideStep("1", "Copy a passage or question in any app.")
                     guideStep("2", "Click the purple lightning button in Caelvyr’s header, or use the large Ask Caelvyr button on the welcome screen.")
                     guideStep("3", "Choose an action to send the text. The … menu has more options. Save to chat keeps your conversation on this Mac.")
+                    guideStep("Custom", "Open … → Customize Quick Actions. Make a prompt, pin favorites or set a number shortcut to send a selection directly.")
                     guideStep("Memory", "Press ⌘K and choose Memory to review personal notes. Only enabled chats use them. The bubble never includes your notes.")
                 }
 

@@ -1,15 +1,52 @@
 import SwiftUI
 import NaturalLanguage
 
-enum QuickAction: String, CaseIterable {
-    case explain = "Explain", rewrite = "Rewrite", summarize = "Summarize"
-    case grammar = "Grammar", shorten = "Shorten", professional = "Professional"
-    case reply = "Reply", translate = "Translate", quiz = "Quiz me", debug = "Debug"
+enum QuickAction: Hashable, Identifiable {
+    case explain, rewrite, summarize, grammar, shorten, professional
+    case reply, translate, quiz, debug, flashcards
+    case custom(CustomQuickAction)
 
-    case flashcards = "Make flashcards"
+    static let builtIns: [Self] = [.explain, .rewrite, .summarize, .grammar, .shorten, .professional,
+                                   .reply, .translate, .quiz, .debug, .flashcards]
+
+    var id: String {
+        // These IDs are saved in preferences and must survive label changes.
+        switch self {
+        case .custom(let item): return item.id.uuidString
+        case .explain: return "explain"
+        case .rewrite: return "rewrite"
+        case .summarize: return "summarize"
+        case .grammar: return "grammar"
+        case .shorten: return "shorten"
+        case .professional: return "professional"
+        case .reply: return "reply"
+        case .translate: return "translate"
+        case .quiz: return "quiz"
+        case .debug: return "debug"
+        case .flashcards: return "flashcards"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .explain: return "Explain"
+        case .rewrite: return "Rewrite"
+        case .summarize: return "Summarize"
+        case .grammar: return "Grammar"
+        case .shorten: return "Shorten"
+        case .professional: return "Professional"
+        case .reply: return "Reply"
+        case .translate: return "Translate"
+        case .quiz: return "Quiz me"
+        case .debug: return "Debug"
+        case .flashcards: return "Make flashcards"
+        case .custom(let item): return item.name
+        }
+    }
 
     var icon: String {
         switch self {
+        case .custom: return "wand.and.stars"
         case .explain: return "sparkles"
         case .rewrite: return "pencil"
         case .summarize: return "text.alignleft"
@@ -31,6 +68,7 @@ enum QuickAction: String, CaseIterable {
     var prompt: String {
         let edit = " Keep facts, names, numbers and paragraph breaks. Return only the replacement text, without commentary, quotation wrappers or added Markdown."
         switch self {
+        case .custom(let item): return item.instruction
         case .explain: return "Explain this selected text in plain language. Define important terms and give one short example if useful."
         case .rewrite: return "Rewrite for clarity and flow in the original voice and language." + edit
         case .summarize: return "Summarize the key points in up to three concise bullets. Preserve important qualifications."
@@ -85,6 +123,8 @@ struct QuickActionBar: View {
     let onChoose: (QuickAction) -> Void
     let onDismiss: () -> Void
     let useClipboard: () -> Void
+    var actions = QuickAction.builtIns
+    var customize: (() -> Void)?
     static let size = NSSize(width: 410, height: 102)
 
     var body: some View {
@@ -112,23 +152,28 @@ struct QuickActionBar: View {
                         Button { onChoose(action) } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: action.icon)
-                                Text(action.rawValue)
+                                Text(verbatim: action.title).truncationMode(.tail)
                             }
                             .padding(.horizontal, 11).frame(height: 30)
                             .foregroundStyle(primary ? Color.white : CaelvyrTheme.deepViolet)
                             .background(primary ? CaelvyrTheme.violet : CaelvyrTheme.lavender, in: Capsule())
-                        }.help(action.prompt)
+                        }.help(action.title + " — " + action.prompt)
+                        .accessibilityLabel(action.title)
                     }
                     Spacer(minLength: 0)
                     Menu {
-                        ForEach(QuickAction.allCases.filter { !suggestions.contains($0) }, id: \.self) { action in
-                            Button { onChoose(action) } label: { Label(action.rawValue, systemImage: action.icon) }
+                        ForEach(actions.filter { !suggestions.contains($0) }) { action in
+                            Button { onChoose(action) } label: { Label(action.title, systemImage: action.icon) }
+                        }
+                        if let customize {
+                            Divider()
+                            Button("Customize Quick Actions…", action: customize)
                         }
                     } label: {
                         Image(systemName: "ellipsis").frame(width: 30, height: 30)
                             .background(CaelvyrTheme.lavender, in: Circle())
                     }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
                     .accessibilityLabel("More Quick Actions")
                 }
             }
