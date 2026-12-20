@@ -19,7 +19,9 @@ struct MistakeNotebook: View {
                         }.buttonStyle(.plain).font(.caption).foregroundStyle(.secondary)
                     }
                     Text(verbatim: item.question).fontWeight(.medium)
-                    Text(verbatim: "You chose “\(item.options[mistake.picked])”").foregroundStyle(.secondary)
+                    if let picked = mistake.picked {
+                        Text(verbatim: "You chose “\(item.options[picked])”").foregroundStyle(.secondary)
+                    } else { Text("Unanswered").foregroundStyle(.secondary) }
                     Text(verbatim: "Answer · " + item.options[item.correct]).foregroundStyle(CaelvyrTheme.deepViolet)
                     Text(verbatim: item.explanation)
                 }.textSelection(.enabled).padding(12).caelvyrCard(radius: 12)
@@ -89,7 +91,11 @@ struct DailyReview: View {
                 HStack {
                     ForEach(Flashcard.Rating.allCases, id: \.self) { rating in
                         Button(rating.rawValue) {
-                            do { try cards.rate(card, rating); advance() }
+                            do {
+                                try cards.rate(card, rating)
+                                advance()
+                                try library.noteActivity(for: subjectID)
+                            }
                             catch { problem = error.localizedDescription }
                         }.help(card.delayLabel(rating))
                     }

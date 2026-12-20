@@ -242,6 +242,7 @@ enum AgentRunTests {
         try await customQuickActions(client: client, reply: reply)
         try await testRecovery(client: client, reply: reply)
         try await study(client: client, reply: reply)
+        try await examReady(client: client, reply: reply)
         try await studyRegression(client: client)
         try await flashcards(client: client)
         try await memoryAndStudy(client: client, reply: reply)
@@ -437,6 +438,116 @@ enum AgentRunTests {
             }
         }
         print("Study destination labels, PDF limits, mixed exams, case-sensitive units and long tutor history passed.")
+    }
+
+    private static func examReady(client: NovaAPIClient, reply: String) async throws {
+        let key = "test.exam." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: key)!
+        let file = StudySaveFile(url: FileManager.default.temporaryDirectory.appendingPathComponent(key))
+        defer { defaults.removePersistentDomain(forName: key); try? file.write(nil) }
+        let library = StudyLibrary(defaults: defaults, saveFile: file)
+        let subject = library.subjects[0]
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let today = calendar.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 12))!
+        func date(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: today)! }
+        func plan(_ days: Int, start: Int = 0) -> StudyPlan {
+            StudyPlan(subject: subject, exam: date(days), now: date(start), calendar: calendar)
+        }
+        precondition(plan(-1).days.isEmpty && plan(0).days.count == 1 && plan(1).days.count == 2)
+        precondition(plan(2).remaining == 2 && plan(2).days.first?.task == "Mock exam")
+        precondition(plan(45).days.count == 7 && plan(6).days.last?.task == "Light review")
+        precondition(plan(5).days.dropFirst().map(\.task) == plan(5, start: 1).days.map(\.task))
+        var learner = subject
+        learner.study(at: today, calendar: calendar)
+        learner.study(at: today, calendar: calendar)
+        learner.study(at: date(1), calendar: calendar)
+        learner.study(at: date(2), calendar: calendar)
+        precondition(learner.streak?.length(at: date(3), calendar: calendar) == 3)
+        precondition(learner.streak?.length(at: date(4), calendar: calendar) == 0)
+        learner.study(at: date(4), calendar: calendar)
+        precondition(learner.streak?.days == 1)
+        learner.marks = Array(repeating: StudyMark(topic: "Old", correct: false), count: 4)
+        precondition(learner.readiness == nil)
+        learner.marks.append(StudyMark(topic: "Fresh", correct: true))
+        precondition(learner.readiness == 20 && learner.mastery.first?.status == "Revisit")
+        learner.marks += Array(repeating: StudyMark(topic: "Strong", correct: true), count: 29)
+        precondition(learner.readiness == 100 && learner.weakTopics.isEmpty && learner.mastery.count == 2)
+        precondition(learner.mastery.first?.status == "Keep testing" && learner.mastery.last?.status == "Mastered")
+        try library.schedule(date(5), for: subject.id)
+        precondition(StudyLibrary(defaults: defaults).subjects[0].examDate == Calendar.current.startOfDay(for: date(5)))
+        print("Exam schedules, daylight saving, streaks, readiness and the 30-answer mastery window passed.")
+
+        let provider = AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "fixture")
+        let session = StudySession(client: client, library: library) { provider }
+        session.lessonType = .teachBack
+        session.material = StudyMaterial(text: "Earth rotates once a day.")
+        AgentFixture.set(reply, reply)
+        session.start(subject)
+        try await wait { !session.busy }
+        precondition(session.hasLesson && library.subjects[0].streak == nil)
+        session.ask("The rotating Earth creates a day and a night.")
+        try await wait { !session.busy }
+        precondition(library.subjects[0].streak?.days == 1 && library.subjects[0].marks.isEmpty)
+        for body in AgentFixture.requests {
+            precondition(body.contains("teach-back practice") && !body.contains("\"tools\"") && !body.contains("examDate"))
+        }
+        try library.pause(session.checkpoint())
+        session.restart()
+        session.resume(from: library)
+        precondition(session.lessonType == .teachBack && session.dialogue.count == 3)
+        print("Teach-back prompts, follow-up, opt-in session restore and tool isolation passed.")
+
+        let rows = (0..<3).map {
+            StudyQuestion(topic: "Rotation", question: "Which answer \($0)?", options: ["A", "B", "C", "D"],
+                          correct: $0, explanation: "Example")
+        }
+        let json = String(decoding: try JSONEncoder().encode(rows), as: UTF8.self)
+        let data = try JSONSerialization.data(withJSONObject: ["choices": [["delta": ["content": json]]]])
+        AgentFixture.set("data: " + String(decoding: data, as: UTF8.self) + "\ndata: [DONE]\n")
+        session.restart()
+        session.tab = .practice
+        session.timerMinutes = 5
+        session.count = 3
+        session.start(subject)
+        try await wait { !session.busy }
+        guard var exam = session.exam, let deadline = exam.deadline else { preconditionFailure() }
+        precondition((290...300).contains(deadline.timeIntervalSinceNow))
+        session.choose(0)
+        session.index = 1
+        session.grade(in: library, subjectID: subject.id, at: deadline.addingTimeInterval(-1))
+        precondition(!session.graded)
+        exam.choose(1, for: 1, at: deadline)
+        precondition(exam.answers.isEmpty)
+        let saved = try session.checkpoint()
+        try library.pause(saved)
+        session.restart()
+        session.resume(from: library)
+        precondition(session.exam?.deadline == deadline && !session.graded)
+        session.grade(in: library, subjectID: subject.id, at: deadline)
+        session.grade(in: library, subjectID: subject.id, at: deadline)
+        precondition(session.graded && session.exam?.score == 1 && session.exam?.timedOut == true)
+        precondition(library.subjects[0].marks.count == 3 && library.subjects[0].notebook.count == 2)
+        precondition(library.subjects[0].notebook.allSatisfy { $0.picked == nil && $0.valid })
+        try library.reset(subject.id)
+        precondition(library.subjects[0].streak == nil && library.subjects[0].examDate != nil)
+        var payload = try JSONSerialization.jsonObject(with: JSONEncoder().encode(saved)) as! [String: Any]
+        var nested = payload["exam"] as! [String: Any]
+        nested["deadline"] = Date().addingTimeInterval(-60).timeIntervalSinceReferenceDate
+        payload["exam"] = nested
+        try JSONSerialization.data(withJSONObject: payload).write(to: file.url)
+        let reread = StudyLibrary(defaults: defaults, saveFile: file)
+        session.restart()
+        session.resume(from: reread)
+        precondition(session.graded && session.exam?.score == 1 && reread.subjects[0].marks.count == 3)
+        precondition(AgentFixture.requests.count == 1 && file.read() == nil)
+        nested.removeValue(forKey: "deadline")
+        payload["exam"] = nested
+        try JSONSerialization.data(withJSONObject: payload).write(to: file.url)
+        precondition(file.read()?.exam?.deadline == nil && file.read()?.exam?.answers == [0: 0])
+        try reread.schedule(nil, for: subject.id)
+        precondition(reread.subjects[0].examDate == nil)
+        print("Mock deadlines, skipped questions, single grading, expired resume and legacy untimed checkpoints passed.")
     }
 
     private static func study(client: NovaAPIClient, reply: String) async throws {

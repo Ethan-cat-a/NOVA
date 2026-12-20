@@ -25,7 +25,7 @@ final class StudyWindow: NSObject, NSWindowDelegate {
             }
             return
         }
-        let session = StudySession(passage: passage)
+        let session = StudySession(passage: passage, library: .shared)
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 550, height: 616),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
@@ -47,12 +47,14 @@ final class StudyWindow: NSObject, NSWindowDelegate {
         alert.messageText = "Leave this study session?"
         if session.canPause {
             let replace = StudyLibrary.shared.paused != nil ? " This replaces your previously saved session." : ""
-            alert.informativeText = "Save the material, included image, notes and progress on this Mac? Any pending request will stop." + replace
+            let clock = session.exam?.deadline == nil ? "" : " The exam timer keeps running while closed."
+            alert.informativeText = "Save the material, included image, notes and progress on this Mac? Any pending request will stop." + clock + replace
             alert.addButton(withTitle: "Save & Close")
             alert.addButton(withTitle: "Keep Studying").keyEquivalent = "\u{1b}"
             alert.addButton(withTitle: "Discard")
             switch alert.runModal() {
             case .alertFirstButtonReturn:
+                guard session.canPause else { return true }
                 do { try StudyLibrary.shared.pause(session.checkpoint()); return true }
                 catch { session.problem = error.localizedDescription; return false }
             case .alertThirdButtonReturn: return true
@@ -261,7 +263,7 @@ private struct StudyProfileEditor: View {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 if exists {
                     Menu("Manage") {
-                        Button("Reset scores…") { resetting = true }.disabled(item.marks.isEmpty)
+                        Button("Reset scores…") { resetting = true }.disabled(item.marks.isEmpty && item.streak == nil)
                         Button("Remove subject…", role: .destructive) { deleting = true }.disabled(library.subjects.count <= 1)
                     }.fixedSize()
                 }
@@ -279,9 +281,9 @@ private struct StudyProfileEditor: View {
                 catch { problem = error.localizedDescription }
             }
         }
-        .confirmationDialog("Clear scores and mistakes and reset adaptive difficulty?", isPresented: $resetting, titleVisibility: .visible) {
+        .confirmationDialog("Clear scores, mistakes and streak? This resets adaptive difficulty.", isPresented: $resetting, titleVisibility: .visible) {
             Button("Reset scores", role: .destructive) {
-                do { try library.reset(item.id); item.marks = [] }
+                do { try library.reset(item.id); item.marks = []; item.streak = nil }
                 catch { problem = error.localizedDescription }
             }
         }
@@ -301,7 +303,7 @@ private struct StudySourceView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Text(practice ? "Practice exam" : "Study material")
+                Text(practice ? (session.timerMinutes > 0 ? "Mock exam" : "Practice exam") : "Study material")
                     .font(.system(size: 16, weight: .semibold, design: .rounded))
                 Spacer()
                 Button { picking = true } label: { Label("Add file", systemImage: "paperclip") }
@@ -356,7 +358,7 @@ private struct StudySourceView: View {
                             .font(.caption).foregroundStyle(CaelvyrTheme.secondaryInk)
                     }
                     Spacer()
-                    StudyPrimary(title: practice ? "Create exam" : session.lessonType == .tutor ? "Start tutoring" : "Explain",
+                    StudyPrimary(title: practice ? (session.timerMinutes > 0 ? "Create mock exam" : "Create exam") : session.lessonType.startTitle,
                                  icon: practice ? "checklist" : "sparkles") { session.start(subject) }
                         .disabled(!session.canStart)
                 }
@@ -414,8 +416,13 @@ private struct StudySourceView: View {
         Group {
             if practice {
                 HStack {
-                    Text("Questions").font(.callout.weight(.medium))
+                    Picker("Timer", selection: $session.timerMinutes) {
+                        Text("Untimed").tag(0)
+                        ForEach([5, 10, 15, 30], id: \.self) { Text("\($0) min").tag($0) }
+                    }.labelsHidden().frame(width: 106).accessibilityLabel("Exam timer")
+                        .help("Starts when questions appear and keeps running if you save and close. Blank answers count as missed.")
                     Spacer()
+                    Text("Questions").font(.callout.weight(.medium))
                     Picker("Questions", selection: $session.count) {
                         ForEach([3, 5, 10], id: \.self) { Text("\($0)").tag($0) }
                     }.labelsHidden().pickerStyle(.segmented).frame(width: 168)
@@ -425,8 +432,9 @@ private struct StudySourceView: View {
                     Picker("Lesson", selection: $session.lessonType) {
                         Text("Tutor").tag(StudyActivity.tutor)
                         Text("Explain").tag(StudyActivity.explain)
-                    }.labelsHidden().pickerStyle(.segmented).frame(width: 160)
-                    Text(session.lessonType == .tutor ? "One guiding question at a time." : "Steps and a worked example.")
+                        Text("Teach Me Back").tag(StudyActivity.teachBack)
+                    }.labelsHidden().pickerStyle(.segmented).frame(width: 250)
+                    Text(session.lessonType.hint).fixedSize(horizontal: false, vertical: true)
                         .font(.callout).foregroundStyle(CaelvyrTheme.secondaryInk)
                 }
             }

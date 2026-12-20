@@ -44,9 +44,18 @@ struct StudyQuestion: Codable, Equatable {
 struct StudyExam: Codable {
     let questions: [StudyQuestion]
     private(set) var answers: [Int: Int] = [:]
-    var complete: Bool { !questions.isEmpty && answers.count == questions.count }
+    var deadline: Date?
+    private(set) var timedOut: Bool?
+    var complete: Bool { !questions.isEmpty && (answers.count == questions.count || timedOut == true) }
 
-    mutating func choose(_ choice: Int, for index: Int) {
+    func expired(at now: Date) -> Bool { deadline.map { now >= $0 } ?? false }
+
+    mutating func finishIfExpired(at now: Date) {
+        if expired(at: now) { timedOut = true }
+    }
+
+    mutating func choose(_ choice: Int, for index: Int, at now: Date = Date()) {
+        guard !expired(at: now), timedOut != true else { return }
         guard questions.indices.contains(index), questions[index].options.indices.contains(choice) else { return }
         answers[index] = choice
     }
@@ -74,7 +83,9 @@ struct StudySubject: Identifiable, Codable, Equatable {
     var notes = ""
     var marks: [StudyMark] = []
 
-    // Optional for subjects created before 4.1.
+    // Missing fields decode as nil for earlier libraries.
+    var examDate: Date?
+    var streak: StudyStreak?
     var mistakes: [StudyMistake]?
     var notebook: [StudyMistake] { mistakes ?? [] }
 
@@ -96,10 +107,12 @@ struct StudySubject: Identifiable, Codable, Equatable {
         var id: String { name }
     }
 
-    var weakTopics: [Topic] {
+    var weakTopics: [Topic] { mastery.filter { $0.correct < $0.total } }
+
+    var mastery: [Topic] {
         Dictionary(grouping: marks.suffix(30), by: { $0.topic }).values.compactMap { group in
             let correct = group.filter(\.correct).count
-            guard let last = group.last, correct < group.count else { return nil }
+            guard let last = group.last else { return nil }
             return Topic(name: last.topic, correct: correct, total: group.count)
         }.sorted {
             let left = $0.correct * $1.total, right = $1.correct * $0.total
@@ -180,20 +193,38 @@ final class StudyLibrary: ObservableObject {
         } else {
             item.marks = []
             item.mistakes = nil
+            item.streak = nil
             updated.append(item)
         }
         try save(updated)
     }
 
-    func record(_ exam: StudyExam, for id: UUID) throws {
+    func schedule(_ date: Date?, for id: UUID) throws {
+        guard let index = subjects.firstIndex(where: { $0.id == id }) else { throw StudyError.invalidSubject }
+        var updated = subjects
+        updated[index].examDate = date.map { Calendar.current.startOfDay(for: $0) }
+        try save(updated)
+    }
+
+    func noteActivity(for id: UUID, at now: Date = Date()) throws {
+        guard let index = subjects.firstIndex(where: { $0.id == id }) else { return }
+        var updated = subjects
+        updated[index].study(at: now)
+        if updated[index].streak != subjects[index].streak { try save(updated) }
+    }
+
+    func record(_ exam: StudyExam, for id: UUID, at now: Date = Date()) throws {
         guard exam.complete, let index = subjects.firstIndex(where: { $0.id == id }) else { throw StudyError.invalidExam }
         var updated = subjects
         var notebook = updated[index].notebook
         for (i, item) in exam.questions.enumerated() {
-            guard item.valid, let picked = exam.answers[i] else { throw StudyError.invalidExam }
+            let picked = exam.answers[i]
+            guard item.valid, picked.map({ item.options.indices.contains($0) }) ?? (exam.timedOut == true)
+            else { throw StudyError.invalidExam }
             notebook.removeAll { $0.id == item.card.key }
             if !exam.correct(i) { notebook.insert(StudyMistake(item: item, picked: picked), at: 0) }
         }
+        if !exam.answers.isEmpty { updated[index].study(at: exam.timedOut == true ? exam.deadline ?? now : now) }
         updated[index].mistakes = Array(notebook.prefix(30))
         updated[index].marks = Array((updated[index].marks + exam.marks).suffix(200))
         try save(updated)
@@ -210,6 +241,7 @@ final class StudyLibrary: ObservableObject {
         var updated = subjects
         guard let index = updated.firstIndex(where: { $0.id == id }) else { return }
         updated[index].marks = []
+        updated[index].streak = nil
         updated[index].mistakes = nil
         try save(updated)
     }
@@ -223,7 +255,7 @@ final class StudyLibrary: ObservableObject {
 }
 
 enum StudyActivity: String, CaseIterable, Codable {
-    case tutor = "Tutor", explain = "Explain", exam = "Practice"
+    case tutor = "Tutor", explain = "Explain", teachBack = "Teach Me Back", exam = "Practice"
 
     func messages(subject: StudySubject, includeNotes: Bool, source: String, count: Int, image: Bool, pages: [Int] = [], retest: Bool = false) -> [NovaAPIMessage] {
         let job: String
@@ -237,6 +269,14 @@ enum StudyActivity: String, CaseIterable, Codable {
             job = """
             Teach this topic in short steps and give one worked example. For formulas define each term, show substitutions
             and check units. For diagrams walk through the parts and relationships. Flag missing or uncertain details.
+            """
+        case .teachBack:
+            job = """
+            Use teach-back practice. First ask the learner to explain ONE central concept from the material
+            in their own words as if teaching a beginner. Wait for their attempt without revealing the answer.
+            After each attempt, briefly name what they got right, identify one specific gap or misconception
+            if present, and ask them to revise or apply it with a concrete example. Check against the supplied
+            material. If the source is insufficient, say what is uncertain. Never invent a grade or a mistake.
             """
         case .exam:
             job = """

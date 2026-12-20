@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.1.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.2.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -24,6 +24,7 @@ Press **⌘K** in Caelvyr and choose **Study**, or open it from the sidebar or *
 2. For a diagram or equation on macOS 14 or later, choose **Capture area**, pick one window or display, then drag over just the part you want. Choose **Use region**. On macOS 13, use **⇧⌘4** to save a screenshot and add it as a file instead.
 3. Check symbols and correct the recognized text. Caelvyr Cloud uses text only, so describe shapes and arrows in words. With a compatible direct vision model you can select **Send this image too** for a preview up to 4 MB. The chosen image is included again with lesson follow-ups.
 4. Choose **Tutor** for a guiding question. Answer in your own words or ask for a hint. **Show solution** requests the full answer. Choose **Explain** to start with a worked example instead.
+5. To test your understanding, choose **Teach Me Back**. Explain the concept as if teaching a beginner. Caelvyr can point out a gap and ask for an example or a revision. Check feedback against your source. Each turn uses your selected provider.
 
 If the model cites a page, click the **Page** button beneath the explanation to see the text Caelvyr extracted. A link confirms that the page was included. Check the passage yourself to confirm that it supports the answer. Editing the extracted text turns off page links.
 
@@ -33,11 +34,20 @@ To start from another app, select an equation and press **⌃⇧Space**. Choose 
 
 Choose **Practice** or **Practice this** after a lesson. Choose 3, 5 or 10 questions and click **Create exam**. You may get fewer if the material is short or some questions are unusable. Answer every question, then grade the exam. Caelvyr compares your answers locally with the model’s key. Check the explanations against your original material, especially before saving missed questions as cards.
 
-**Review** shows your subject’s due cards, next review time and missed topics from the last 30 answers. Click **Practice** beside a topic to put its name in the input. Add any source material you want the exam to use. Existing flashcards stay in **⌘K → Flashcards → All cards**. Choose **… → Move to deck** beside a card to file it without changing its schedule.
+Leave the timer on **Untimed** for regular practice. For a mock exam, pick 5, 10, 15 or 30 minutes and click **Create mock exam**. The clock starts when the questions appear. You can finish early by marking the exam. The deadline stays fixed if the Mac sleeps or you save and close. When time runs out, blank questions count as missed and appear in your Mistake Notebook. A saved exam that expires while closed is marked when you resume it.
+
+**Review** shows your subject’s due cards and recent progress. Expand **Mastery map** and click **Practice** beside a topic to put its name in the input. Add any source material you want the exam to use. Existing flashcards stay in **⌘K → Flashcards → All cards**. Choose **… → Move to deck** beside a card to file it without changing its schedule.
 
 - **Daily Review** appears when you have missed questions or due cards. It mixes up to five items in this subject and runs locally. Answer each question or reveal and rate a card. Each answer counts immediately, even if you close the review early.
 - Expand **Mistake Notebook** to check the choice you made and the explanation. It stores up to 30 distinct misses per subject. Answer the same question correctly to clear it, or click **Remove** to hide it without changing your score.
 - **Smart Retest** replaces the Practice input with up to five recent missed questions, correct answers and explanations. Edit this material and check the provider. **Create exam** asks for new problems about those concepts. A different question on the same topic leaves the original mistake in your notebook.
+
+### Plan for an exam
+
+- Choose **Review → Set exam date** and click **Save plan**. Click the countdown to see your next seven days or the remaining days through the exam, whichever is shorter. The suggested tasks adapt to your subject’s recent topics and missed questions. You start each activity yourself. **Clear date** removes the plan and keeps your progress.
+- **Exam readiness** shows the percentage correct across up to 30 recent graded answers, including Daily Review questions and timed misses. It appears after five answers. Flashcard ratings and lesson feedback don’t affect it. Use it to choose what to practice. An actual exam may cover different material.
+- The **Mastery map** lists topics from those same answers, weakest first. Topics with fewer than three attempts show **Keep testing**. After three attempts, below 60% shows **Revisit**, 60% to under 80% shows **Building**, and 80% or higher shows **Mastered**.
+- A subject earns one streak day when you receive an explanation, get a reply to a lesson follow-up, rate a subject card or complete graded practice with at least one answer. Study again the next calendar day to keep it going. Streaks begin with activity in 4.2.0.
 
 ### Save a session
 
@@ -50,7 +60,7 @@ Reopen Study with an empty Learn or Practice input. **Resume** reopens the sessi
 - Open the subject menu and choose **Edit subject and memory** to add goals or preferences. Use **Preview** and **Include subject memory** to share those notes for one lesson or exam. Study keeps regular chat memory, other subjects and Agent tools out of requests.
 - Check the provider shown before starting. Study uses Precision for lessons and exams. It sends the subject name, current difficulty, reviewed material and any options you enabled. Follow-ups include the original material, the opening response and up to four recent exchanges. Model requests can use credits or incur provider fees. Grading and flashcard review work locally.
 - Each subject starts at Standard. After three answers, the latest ten determine the next difficulty. Below 60% gives Foundations, 80% or higher gives Challenge and the rest stay at Standard.
-- Subject names, notes, the Mistake Notebook and up to 200 recent topic results per subject stay on this Mac. Resetting scores clears the notebook. Removing a subject deletes its saved session. Use **Edit subject and memory → Manage** to reset scores or remove a subject. Removing a subject keeps its cards in **All cards**. If multiple unfiled cards have the same question, each has a copy number. You can change either answer without renaming the question. Ending a lesson or discarding an exam clears unsaved progress.
+- Subject names, notes, the Mistake Notebook and up to 200 recent topic results per subject stay on this Mac. Resetting scores clears the notebook and streak but keeps the exam date. Dates, streaks and readiness calculations stay on this Mac. Removing a subject deletes its saved session. Use **Edit subject and memory → Manage** to reset scores or remove a subject. Removing a subject keeps its cards in **All cards**. If multiple unfiled cards have the same question, each has a copy number. You can change either answer without renaming the question. Ending a lesson or discarding an exam clears unsaved progress.
 
 ## Choose what Caelvyr remembers
 

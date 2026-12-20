@@ -614,9 +614,10 @@ struct QuickStartGuideView: View {
                 }
 
                 guideSection("Study", icon: "graduationcap.fill") {
-                    guideStep("Learn", "Press ⌘K and choose Study. Pick a subject, add material and choose Tutor or Explain. For PDFs, select up to 12 pages. Click a page link to check the excerpt.")
+                    guideStep("Learn", "Press ⌘K and choose Study. Pick a subject and add material. Try Tutor, Explain or Teach Me Back for feedback on your own explanation. For PDFs, select up to 12 pages. Click a page link to check the excerpt.")
                     guideStep("Resume", "Close Study and choose Save & Close to keep one unfinished lesson or exam on this Mac. Reopen Study and click Resume.")
-                    guideStep("Practice", "Create a short exam or select text and choose … → Practice in Study. Check the answer key against your source.")
+                    guideStep("Practice", "Leave Practice untimed or choose a timer for a mock exam. The clock starts when the questions appear and runs even while closed. Blank answers count as missed.")
+                    guideStep("Exam plan", "Choose Review → Set exam date for a daily plan. Expand the mastery map for topics to practice. Readiness shows recent accuracy after five answers.")
                     guideStep("Review", "Daily Review mixes missed questions with due cards. Open the Mistake Notebook to see answers, or choose Smart Retest to prepare new questions.")
                 }
 

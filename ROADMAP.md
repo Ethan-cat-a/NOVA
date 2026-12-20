@@ -31,6 +31,8 @@ The Mac 4.0.0 preview adds [Study](Caelvyr/USER_GUIDE.md#study) with local subje
 
 The [Mac 4.1.0](Caelvyr/RELEASE_NOTES_v4.1.0.md) keeps the same three Study tabs. Learn and Practice can resume a saved session and show sources for selected PDF pages. Review combines local daily practice, a collapsible Mistake Notebook and Smart Retest.
 
+[Caelvyr 4.2.0 for Mac](Caelvyr/RELEASE_NOTES_v4.2.0.md) adds Teach Me Back, optional timed practice, a countdown and study plan, topic mastery, study streaks and an exam readiness estimate based on recent answers.
+
 ## Gemini’s five suggestions
 
 ### Terminal error fixer

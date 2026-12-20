@@ -2,9 +2,9 @@ import Foundation
 
 struct StudyMistake: Codable, Equatable, Identifiable {
     let item: StudyQuestion
-    let picked: Int
+    let picked: Int?
     var id: String { item.card.key }
-    var valid: Bool { item.valid && item.options.indices.contains(picked) && picked != item.correct }
+    var valid: Bool { item.valid && (picked.map { item.options.indices.contains($0) && $0 != item.correct } ?? true) }
 }
 
 extension StudyQuestion {
@@ -33,7 +33,7 @@ struct StudyCheckpoint: Codable {
               lessonType != .exam, !includeImage || (material.image != nil && provider.provider != .caelvyrCloud)
         else { return false }
         if let exam {
-            return context.isEmpty && dialogue.isEmpty && (1...10).contains(exam.questions.count) &&
+            return exam.timedOut != true && context.isEmpty && dialogue.isEmpty && (1...10).contains(exam.questions.count) &&
                 exam.questions.allSatisfy(\.valid) && exam.questions.indices.contains(index) &&
                 exam.answers.allSatisfy { exam.questions.indices.contains($0.key) && (0..<4).contains($0.value) } &&
                 (0..<index).allSatisfy { exam.answers[$0] != nil }

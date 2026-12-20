@@ -66,6 +66,7 @@ final class StudySession: ObservableObject {
     @Published var includeNotes = false
     @Published var lessonType: StudyActivity = .tutor
     @Published var count = 5
+    @Published var timerMinutes = 0
     @Published private(set) var exam: StudyExam?
     @Published private(set) var graded = false
     @Published var index = 0
@@ -85,13 +86,15 @@ final class StudySession: ObservableObject {
 
     private let configuration: @MainActor () -> AIProviderConfiguration
     private let client: NovaAPIClient
+    private let library: StudyLibrary?
     private var task: Task<Void, Never>?
     private var revision = UUID()
     private var context: [NovaAPIMessage] = []
     private var sharedImage: Data?
 
-    init(passage: String = "", client: NovaAPIClient? = nil,
+    init(passage: String = "", client: NovaAPIClient? = nil, library: StudyLibrary? = nil,
          configuration: @escaping @MainActor () -> AIProviderConfiguration = { NovaAccountStore.shared.aiProviderConfiguration }) {
+        self.library = library
         self.configuration = configuration
         self.client = client ?? .shared
         self.provider = configuration()
@@ -178,6 +181,7 @@ final class StudySession: ObservableObject {
         includeNotes = saved.includeNotes
         includeImage = saved.includeImage
         sharedImage = includeImage ? material.image : nil
+        if let exam, exam.expired(at: Date()) { grade(in: library, subjectID: saved.subjectID) }
         if hasLesson && provider != configuration() {
             notice = "Your provider changed. Restore the original provider to continue this lesson."
         }
@@ -278,6 +282,7 @@ final class StudySession: ObservableObject {
         revision = token
         let target = provider
         let requested = count
+        let minutes = timerMinutes
         problem = nil
         notice = nil
         working = activity == .exam ? .exam : .lesson
@@ -302,7 +307,8 @@ final class StudySession: ObservableObject {
                 let answer = StudyPage.citations(text, pages: self.material.sources).text
                 if activity == .exam {
                     let questions = try StudyQuestion.parse(answer, limit: requested)
-                    self.exam = StudyExam(questions: questions)
+                    let deadline = minutes > 0 ? Date().addingTimeInterval(TimeInterval(minutes * 60)) : nil
+                    self.exam = StudyExam(questions: questions, deadline: deadline)
                     self.index = 0
                     if questions.count < requested { self.notice = "Received \(questions.count) usable questions out of \(requested)." }
                 } else {
@@ -314,6 +320,9 @@ final class StudySession: ObservableObject {
                         self.sharedImage = image
                     }
                     self.dialogue.append(.init(role: "assistant", content: answer))
+                    if let chosen = self.chosen, question != nil || activity == .explain {
+                        try self.library?.noteActivity(for: chosen)
+                    }
                 }
             } catch {
                 guard let self, self.revision == token, !Task.isCancelled else { return }
@@ -328,12 +337,15 @@ final class StudySession: ObservableObject {
         exam?.choose(choice, for: index)
     }
 
-    func grade(in library: StudyLibrary, subjectID: UUID) {
-        guard !graded, let exam, exam.complete else { return }
+    func grade(in library: StudyLibrary, subjectID: UUID, at now: Date = Date()) {
+        guard !graded, var exam, chosen == subjectID else { return }
+        exam.finishIfExpired(at: now)
+        guard exam.complete else { return }
         do {
-            try library.record(exam, for: subjectID)
+            try library.record(exam, for: subjectID, at: now)
+            self.exam = exam
             graded = true
-            notice = nil
+            notice = exam.timedOut == true ? "Time’s up. Unanswered questions count as missed." : nil
             problem = nil
         } catch { problem = error.localizedDescription }
     }

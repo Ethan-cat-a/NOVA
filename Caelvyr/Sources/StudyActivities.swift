@@ -53,7 +53,7 @@ struct StudyLessonView: View {
                 }.buttonStyle(LavenderButtonStyle())
             }
             HStack {
-                TextField("Your answer or follow-up…", text: $session.draft, axis: .vertical)
+                TextField(session.lessonType == .teachBack ? "Explain it in your own words…" : "Your answer or follow-up…", text: $session.draft, axis: .vertical)
                     .lineLimit(1...4).textFieldStyle(.plain).padding(12).caelvyrCard(radius: 14)
                     .onSubmit { session.ask(session.draft) }
                 Button { session.ask(session.draft) } label: {
@@ -99,7 +99,11 @@ struct StudyExamView: View {
             HStack {
                 Text("Question \(index + 1) of \(exam.questions.count)").font(.headline)
                 Spacer()
-                Text("\(exam.answers.count) answered").font(.callout).foregroundStyle(CaelvyrTheme.secondaryInk)
+                if let deadline = exam.deadline {
+                    StudyClock(deadline: deadline) { session.grade(in: library, subjectID: subject.id) }
+                } else {
+                    Text("\(exam.answers.count) answered").font(.callout).foregroundStyle(CaelvyrTheme.secondaryInk)
+                }
             }
             ProgressView(value: Double(exam.answers.count), total: Double(exam.questions.count))
             ScrollView {
@@ -161,6 +165,7 @@ struct StudyExamView: View {
                             Label(item.topic, systemImage: exam.correct(i) ? "checkmark.circle.fill" : "arrow.counterclockwise.circle")
                                 .font(.caption.bold()).foregroundStyle(exam.correct(i) ? .green : CaelvyrTheme.deepViolet)
                             Text(verbatim: item.question).font(.body.weight(.semibold))
+                            if exam.answers[i] == nil { Text("Unanswered").foregroundStyle(.secondary) }
                             if !exam.correct(i), let picked = exam.answers[i] {
                                 Text(verbatim: "You chose “" + item.options[picked] + "”").foregroundStyle(.secondary)
                             }
@@ -197,8 +202,14 @@ struct StudyReview: View {
     @ObservedObject var cards: FlashcardStore
     let subject: StudySubject
     private enum Sheet: Identifiable {
-        case deck, daily([DailyPrompt])
-        var id: String { if case .deck = self { return "deck" }; return "daily" }
+        case deck, daily([DailyPrompt]), plan
+        var id: String {
+            switch self {
+            case .deck: return "deck"
+            case .daily: return "daily"
+            case .plan: return "plan"
+            }
+        }
     }
     @State private var sheet: Sheet?
 
@@ -209,26 +220,28 @@ struct StudyReview: View {
             let prompts = DailyPrompt.plan(subject, cards: deck, now: clock.date)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 5) {
-                            if prompts.isEmpty {
-                                Text("\(due) due now").font(.title3.bold())
-                                Text("\(deck.count) cards · \(subject.name)").font(.callout)
-                                if let next = deck.first(where: { $0.due > clock.date }) {
-                                    Text("Next · \(next.due.formatted(date: .abbreviated, time: .shortened))").font(.caption)
+                    if !prompts.isEmpty || !deck.isEmpty {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 5) {
+                                if prompts.isEmpty {
+                                    Text("\(due) due now").font(.title3.bold())
+                                    Text("\(deck.count) cards · \(subject.name)").font(.callout)
+                                    if let next = deck.first(where: { $0.due > clock.date }) {
+                                        Text("Next · \(next.due.formatted(date: .abbreviated, time: .shortened))").font(.caption)
+                                    }
+                                } else {
+                                    Text("Daily Review").font(.system(size: 20, weight: .bold, design: .rounded))
+                                    Text("\(prompts.count) \(prompts.count == 1 ? "question" : "questions") · ~\(prompts.count) min").font(.callout)
                                 }
+                            }.foregroundStyle(CaelvyrTheme.deepViolet)
+                            Spacer()
+                            if prompts.isEmpty {
+                                StudyPrimary(title: "Open deck", icon: "rectangle.stack") { sheet = .deck }
                             } else {
-                                Text("Daily Review").font(.system(size: 20, weight: .bold, design: .rounded))
-                                Text("\(prompts.count) \(prompts.count == 1 ? "question" : "questions") · ~\(prompts.count) min").font(.callout)
+                                StudyPrimary(title: "Start", icon: "play.fill") { sheet = .daily(prompts) }
                             }
-                        }.foregroundStyle(CaelvyrTheme.deepViolet)
-                        Spacer()
-                        if prompts.isEmpty {
-                            StudyPrimary(title: "Open deck", icon: "rectangle.stack") { sheet = .deck }
-                        } else {
-                            StudyPrimary(title: "Start", icon: "play.fill") { sheet = .daily(prompts) }
-                        }
-                    }.padding(16).caelvyrCard()
+                        }.padding(16).caelvyrCard()
+                    }
                     if !prompts.isEmpty && !deck.isEmpty {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -242,64 +255,33 @@ struct StudyReview: View {
                             Button("Open deck") { sheet = .deck }.buttonStyle(LavenderButtonStyle())
                         }
                     }
+                    StudyPlanRow(subject: subject, now: clock.date) { sheet = .plan }
                     if !subject.notebook.isEmpty {
                         MistakeNotebook(session: session, library: library, subject: subject)
-                    }
-                    if deck.isEmpty && subject.marks.isEmpty {
-                        Text("Save missed questions after an exam, or select text and choose Make flashcards. Pick this subject before saving.")
-                            .font(.callout).foregroundStyle(CaelvyrTheme.secondaryInk)
                     }
                     if subject.marks.isEmpty && deck.isEmpty {
                         VStack(spacing: 10) {
                             Image(systemName: "chart.bar").font(.title).foregroundStyle(CaelvyrTheme.violet)
                             Text("See where to focus").font(.headline)
-                            Text("Finish a practice exam to see topics to revisit.").foregroundStyle(.secondary)
+                            Text("Finish an exam to see your strongest topics and what to practice next.").multilineTextAlignment(.center).foregroundStyle(.secondary)
                             Button("Practice now") { session.tab = .practice }.buttonStyle(LavenderButtonStyle())
                         }.frame(maxWidth: .infinity).padding(.vertical, 24)
                     } else if !subject.marks.isEmpty {
-                        progress
+                        StudyMasteryView(subject: subject, session: session)
+                    }
+                    if deck.isEmpty {
+                        Button("Open flashcards") { sheet = .deck }.buttonStyle(.plain)
+                            .font(.callout).foregroundStyle(CaelvyrTheme.deepViolet)
                     }
                 }.padding(1)
             }
         }
         .sheet(item: $sheet) { route in
             switch route {
+            case .plan: StudyPlanEditor(library: library, subject: subject)
             case .deck: FlashcardReview(store: cards, subject: subject)
             case .daily(let prompts):
                 DailyReview(prompts: prompts, subjectID: subject.id, library: library, cards: cards)
-            }
-        }
-    }
-
-    private var progress: some View {
-        let recent = subject.marks.suffix(10)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Recent answers").font(.headline)
-                Spacer()
-                Text("\(recent.filter(\.correct).count) of \(recent.count) correct").font(.callout)
-            }
-            HStack(spacing: 4) {
-                ForEach(Array(recent.enumerated()), id: \.offset) { _, mark in
-                    Capsule().fill(mark.correct ? CaelvyrTheme.violet : CaelvyrTheme.lavender)
-                        .frame(height: 8)
-                }
-            }.accessibilityHidden(true)
-            Text("Difficulty adjusts after three answers using up to ten recent marks.").font(.caption).foregroundStyle(.secondary)
-            Text("Topics to revisit").font(.headline).padding(.top, 4)
-            if subject.weakTopics.isEmpty { Text("No missed questions in your last 30 answers.").foregroundStyle(.secondary) }
-            ForEach(subject.weakTopics) { topic in
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(verbatim: topic.name).font(.body.weight(.medium))
-                        Text("\(topic.correct) of \(topic.total) correct").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button("Practice") {
-                        session.replace(StudyMaterial(text: topic.name, label: "Topic to revisit"))
-                        session.tab = .practice
-                    }.buttonStyle(LavenderButtonStyle()).help("Replace the input with this topic. Review it before creating an exam.")
-                }.padding(12).caelvyrCard(radius: 12)
             }
         }
     }

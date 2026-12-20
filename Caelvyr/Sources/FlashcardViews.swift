@@ -193,6 +193,7 @@ struct FlashcardReview: View {
                         do {
                             try store.rate(card, rating)
                             revealedID = nil
+                            if let id = card.subjectID { try libraryStore.noteActivity(for: id) }
                             error = nil
                         } catch { self.error = error.localizedDescription }
                     } label: {
