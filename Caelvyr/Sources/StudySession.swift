@@ -16,19 +16,24 @@ struct StudyMaterial: Codable {
         pages.map(\.section).joined(separator: "\n\n") == text ? pages : []
     }
 
+    static func loadImage(_ url: URL, maxPixels: Int) async throws -> CGImage {
+        return try await Task.detached(priority: .userInitiated) {
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let crop = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: maxPixels
+                  ] as CFDictionary) else { throw ContextCaptureError.unsupportedFile }
+            return crop
+        }.value
+    }
+
     static func load(_ url: URL, pdfPages: [Int]? = nil) async throws -> Self {
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true {
-            return try await Task.detached(priority: .userInitiated) {
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-                      let crop = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                        kCGImageSourceCreateThumbnailFromImageAlways: true,
-                        kCGImageSourceCreateThumbnailWithTransform: true,
-                        kCGImageSourceThumbnailMaxPixelSize: 1536
-                      ] as CFDictionary) else { throw ContextCaptureError.unsupportedFile }
-                return try await fromImage(crop, name: url.lastPathComponent)
-            }.value
+            let image = try await loadImage(url, maxPixels: 1536)
+            return try await fromImage(image, name: url.lastPathComponent)
         }
         let item = try await ContextTextExtractor.readFile(at: url, pdfPages: pdfPages)
         return Self(text: item.extractedText, label: item.name, truncated: item.wasTruncated, pageWarning: item.pageWarning, pages: item.pdfPages)

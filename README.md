@@ -20,7 +20,7 @@
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-4.4.0-7C3AED?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-4.5.0-7C3AED?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -126,6 +126,8 @@
 > To install on Mac, open the 4.4.0 DMG and drag **Caelvyr.app** into **Applications**. This free build is ad-hoc signed. Apple hasn’t notarized it, so you may need to approve it under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
+
+[4.5.0 source preview](Caelvyr/RELEASE_NOTES_v4.5.0.md) adds [Ask Screen](Caelvyr/USER_GUIDE.md#ask-screen). Press **⌃⇧S**, select a region and check the text before asking a question in the bubble.
 
 [Caelvyr 4.4.0 for Mac](Caelvyr/RELEASE_NOTES_v4.4.0.md) adds [Quick Reply](Caelvyr/USER_GUIDE.md#quick-reply). Highlight a message, choose a tone and edit the draft in the bubble. Copy it or confirm an insertion point in another app.
 

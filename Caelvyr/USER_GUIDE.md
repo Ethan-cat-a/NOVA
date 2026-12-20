@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.4.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.5.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,16 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Ask Screen
+
+1. Press **Control–Shift–S** anywhere. If another app uses that shortcut, open **Quick tools → Ask Screen** or search for **Ask Screen** in Caelvyr with **⌘K**.
+2. On macOS 14 or later, pick one window or display. Caelvyr takes one snapshot. On macOS 13, select a saved screenshot. Drag over the area you need and click **Use region**.
+3. Review the text recognized on your Mac. Remove private details, fix mistakes or type missing details. **Copy text** works locally. **Retake** starts over.
+4. Check the destination shown below **Ask Screen**. Caelvyr Cloud uses text only. With a compatible direct vision model, **Include crop** shares the selected image up to 4 MiB, even if there is no readable text. **Editing text does not redact the image.** Leave the box unchecked to share text only.
+5. Type a question or choose **Explain**, **Fix error** or **Summarize** to fill it in. Click **Ask** or press Return in the question field. Rapid answers in the bubble. Fix error asks for advice and runs no commands.
+
+Each follow-up, retry or continuation includes the reviewed material, including the crop if enabled. Requests may use credits or incur provider charges. Close the bubble to discard the capture. **Save to chat** stores the text conversation on your Mac and omits the image. The answer may still describe what was visible.
 
 ## Quick Reply
 

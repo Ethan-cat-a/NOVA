@@ -445,6 +445,7 @@ private struct StudySourceView: View {
 
 struct StudyCropEditor: View {
     let capture: StudyCrop
+    var onCancel: (() -> Void)? = nil
     let onUse: (CGImage) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var rect: CGRect = .zero
@@ -474,10 +475,10 @@ struct StudyCropEditor: View {
                 .frame(maxWidth: .infinity)
             HStack {
                 Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancel") { if let onCancel { onCancel() } else { dismiss() } }.keyboardShortcut(.cancelAction)
                 StudyPrimary(title: "Use region", icon: "crop") {
                     guard let region = capture.region(rect, scale: scale) else { return }
-                    dismiss()
+                    if onCancel == nil { dismiss() }
                     onUse(region)
                 }.disabled(rect.width < 5 || rect.height < 5)
             }

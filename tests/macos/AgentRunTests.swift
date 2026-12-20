@@ -243,6 +243,7 @@ enum AgentRunTests {
         try await testRecovery(client: client, reply: reply)
         try await study(client: client, reply: reply)
         try await quickReply(client: client, reply: reply)
+        try await askScreen(client: client, reply: reply)
         try await everydayTools(client: client, reply: reply)
         try await examReady(client: client, reply: reply)
         try await studyRegression(client: client)
@@ -440,6 +441,52 @@ enum AgentRunTests {
             }
         }
         print("Study destination labels, PDF limits, mixed exams, case-sensitive units and long tutor history passed.")
+    }
+
+    private static func askScreen(client: NovaAPIClient, reply: String) async throws {
+        let local = AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "fixture")
+        var current = local
+        let bubble = SelectionAnswerModel(client: client) { current }
+        let crop = Data("private image pixels".utf8)
+        let encoded = crop.base64EncodedString()
+        let text = ScreenRequest(question: "  Why? ", text: " Reviewed error ")
+        let image = ScreenRequest(question: "Describe this", text: "", image: crop)
+        precondition(text.valid(for: .init()) && text.text == "Reviewed error" && text.question == "Why?")
+        precondition(image.valid(for: local) && !image.valid(for: .init()))
+        precondition(!ScreenRequest(question: "Why?", text: " ", image: nil).valid(for: local))
+        precondition(!ScreenRequest(question: " ", text: "Error").valid(for: local))
+        precondition(!ScreenRequest(question: "Why?", text: "Error", image: Data(count: 4_194_305)).valid(for: local))
+        precondition(!ScreenRequest(question: "Why?", text: String(repeating: "a", count: 15_001)).valid(for: local))
+        AgentFixture.set(reply, reply)
+        precondition(!bubble.askScreen(image, for: .init()))
+        precondition(bubble.askScreen(text, for: local))
+        try await wait { !bubble.isThinking }
+        bubble.askFollowUp("What next?")
+        try await wait { !bubble.isThinking }
+        precondition(AgentFixture.requests.count == 2 && bubble.isScreen && !bubble.includesCrop)
+        precondition(AgentFixture.requests.allSatisfy {
+            $0.contains("Reviewed error") && $0.contains("BEGIN SCREEN_") && $0.contains("Why?") &&
+            !$0.contains("image_url") && !$0.contains("\"tools\"")
+        })
+        AgentFixture.set(reply, reply)
+        precondition(bubble.askScreen(image, for: local))
+        try await wait { !bubble.isThinking }
+        bubble.askFollowUp("More detail")
+        try await wait { !bubble.isThinking }
+        precondition(AgentFixture.requests.count == 2 && bubble.includesCrop)
+        precondition(AgentFixture.requests.allSatisfy {
+            $0.contains(encoded) && $0.contains("image_url") && !$0.contains("Reviewed error") && !$0.contains("\"tools\"")
+        })
+        let saved = try JSONEncoder().encode(bubble.chatSnapshot()!)
+        precondition(!String(decoding: saved, as: UTF8.self).contains(encoded))
+        current = .init()
+        bubble.askFollowUp("Do not send")
+        precondition(!bubble.isThinking && bubble.errorMessage != nil && bubble.history.count == 3)
+        bubble.retry()
+        precondition(!bubble.isThinking && AgentFixture.requests.count == 2)
+        bubble.cancel()
+        precondition(!bubble.isScreen && !bubble.includesCrop && bubble.history.isEmpty)
+        print("Ask Screen review, crop consent, source isolation, saved text and provider changes passed.")
     }
 
     private static func quickReply(client: NovaAPIClient, reply: String) async throws {

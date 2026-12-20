@@ -20,10 +20,11 @@ private func novaCopilotHotKeyHandler(
         nil,
         &pressedID
     )
-    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), ([1, 2].contains(pressedID.id) || (101...109).contains(pressedID.id)) else { return noErr }
+    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), ([1, 2, 3].contains(pressedID.id) || (101...109).contains(pressedID.id)) else { return noErr }
     let delegate = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
     let hotKey = Int(pressedID.id)
     DispatchQueue.main.async {
+        if hotKey == 3 { delegate.askAboutScreen(); return }
         if hotKey == 2 { delegate.quickActionsForSelection(); return }
         if hotKey > 100 { delegate.quickActionsForSelection(shortcut: hotKey - 100); return }
         if !VaeltrioRequest.requestFrontmostTab() { delegate.togglePanel() }
@@ -48,7 +49,7 @@ final class FloatingPanel: NSPanel {
 }
 
 @MainActor
-private final class SelectionBubblePanel: NSPanel {
+final class SelectionBubblePanel: NSPanel {
     var onEscape: (() -> Void)?
     override func cancelOperation(_ sender: Any?) { onEscape?() }
     override var canBecomeKey: Bool { true }
@@ -256,6 +257,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var statusItem: NSStatusItem!
     private var updaterController: SPUStandardUpdaterController!
     private var hotKeyReference: EventHotKeyRef?
+    private var screenKeyReference: EventHotKeyRef?
+    private lazy var screenQuestions = AskScreenController { [weak self] thread in
+        guard let self, self.chatModel.saveBubbleChat(thread) else { return false }
+        if self.standardWindow?.isVisible == true { self.showWindowPresentation() }
+        else { self.showPanel() }
+        return true
+    }
+
+    @objc fileprivate func askAboutScreen() { screenQuestions.start() }
+
     private var quickKeyReference: EventHotKeyRef?
     private var selectionGeneration = UUID()
     private lazy var quickActions = QuickActionStore { [weak self] digit in
@@ -347,6 +358,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         quickActions.stop()
+        if let screenKeyReference { UnregisterEventHotKey(screenKeyReference) }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -714,6 +726,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         )
         copiedTextItem.target = self
         appMenu.addItem(copiedTextItem)
+        let askScreen = NSMenuItem(title: "Ask Screen…", action: #selector(askAboutScreen), keyEquivalent: "")
+        askScreen.target = self
+        appMenu.addItem(askScreen)
         appMenu.addItem(.separator())
 
         let hideItem = NSMenuItem(
@@ -1132,6 +1147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             onStudy: { [weak self] in self?.studyWindow.open() },
             onAskAboutText: { [weak self] text in self?.showQuickActions(text) },
             onShowGuide: { [weak self] in self?.showQuickStartGuide() },
+            onAskScreen: { [weak self] in self?.askAboutScreen() },
             onWrite: { [weak self] in self?.showQuickReply("") },
             updateStatus: updateStatus
         )
@@ -1234,6 +1250,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
                                          EventHotKeyID(signature: hotKeyID.signature, id: 2),
                                          GetApplicationEventTarget(), 0, &quickKeyReference)
         if status == noErr { statusItem.button?.toolTip = "Open Caelvyr · ⌘⇧Space    Quick Actions · ⌃⇧Space" }
+        let screenStatus = RegisterEventHotKey(UInt32(kVK_ANSI_S), UInt32(controlKey | shiftKey),
+                                               EventHotKeyID(signature: hotKeyID.signature, id: 3),
+                                               GetApplicationEventTarget(), 0, &screenKeyReference)
+        if screenStatus == noErr, let button = statusItem.button {
+            button.toolTip = (button.toolTip ?? "Caelvyr") + "    Ask Screen · ⌃⇧S"
+        }
     }
 }
 
