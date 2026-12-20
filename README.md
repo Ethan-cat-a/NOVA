@@ -1,10 +1,17 @@
 <div align="center">
   <img src="Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="112" height="112" alt="Caelvyr app icon" />
-  <h1>CAELVYR</h1>
-  <p>by Cometbound</p>
-  <p><strong>Your AI copilot. Wherever you work.</strong></p>
-  <p>A focused desktop companion for Caelvyr — one shortcut away on Mac or Windows.</p>
-  <p><strong>Mac 4.0.1 improves Study with clearer PDF and provider previews, more reliable practice exams and fixes for Tutor and flashcards. Windows 2.3.0 adds approval-gated Agent tools.</strong></p>
+  <h1>Caelvyr AI</h1>
+  <p>An AI assistant for studying, writing and coding, built by <a href="https://cometbound.com/">Cometbound</a>.</p>
+  <p>Ask about a passage, turn your notes into a practice quiz or work through a bug. Start in your browser or download the desktop app.</p>
+  <p>
+    <a href="https://caelvyr.cometbound.com/"><strong>Open Caelvyr on the web</strong></a>
+    &nbsp; · &nbsp;
+    <a href="https://cometbound.com/caelvyr/">Explore Caelvyr</a>
+    &nbsp; · &nbsp;
+    <a href="https://cometbound.com/caelvyr/#demo">Watch the 16-second Mac demo</a>
+    &nbsp; · &nbsp;
+    <a href="https://caelvyr.cometbound.com/guide">Read the web guide</a>
+  </p>
   <p>
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.0.1/Caelvyr-4.0.1.dmg"><strong>Download Caelvyr for macOS · 4.0.1 DMG</strong></a>
     &nbsp; · &nbsp;
@@ -20,8 +27,8 @@
 </div>
 
 <div align="center">
-  <h2>Quick Actions on Mac</h2>
-  <p>Highlight text and press <kbd>⌃</kbd> + <kbd>⇧</kbd> + <kbd>Space</kbd>. Caelvyr suggests actions for the text you selected.</p>
+  <h2>From a highlighted passage to a practice question</h2>
+  <p>On Mac, highlight text and press <kbd>⌃</kbd> + <kbd>⇧</kbd> + <kbd>Space</kbd>. Choose <strong>Explain</strong> in Quick Actions, then ask Caelvyr to quiz you on the passage.</p>
   <a href="docs/images/caelvyr-quick-actions.png">
     <img src="docs/images/caelvyr-quick-actions.png" width="412" alt="Caelvyr suggests Reply for an email, Debug for an error and Explain for a passage. A sample rewrite shows Replace, Save to chat and Copy." />
   </a>
@@ -31,6 +38,8 @@
 ---
 
 ## Choose your platform
+
+**[Caelvyr on the web](https://caelvyr.cometbound.com/)** runs in your browser. Paste a draft to rewrite it, open Study to practice a topic, or create a Word document, PowerPoint presentation or PDF. [Try these example prompts](https://caelvyr.cometbound.com/guide).
 
 <table>
   <tr>
