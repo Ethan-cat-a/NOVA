@@ -4,10 +4,9 @@
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
   <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.6.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p><a href="RELEASE_NOTES_v4.6.0.md">4.6.0 source preview</a> · Press ⌃⇧M for <a href="USER_GUIDE.md#voice-commands">Voice Commands</a>. Speak or type, then confirm the action.</p>
-  <p>Caelvyr 4.5.0 · Press ⌃⇧S to open Ask Screen. Select a region, review its text and ask a question in the bubble.</p>
-  <p><a href="RELEASE_NOTES_v4.5.0.md">Read the 4.5.0 release notes</a> · <a href="USER_GUIDE.md#ask-screen">Ask Screen guide</a> · <a href="USER_GUIDE.md#quick-reply">Quick Reply guide</a></p>
-  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.5.0/Caelvyr-4.5.0.dmg"><strong>↓ Download Caelvyr for Mac · 4.5.0 DMG</strong></a></p>
+  <p>Caelvyr 4.6.0 · Press ⌃⇧M for Voice Commands. Speak or type, review the transcript and confirm the action.</p>
+  <p><a href="RELEASE_NOTES_v4.6.0.md">Read the 4.6.0 release notes</a> · <a href="USER_GUIDE.md#voice-commands">Voice Commands guide</a> · <a href="USER_GUIDE.md#ask-screen">Ask Screen guide</a></p>
+  <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.6.0/Caelvyr-4.6.0.dmg"><strong>↓ Download Caelvyr for Mac · 4.6.0 DMG</strong></a></p>
 </div>
 
 <div align="center">
@@ -68,7 +67,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 
 ## Install
 
-1. [Download Caelvyr for Mac 4.5.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v4.5.0/Caelvyr-4.5.0.dmg).
+1. [Download Caelvyr for Mac 4.6.0](https://github.com/Ethan-cat-a/NOVA/releases/download/v4.6.0/Caelvyr-4.6.0.dmg).
 2. Open the disk image and drag **Caelvyr.app** onto the **Applications** shortcut.
 3. Eject the disk image and launch Caelvyr from Applications.
 

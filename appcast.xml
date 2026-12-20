@@ -7,23 +7,23 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.5.0</title>
-      <pubDate>Sun, 20 Dec 2026 12:22:12 GMT</pubDate>
-      <sparkle:version>93</sparkle:version>
-      <sparkle:shortVersionString>4.5.0</sparkle:shortVersionString>
+      <title>Version 4.6.0</title>
+      <pubDate>Sun, 20 Dec 2026 23:15:50 GMT</pubDate>
+      <sparkle:version>94</sparkle:version>
+      <sparkle:shortVersionString>4.6.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.5.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.6.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Press ⌃⇧S or find Ask Screen in ⌘K. Choose a window or display on macOS 14 or later. On macOS 13, choose a saved screenshot.
-• Drag over an error, message or other detail. Caelvyr reads the region on your Mac. Correct the text, remove sensitive details or use Copy text without making a model request.
-• Write a question or choose Explain, Fix error or Summarize. Review the question and click Ask to get the answer in a bubble.
-• Caelvyr Cloud receives text only. With a direct vision model, you can include the crop for this conversation. Image sharing starts off for every capture.
-• Ask follow-ups in the bubble or save the text to chat. If you change providers, the bubble stops before sending more of the conversation.
+• Press ⌃⇧M to open Voice Commands. Tap the microphone and speak, or type. Check the transcript and confirm what happens next.
+• Try Open Notes or Go to github dot com. Caelvyr shows the app or website before opening it. These commands use no AI credits.
+• Highlight a passage and say Summarize this, Rewrite this or Reply to this. Read and edit the selected text before sharing it. You can also paste the text yourself.
+• Ask a question, open Ask Screen or say Write a message about Friday’s meeting to start a draft. You decide when to send a request.
+• If speech recognition stalls after you stop recording, the transcript becomes editable again after six seconds.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.5.0/Caelvyr-4.5.0.zip" length="9230689" type="application/octet-stream" sparkle:edSignature="M61SQxbEd+55O85odHB2GMGyt/HkxXpGu0GZJwnQXLP9gcHJArfbt6oMkCBfo1aCS5cOdZl3Tv7M1QVsKX9KCg=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.6.0/Caelvyr-4.6.0.zip" length="9369498" type="application/octet-stream" sparkle:edSignature="DbLTGMU16QD73a6A+kYSVtQafb/mxQgcqw2KUxhichVfsYXw56/8N7AZfrrEdvLZFMYF7EUV0bswSlDiVv/ICQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: hZiVPETazqwU4zOH/S+VQubmAW7CCuHBBNiaP4AVGlsGVq3koh4ZkKBzVaAh9i7ISLQNVxtxne+MwBCiCmx7Cg==
-length: 2127
+edSignature: 2+OeHpmiB1cUDeMmMFutRFIVv43xtJqslDF9Pbxi2QS3Ygy8eo4A2yPjFS0n3pfa3APCBOJWA8VgWhP+cfOzBA==
+length: 2068
 -->
