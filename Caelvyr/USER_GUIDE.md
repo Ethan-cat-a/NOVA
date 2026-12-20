@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.2.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.3.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -9,14 +9,25 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 
 - Click the Caelvyr logo in the menu bar to open the drawer. Look for the comet with two eyes and a star. **⌘⇧Space** requests the current tab in Vaeltrio 2.0 and toggles the drawer in other apps.
 - Press **⌘K** in Vaeltrio and type **Caelvyr** to open the answer bubble, prepare a study guide or review a project patch. You can edit the excerpt before sharing it.
-- Click **Find an action** at the bottom of the sidebar or press **⌘K** to find chats, modes, attachments and study notes.
+- Click **Find an action** at the bottom of the sidebar or press **⌘K** to find tools, chats, modes and attachments.
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
 
+## Quick tools
+
+Open **Quick tools** in the sidebar or press **⌘K** in Caelvyr. You can use the following tools without starting a chat.
+
+- **Instant Rewrite** works in the source app. Highlight editable text, press **⌃⇧Space** and choose **Rewrite**. Use **Style** to request another version of the original from the same provider. Each style uses a new request. [Compare, replace or undo the edit](#replace-selected-text).
+- **Open an app, website or file** by typing **open Safari**, **go to github.com** or **open file** in **⌘K**. Check the match, then press Return. Use a full path such as **open ~/Downloads/Plan.pdf** to open a supported document directly. For a bare filename or a path that needs permission, choose the document in the file picker. These commands run locally. Opening a website connects your browser to that site.
+- **Format clipboard** reads copied text when you open the tool or click **Refresh**. Choose Clean text, Bullets, Checklist, Markdown table or Format JSON. For tables, copy tab-separated cells with headings in the first row. Edit the result, then choose **Copy result** to replace your clipboard with plain text. If the clipboard changed, refresh first. Formatting stays on this Mac and accepts up to 100 KB.
+- **File actions** works with one file at a time. Change the filename or choose another folder, then click **Review changes**. Choose the current folder to grant access for a rename, or another folder to move the file. Check both paths before clicking **Apply**. The extension stays the same. Choose a new name if the destination exists.
+- For a summary or export, click **Preview text for summary or export**. Check the extracted text and edit any recognition errors. The preview supports files up to 20 MB, the first 12 PDF pages and up to 15,000 characters. **Export** saves the displayed text locally in a new TXT, DOCX or PDF file. Images and the source layout are omitted. **Summarize** sends the reviewed text to the displayed provider using Rapid.
+- **Saved tasks** keeps up to 20 reusable prompts in local preferences. Choose **New task** and enter a name and prompt or click **Use current draft**. Save, then search by task name in **⌘K** or choose **Insert**. Caelvyr adds the prompt after your existing draft and waits for you to send it. Use **…** on a task to edit or delete it. Tasks are separate from chat memory. Keep secrets out of saved prompts.
+
 ## Study
 
-Press **⌘K** in Caelvyr and choose **Study**, or open it from the sidebar or **…** menu. Your chat draft stays in place. Start with **General** or use **+** to create a subject.
+Press **⌘K** in Caelvyr, type **Study** and select it, or open it from the **…** menu. Your chat draft stays in place. Start with **General** or use **+** to create a subject.
 
 ### Learn from your own material
 
@@ -65,7 +76,7 @@ Reopen Study with an empty Learn or Practice input. **Resume** reopens the sessi
 ## Choose what Caelvyr remembers
 
 1. Open **Memory** in the workspace sidebar, the **…** menu or the **⌘K** command palette.
-2. Write a short preference, such as “Show the formula before the example.” Choose **Add**. You can keep up to 12 notes of 240 characters each. Edit any note in place, use its trash button to remove it or choose **Clear all**.
+2. Write a short preference, such as “Keep replies concise and use British spelling.” Choose **Add**. You can keep up to 12 notes of 240 characters each. Edit any note in place, use its trash button to remove it or choose **Clear all**.
 3. Check the notes you want to use, review the provider shown at the top, turn on **Use in chats** and click **Save**. Leaving the switch off saves your notes without sending them.
 
 Memory starts off. Caelvyr stores notes in this Mac’s local app preferences and does not automatically learn from chats or files. Avoid passwords and other secrets. Enabling memory shares the checked notes with the selected provider on chat requests, including Agent and document requests. This can use extra tokens. Changing provider configuration requires enabling memory again.

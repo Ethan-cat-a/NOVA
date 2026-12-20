@@ -75,6 +75,12 @@ final class SelectionAnswerModel: ObservableObject {
         startRequest()
     }
 
+    // Always restyle the original, never a previous model output. Preserve the edit token in the view.
+    func restyle(_ action: QuickAction) {
+        guard editingSelection, canFollowUp, action.isEdit, sameDestination() else { return }
+        ask(about: lastSelectedText, mode: .fast, action: action)
+    }
+
     func askFollowUp(_ text: String, action: StudyAction? = nil) {
         let label = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard canFollowUp, !label.isEmpty else { return }
@@ -383,13 +389,27 @@ struct SelectionAnswerBubbleView: View {
         dictation.isRecording || dictation.isStarting || dictation.isFinishing
     }
 
+    private var styleMenu: some View {
+        Menu("Style") {
+            ForEach([QuickAction.rewrite, .shorten, .professional, .grammar, .translate]) { action in
+                Button(action == model.quickAction ? "Try again · " + action.title : action.title) {
+                    model.restyle(action)
+                }
+            }
+        }.fixedSize().disabled(recording || !followUpPrompt.isEmpty)
+            .help("Request a new version of the original selection from the same provider")
+    }
+
     private var bubbleActions: some View {
         HStack(spacing: 8) {
             if model.canFollowUp {
                 if model.editingSelection {
                     if let edit {
-                        QuickEditButton(edit: edit, text: model.response).disabled(recording)
-                    } else { Text("Copy to paste").foregroundStyle(.secondary) }
+                        QuickEditButton(edit: edit, text: model.response) { styleMenu }.disabled(recording)
+                    } else {
+                        Text("Copy to paste").foregroundStyle(.secondary)
+                        styleMenu
+                    }
                 } else {
                     ForEach(SelectionAnswerModel.StudyAction.allCases, id: \.self) { action in
                         Button(action.rawValue) {
@@ -405,7 +425,11 @@ struct SelectionAnswerBubbleView: View {
                     guard let thread = model.chatSnapshot() else { return }
                     savedInHistory = !onSave(thread)
                 } label: {
-                    Label(savedInHistory ? "Saved" : "Save to chat", systemImage: savedInHistory ? "checkmark" : "bubble.left")
+                    if model.editingSelection {
+                        Image(systemName: savedInHistory ? "checkmark" : "bubble.left").accessibilityLabel("Save to chat")
+                    } else {
+                        Label(savedInHistory ? "Saved" : "Save to chat", systemImage: savedInHistory ? "checkmark" : "bubble.left")
+                    }
                 }
                 .disabled(savedInHistory || recording || !followUpPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .help(savedInHistory ? "Saved in chat history. Your other chat is unchanged." : "Save the selection and this conversation on your Mac")
@@ -611,6 +635,14 @@ struct QuickStartGuideView: View {
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+
+                guideSection("Quick tools", icon: "bolt") {
+                    guideStep("Rewrite", "Select editable text and press ⌃⇧Space. Choose Rewrite. Try another Style, then Replace or Copy. Undo edit works while the selection is still valid.")
+                    guideStep("Open", "Press ⌘K and type open Safari, go to github.com or open file. Press Return to launch locally.")
+                    guideStep("Clipboard", "Choose Format clipboard to preview a checklist, bullets, a table, clean text or JSON. Click Copy result to replace the clipboard.")
+                    guideStep("Files", "Choose File actions to move or rename a file after review. Preview the text to export it locally or ask the displayed provider for a summary.")
+                    guideStep("Tasks", "Use Saved tasks to keep recurring prompts on your Mac. Search by name in ⌘K to insert one without sending.")
                 }
 
                 guideSection("Study", icon: "graduationcap.fill") {

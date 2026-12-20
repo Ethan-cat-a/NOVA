@@ -242,6 +242,7 @@ enum AgentRunTests {
         try await customQuickActions(client: client, reply: reply)
         try await testRecovery(client: client, reply: reply)
         try await study(client: client, reply: reply)
+        try await everydayTools(client: client, reply: reply)
         try await examReady(client: client, reply: reply)
         try await studyRegression(client: client)
         try await flashcards(client: client)
@@ -438,6 +439,112 @@ enum AgentRunTests {
             }
         }
         print("Study destination labels, PDF limits, mixed exams, case-sensitive units and long tutor history passed.")
+    }
+
+    private static func everydayTools(client: NovaAPIClient, reply: String) async throws {
+        var settings = QuickActionSettings()
+        let selection = "Hi Sam, can we reschedule?"
+        precondition(settings.suggestions(for: selection).first == .reply)
+        precondition(settings.suggestions(for: selection, editable: true).first == .rewrite)
+        precondition(settings.suggestions(for: "error: bad type", editable: true).first == .debug)
+        settings.setAction(QuickAction.translate.id, at: 0)
+        precondition(settings.suggestions(for: selection, editable: true).prefix(2) == [.translate, .rewrite])
+
+        var destination = AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "fixture")
+        let bubble = SelectionAnswerModel(client: client) { destination }
+        AgentFixture.set(reply.replacingOccurrences(of: "Answer", with: "FirstRevision"), reply)
+        bubble.ask(about: selection, mode: .csAgent, action: .rewrite)
+        try await wait { !bubble.isThinking }
+        precondition(bubble.response == "FirstRevision")
+        bubble.restyle(.debug)
+        precondition(AgentFixture.requests.count == 1 && bubble.quickAction == .rewrite)
+        bubble.restyle(.shorten)
+        try await wait { !bubble.isThinking }
+        precondition(bubble.lastSelectedText == selection && bubble.editingSelection && bubble.quickAction == .shorten)
+        precondition(AgentFixture.requests.count == 2 && AgentFixture.requests[1].contains(selection))
+        precondition(!AgentFixture.requests[1].contains("FirstRevision") && !AgentFixture.requests[1].contains("\"tools\""))
+        destination = .init()
+        bubble.restyle(.professional)
+        precondition(bubble.errorMessage != nil && AgentFixture.requests.count == 2)
+        bubble.cancel()
+
+        let key = UUID().uuidString
+        let defaults = UserDefaults(suiteName: key)!
+        defer { defaults.removePersistentDomain(forName: key) }
+        let shelf = TaskShelf(defaults: defaults)
+        let task = SavedPrompt(name: "Review", text: "Flag open questions.")
+        try shelf.save(task)
+        precondition(TaskShelf(defaults: defaults).prompts == [task])
+        precondition(task.placed(in: "Existing") == "Existing\n\nFlag open questions.")
+        precondition((try? shelf.save(.init(name: " review ", text: "Duplicate"))) == nil)
+        try shelf.save(.init(id: task.id, name: "New", text: "Edited"))
+        precondition(shelf.prompts.count == 1 && shelf.prompts[0].text == "Edited")
+        try shelf.remove(task.id)
+        precondition(TaskShelf(defaults: defaults).prompts.isEmpty)
+
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        board.setString("First", forType: .string)
+        let snapshot = ClipboardSnapshot(board)
+        board.clearContents()
+        board.setString("New copy", forType: .string)
+        precondition((try? snapshot.copy("Stale", to: board)) == nil && board.string(forType: .string) == "New copy")
+        try ClipboardSnapshot(board).copy("New result", to: board)
+        precondition(board.string(forType: .string) == "New result")
+        let cells = "Name\tRole\r\nSam\tUI|UX"
+        precondition(ClipboardFormat.suggested(cells) == .table)
+        precondition((try? ClipboardFormat.table.transform(cells)) == "| Name | Role |\n| --- | --- |\n| Sam | UI\\|UX |")
+        precondition((try? ClipboardFormat.table.transform("A\tB\nC")) == nil)
+        precondition((try? ClipboardFormat.checklist.transform("• Milk\n- [x] Tea")) == "- [ ] Milk\n- [x] Tea")
+        precondition((try? ClipboardFormat.clean.transform("  A    B  ")) == "A B")
+        precondition((try? ClipboardFormat.json.transform("{bad")) == nil)
+        precondition((try? ClipboardFormat.json.transform("[1,2]"))?.contains("\n") == true)
+        precondition((try? ClipboardFormat.clean.transform(String(repeating: "a", count: 100001))) == nil)
+
+        precondition(QuickLaunch.parse("Please open Safari") == .application("Safari"))
+        precondition(QuickLaunch.parse("go to github.com") == .site(URL(string: "https://github.com")!))
+        precondition(QuickLaunch.parse("visit example.app") == .site(URL(string: "https://example.app")!))
+        precondition(QuickLaunch.parse("open file") == .document(""))
+        precondition(QuickLaunch.parse("open ~/My Notes.pdf") == .document("~/My Notes.pdf"))
+        for invalid in ["Safari", "open javascript:alert(1)", "open https://u:p@example.org", "open file:///tmp/app", "open x; echo y", "open Safari\nlaunch Finder"] {
+            precondition(QuickLaunch.parse(invalid) == nil, invalid)
+        }
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(key, isDirectory: true)
+        let app = dir.appendingPathComponent("Google Chrome.app", isDirectory: true)
+        try fm.createDirectory(at: app, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        precondition(QuickLaunch.app(named: "chrome", roots: [dir])?.resolvingSymlinksInPath().path == app.resolvingSymlinksInPath().path)
+        precondition(QuickLaunch.app(named: "chrom", roots: [dir]) == nil)
+        let original = dir.appendingPathComponent("original.txt")
+        let content = "Local file review for the entire afternoon meeting on Friday."
+        try Data(content.utf8).write(to: original)
+        let link = dir.appendingPathComponent("link.txt")
+        try fm.createSymbolicLink(at: link, withDestinationURL: original)
+        precondition(QuickLaunch.safeDocument(original) && !QuickLaunch.safeDocument(link))
+        precondition((try? PickedFile(link)) == nil && (try? PickedFile(app)) == nil)
+        let file = try PickedFile(original)
+        let read = try await file.read()
+        precondition(read.extractedText == content)
+        precondition((try? file.target(in: dir, stem: "../escape")) == nil)
+        for kind in TextExport.allCases {
+            let url = dir.appendingPathComponent("saved." + kind.rawValue)
+            try kind.write(content, to: url)
+            precondition((try? kind.write("overwrite", to: url)) == nil)
+            let exported = try await PickedFile(url).read()
+            precondition(exported.extractedText.contains("afternoon meeting"))
+        }
+        let collision = try file.target(in: dir, stem: "saved")
+        precondition((try? file.move(to: collision)) == nil)
+        let renamed = try file.move(to: file.target(in: dir, stem: "Renamed"))
+        precondition(renamed.url.lastPathComponent == "Renamed.txt" && !fm.fileExists(atPath: original.path))
+        try Data("Changed".utf8).write(to: renamed.url)
+        precondition((try? renamed.move(to: original)) == nil)
+        let newSnapshot = try PickedFile(renamed.url)
+        try Data("Changed".utf8).write(to: renamed.url, options: .atomic)
+        precondition((try? newSnapshot.check()) == nil)
+        precondition(AgentFixture.requests.count == 2)
+        print("Rewrite styles, clipboard formats, saved drafts, launcher, stale file protection and TXT/DOCX/PDF exports passed.")
     }
 
     private static func examReady(client: NovaAPIClient, reply: String) async throws {

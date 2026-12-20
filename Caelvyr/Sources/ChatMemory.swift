@@ -94,7 +94,7 @@ struct MemoryEditor: View {
                 Text(provider.baseURL).font(.caption.monospaced()).lineLimit(2).textSelection(.enabled)
             }
             HStack(spacing: 8) {
-                TextField("e.g. I study physics. Show the units.", text: $newNote, axis: .vertical)
+                TextField("e.g. Keep replies concise and use British spelling.", text: $newNote, axis: .vertical)
                     .lineLimit(1...3).textFieldStyle(.plain).padding(10)
                     .background(CaelvyrTheme.control, in: RoundedRectangle(cornerRadius: 10))
                     .onSubmit { add() }
@@ -113,7 +113,7 @@ struct MemoryEditor: View {
             ScrollView {
                 VStack(spacing: 8) {
                     if draft.notes.isEmpty {
-                        Text("Add a subject, writing preference or project detail. Keep passwords and secrets out of notes.")
+                        Text("Add a writing preference or project detail. Use ⌘K → Saved tasks for reusable prompts. Keep secrets out of notes.")
                             .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                             .padding(14).background(CaelvyrTheme.lavender.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
                     }

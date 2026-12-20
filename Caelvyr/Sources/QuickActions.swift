@@ -120,7 +120,7 @@ enum QuickAction: Hashable, Identifiable {
            language.rawValue.split(separator: "-").first != Locale.preferredLanguages.first?.split(separator: "-").first {
             return [.translate, .explain, .summarize]
         }
-        if sample.count > 400 { return [.summarize, .explain, .quiz] }
+        if sample.count > 400 { return [.summarize, .shorten, .rewrite] }
         return [.explain, .rewrite, .grammar]
     }
 }
@@ -177,12 +177,12 @@ struct QuickActionBar: View {
                     }
                     Spacer(minLength: 0)
                     Menu {
-                        if let practice {
-                            Button { practice() } label: { Label("Practice in Study…", systemImage: "graduationcap") }
-                            Divider()
-                        }
                         ForEach(actions.filter { !suggestions.contains($0) }) { action in
                             Button { onChoose(action) } label: { Label(action.title, systemImage: action.icon) }
+                        }
+                        if let practice {
+                            Divider()
+                            Button { practice() } label: { Label("Practice in Study…", systemImage: "graduationcap") }
                         }
                         if let customize {
                             Divider()
@@ -254,9 +254,11 @@ final class QuickEdit: ObservableObject {
     }
 }
 
-struct QuickEditButton: View {
+struct QuickEditButton<StyleMenu: View>: View {
     @ObservedObject var edit: QuickEdit
     let text: String
+    @ViewBuilder let styleMenu: () -> StyleMenu
+
     var body: some View {
         switch edit.state {
         case .ready:
@@ -267,6 +269,7 @@ struct QuickEditButton: View {
                     .buttonStyle(SendActionStyle(shape: Capsule()))
                     .help("Replace the original selection with this plain text")
             } else { Text("Copy only") }
+            styleMenu()
         case .applying: Text("Working…")
         case .applied: Button("Undo edit") { Task { await edit.apply(text) } }
         case .undone: Text("Restored")

@@ -86,7 +86,7 @@ struct QuickActionSettings: Codable, Equatable {
         }
     }
 
-    func suggestions(for source: String) -> [QuickAction] {
+    func suggestions(for source: String, editable: Bool = false) -> [QuickAction] {
         guard !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return [] }
         let pinned = slots.compactMap { action($0.actionID) }
         if pinned.count == 3 { return pinned }
@@ -101,6 +101,10 @@ struct QuickActionSettings: Codable, Equatable {
             let sample = String(source.prefix(800)).lowercased()
             let study = ["chapter ", "definition:", "theorem", "lecture ", "equation", "photosynthesis", "study guide"]
             context = ranked.first == .summarize || study.contains(where: sample.contains) ? .study : .prose
+        }
+        if editable && (context == .prose || context == .email || ranked.first == .summarize) {
+            ranked.removeAll { $0 == .rewrite }
+            ranked.insert(.rewrite, at: 0)
         }
         if context != .manual, let match = custom.first(where: {
             $0.context == context && !pinned.contains(.custom($0))

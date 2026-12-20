@@ -76,6 +76,8 @@ struct AssistantView: View {
     @State private var showsUpdateNotes = false
     @State private var showsCommandPalette = false
     @State private var showsChatHistory = false
+    @State private var everydayTool: EverydayTool?
+    @ObservedObject private var shelf = TaskShelf.shared
     @State private var showsMemory = false
     @State private var showsFlashcards = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -184,6 +186,12 @@ struct AssistantView: View {
 
                     AssistantCommandPalette(
                         commands: commandPaletteCommands,
+                        launch: { request in
+                            Task {
+                                do { try await request.run() }
+                                catch { showFeedback(error.localizedDescription, isError: true) }
+                            }
+                        },
                         accent: CaelvyrTheme.violet,
                         width: isWindowPresentation ? 460 : 340,
                         onDismiss: {
@@ -299,6 +307,13 @@ struct AssistantView: View {
                 }
             )
         }
+        .sheet(item: $everydayTool) { tool in
+            switch tool {
+            case .clipboard: ClipboardToolView()
+            case .file: FileActionsView()
+            case .tasks: SavedTasksView(shelf: shelf, currentDraft: model.input, insert: insertTask)
+            }
+        }
         .sheet(isPresented: $showsFlashcards) { FlashcardReview(store: .shared) }
         .sheet(isPresented: $showsMemory) { MemoryEditor(model: model) }
         .sheet(item: $viewState.wordDraftReview) { draft in
@@ -328,8 +343,29 @@ struct AssistantView: View {
         }
     }
 
+    private func insertTask(_ prompt: SavedPrompt) {
+        model.input = prompt.placed(in: model.input)
+        inputFocused = true
+    }
+
+    private var everydayCommands: [AssistantPaletteCommand] {
+        EverydayTool.allCases.map { tool in
+            AssistantPaletteCommand(id: "tool-" + tool.id, title: tool.rawValue, subtitle: tool.detail,
+                                    symbol: tool.icon, searchTerms: "quick tools " + (tool == .tasks ? "memory routine" : ""),
+                                    action: { everydayTool = tool })
+        }
+    }
+
+    private var taskCommands: [AssistantPaletteCommand] {
+        shelf.prompts.map { prompt in
+            AssistantPaletteCommand(id: "prompt-" + prompt.id.uuidString, title: prompt.name,
+                                    subtitle: "Insert saved task into draft", symbol: "bookmark.fill",
+                                    searchTerms: "saved task", action: { insertTask(prompt) })
+        }
+    }
+
     private var commandPaletteCommands: [AssistantPaletteCommand] {
-        [
+        let commands = [
             AssistantPaletteCommand(
                 id: "new-chat",
                 title: "New chat",
@@ -340,22 +376,6 @@ struct AssistantView: View {
                     model.newChat()
                     inputFocused = true
                 }
-            ),
-            AssistantPaletteCommand(
-                id: "study",
-                title: "Study",
-                subtitle: "Learn with a tutor, take practice exams and review subjects",
-                symbol: "graduationcap.fill",
-                searchTerms: "study tutor exam subjects learn quiz practice capture area formula diagram",
-                action: onStudy
-            ),
-            AssistantPaletteCommand(
-                id: "flashcards",
-                title: "Flashcards",
-                subtitle: "Review due cards and manage your saved questions",
-                symbol: "rectangle.stack.fill",
-                searchTerms: "study review revise revision flash cards quiz spaced repetition",
-                action: { showsFlashcards = true }
             ),
             AssistantPaletteCommand(
                 id: "memory",
@@ -432,6 +452,22 @@ struct AssistantView: View {
                 action: onShowGuide
             ),
             AssistantPaletteCommand(
+                id: "study",
+                title: "Study",
+                subtitle: "Learn with a tutor, take practice exams and review subjects",
+                symbol: "graduationcap.fill",
+                searchTerms: "study tutor exam subjects learn quiz practice capture area formula diagram",
+                action: onStudy
+            ),
+            AssistantPaletteCommand(
+                id: "flashcards",
+                title: "Flashcards",
+                subtitle: "Review due cards and manage your saved questions",
+                symbol: "rectangle.stack.fill",
+                searchTerms: "study review revise revision flash cards quiz spaced repetition",
+                action: { showsFlashcards = true }
+            ),
+            AssistantPaletteCommand(
                 id: "study-guide",
                 title: "Create study notes",
                 subtitle: "Use reviewed material or attach a source",
@@ -470,6 +506,7 @@ struct AssistantView: View {
                 action: { showsDocumentLibrary = true }
             )
         ]
+        return Array(commands.prefix(1)) + everydayCommands + commands.dropFirst() + taskCommands
     }
 
     private func startStudyNotesFromPalette() {
@@ -614,13 +651,19 @@ struct AssistantView: View {
                 .foregroundStyle(accent)
                 .padding(.horizontal, 4)
 
-            Button(action: onStudy) {
-                Label("Study", systemImage: "graduationcap.fill")
+            Menu {
+                ForEach(EverydayTool.allCases) { tool in
+                    Button { everydayTool = tool } label: { Label(tool.rawValue, systemImage: tool.icon) }
+                }
+                Divider()
+                Button { showsCommandPalette = true } label: { Label("Open app, file or website…", systemImage: "arrow.up.right.square") }
+            } label: {
+                Label("Quick tools", systemImage: "bolt")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(accent)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8).padding(.vertical, 7)
-            }.buttonStyle(.plain).help("Learn, practice and review by subject")
+            }.menuStyle(.button).buttonStyle(.plain).help("Clipboard, file actions, saved tasks and launcher")
             Button { showsMemory = true } label: {
                 Label("Memory", systemImage: "brain")
                     .font(.system(size: 12, weight: .medium))
@@ -2697,6 +2740,7 @@ private struct AssistantPaletteCommand: Identifiable {
 
 private struct AssistantCommandPalette: View {
     let commands: [AssistantPaletteCommand]
+    let launch: (QuickLaunch) -> Void
     let accent: Color
     let width: CGFloat
     let onDismiss: () -> Void
@@ -2708,8 +2752,16 @@ private struct AssistantCommandPalette: View {
 
     private var filteredCommands: [AssistantPaletteCommand] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return commands }
-        return commands.filter { $0.searchableText.localizedCaseInsensitiveContains(query) }
+        guard !query.isEmpty else {
+            return commands.filter { !["study","study-guide","flashcards"].contains($0.id) && !$0.id.hasPrefix("prompt-") }
+        }
+        var matches = commands.filter { $0.searchableText.localizedCaseInsensitiveContains(query) }
+        if let request = QuickLaunch.parse(query) {
+            let launchCommand = AssistantPaletteCommand(id: "launcher", title: request.title, subtitle: request.detail,
+                                                         symbol: request.icon, searchTerms: "", action: { launch(request) })
+            matches.insert(launchCommand, at: matches.first?.title.localizedCaseInsensitiveCompare(query) == .orderedSame ? 1 : 0)
+        }
+        return matches
     }
 
     var body: some View {
@@ -2718,7 +2770,7 @@ private struct AssistantCommandPalette: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(accent)
-                TextField("Search commands", text: $searchText)
+                TextField("Find a command or type “open Safari”", text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 14))
                     .focused($searchFocused)
@@ -2742,7 +2794,7 @@ private struct AssistantCommandPalette: View {
                         .foregroundStyle(.secondary)
                     Text("No matching commands")
                         .font(.system(size: 12, weight: .medium))
-                    Text("Try a mode, file, study or Git command.")
+                    Text("Try “open Safari”, “open file” or “go to github.com”.")
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 }

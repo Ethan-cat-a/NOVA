@@ -482,7 +482,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let bar = QuickActionBar(
             preview: limited.isEmpty ? "Select text and use Services, or copy it first." : preview,
             provider: limited.isEmpty ? "Couldn’t read this selection" : label + "  ·  " + provider.destination,
-            suggestions: settings.suggestions(for: limited),
+            suggestions: settings.suggestions(for: limited, editable: edit != nil && !truncated),
             onChoose: { [weak self] action in
                 guard let self, self.selectionGeneration == generation else { return }
                 guard NovaAccountStore.shared.aiProviderConfiguration == provider, self.quickActions.settings == settings else {

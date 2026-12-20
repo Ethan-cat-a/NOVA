@@ -1,7 +1,7 @@
 <div align="center">
   <img src="Caelvyr/Assets.xcassets/AppIcon.appiconset/icon_512x512.png" width="112" height="112" alt="Caelvyr app icon" />
   <h1>Caelvyr AI</h1>
-  <p>An AI assistant for studying, writing and coding, built by <a href="https://cometbound.com/">Cometbound</a>.</p>
+  <p>A desktop AI assistant for writing, coding and everyday tasks, built by <a href="https://cometbound.com/">Cometbound</a>.</p>
   <p>Ask about a passage, turn your notes into a practice quiz or work through a bug. Start in your browser or download the desktop app.</p>
   <p>
     <a href="https://caelvyr.cometbound.com/"><strong>Open Caelvyr on the web</strong></a>
@@ -20,7 +20,7 @@
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-4.2.0-7C3AED?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-4.3.0-7C3AED?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -127,9 +127,9 @@
 
 ### Platform release status
 
-[Caelvyr 4.2.0 for Mac](Caelvyr/RELEASE_NOTES_v4.2.0.md) adds Teach Me Back, timed mock exams, a countdown and study plan, topic mastery, streaks and a practice accuracy estimate.
+[Caelvyr 4.3.0 for Mac · source preview](Caelvyr/RELEASE_NOTES_v4.3.0.md) brings rewrites to editable selections and puts everyday actions in **⌘K**. Open an app, format copied text, review a file or insert a saved prompt. [See Quick tools](Caelvyr/USER_GUIDE.md#quick-tools).
 
-On Mac, press **⌘K** and choose **Study** for guided lessons, practice exams and flashcard review. Highlight a passage and press **⌃⇧Space** to find **… → Practice in Study**. Windows 2.3.0 adds approval-gated Agent tools for direct providers.
+Windows 2.3.0 adds approval-gated Agent tools for direct providers.
 
  > **Mac updater repair:** If you use 1.6.7 or 1.6.8, install the 1.8.0 DMG manually once; those versions cannot install their own updater fix. After that, approve Sparkle updates in-app as usual.
 

@@ -1,12 +1,14 @@
 # Caelvyr Product Ideas
 
-Updated December 20, 2026. This is a brainstorm backlog, not a committed release plan.
+Updated December 20, 2026. Ideas below may change as people try the app.
 
-## Direction: Caelvyr Study
+## Everyday desktop assistant
 
-Make Caelvyr useful from the material a person is already reading: select text, ask a question, and keep learning without switching apps.
+[Caelvyr 4.3.0 for Mac · local preview](Caelvyr/RELEASE_NOTES_v4.3.0.md) puts common tasks within easy reach while keeping the drawer simple. Select text to rewrite it, use **⌘K** to open apps and documents, format the clipboard locally, review a file action or reuse a saved prompt. Only explicit actions send content to a provider. Study remains available through search and the **…** menu.
 
-**Current status:** The selected-text Service shipped in 2.6.0, reviewed study-note preparation in 2.7.0, editable DOCX/PDF export in 2.8.0, and the command palette in 2.9.0. Version 2.11.0 added the streaming answer bubble and copied-text entry points; 2.16.0 brings Ask Caelvyr forward in the header and onboarding; 2.17.0 adds voice follow-ups with an editable transcript and explicit send step.
+## Earlier releases and study features
+
+The selected-text Service shipped in 2.6.0, reviewed study-note preparation in 2.7.0, editable DOCX/PDF export in 2.8.0, and the command palette in 2.9.0. Version 2.11.0 added the streaming answer bubble and copied-text entry points; 2.16.0 brings Ask Caelvyr forward in the header and onboarding; 2.17.0 adds voice follow-ups with an editable transcript and explicit send step.
 
 Version 3.0.0 adds inline approvals, reviewed Terminal output, app handoffs and Vaeltrio 2.2.1 integration. See the [Agent guide](Caelvyr/USER_GUIDE.md#let-agent-use-tools).
 
