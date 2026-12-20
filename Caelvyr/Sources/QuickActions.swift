@@ -109,7 +109,7 @@ enum QuickAction: Hashable, Identifiable {
         if ["traceback (most recent", "error:", "exception:", "func ", "def ", "=>", "import ", "function "].contains(where: text.contains) {
             return [.debug, .explain, .summarize]
         }
-        if ["dear ", "hi ", "hello ", "subject:", "from:"].contains(where: text.hasPrefix) || text.contains("\nregards,") {
+        if ["dear ", "hi ", "hello ", "hey ", "can you ", "could you ", "are you free", "would you ", "subject:", "from:"].contains(where: text.hasPrefix) || text.contains("\nregards,") {
             return [.reply, .professional, .shorten]
         }
         if ["∫", "∑", "√", "±", "≈", "²", "³", "∂", "\\frac", "\\sqrt"].contains(where: text.contains)
@@ -132,6 +132,7 @@ struct QuickActionBar: View {
     let onChoose: (QuickAction) -> Void
     let onDismiss: () -> Void
     let useClipboard: () -> Void
+    var write: (() -> Void)?
     var isReading = false
     var actions = QuickAction.builtIns
     var practice: (() -> Void)?
@@ -158,6 +159,11 @@ struct QuickActionBar: View {
                     Text("Reading selection…")
                     Spacer()
                 } else if suggestions.isEmpty {
+                    if let write {
+                        Button("Write…", action: write)
+                            .padding(.horizontal, 14).frame(height: 30)
+                            .foregroundStyle(.white).background(CaelvyrTheme.violet, in: Capsule())
+                    }
                     Button("Use copied text", action: useClipboard)
                         .padding(.horizontal, 12).frame(height: 30)
                         .background(CaelvyrTheme.lavender, in: Capsule())
@@ -229,7 +235,13 @@ final class QuickEdit: ObservableObject {
 
     // Restore outer whitespace trimmed for the provider. A truncated selection
     // is never eligible for an in-place edit.
+    var inserting: Bool { original.isEmpty }
+
     func replacement(_ result: String) -> String? {
+        if inserting {
+            guard result.utf16.count <= 30000, !result.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            return result
+        }
         let body = result.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty, original.utf16.count <= ContextTextExtractor.maximumCharacters,
               let start = original.firstIndex(where: { !$0.isWhitespace }),
@@ -264,14 +276,14 @@ struct QuickEditButton<StyleMenu: View>: View {
         case .ready:
             if edit.replacement(text) != nil {
                 Button { Task { await edit.apply(text) } } label: {
-                    Text("Replace").padding(.horizontal, 12).frame(height: 23)
+                    Text(edit.inserting ? "Insert" : "Replace").padding(.horizontal, 12).frame(height: 23)
                 }
                     .buttonStyle(SendActionStyle(shape: Capsule()))
-                    .help("Replace the original selection with this plain text")
+                    .help(edit.inserting ? "Insert plain text at the confirmed cursor without sending" : "Replace the original selection with this plain text")
             } else { Text("Copy only") }
             styleMenu()
         case .applying: Text("Working…")
-        case .applied: Button("Undo edit") { Task { await edit.apply(text) } }
+        case .applied: Button(edit.inserting ? "Undo insert" : "Undo edit") { Task { await edit.apply(text) } }
         case .undone: Text("Restored")
         case .unavailable: Text("Check source app").help("The selection changed or the app did not confirm the edit. Check it before copying.")
         }

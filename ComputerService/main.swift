@@ -2,7 +2,7 @@ import AppKit
 import ApplicationServices
 
 // Agent controls never read or edit text. The shortcut uses its own connection
-// with a single-use capability bound to the frontmost selected text.
+// with a single-use capability bound to the frontmost selection or insertion point.
 private final class PointerService: NSObject, PointerProtocol {
     private let queue = DispatchQueue(label: "Caelvyr.Pointer")
     private var window: AXUIElement?
@@ -101,6 +101,12 @@ private final class PointerService: NSObject, PointerProtocol {
         var writable = DarwinBoolean(false)
         let canWrite = ["AXTextField","AXTextArea"].contains(role) &&
             AXUIElementIsAttributeSettable(field, "AXSelectedText" as CFString, &writable) == .success && writable.boolValue
+        if request.operation == .prepareInsertion {
+            // Never capture the contents of the destination, or overwrite a selection.
+            guard canWrite, range.length == 0, attribute(field, "AXEnabled") as? Bool == true else { return changed }
+            edit = Edit(window: front, field: field, range: range, original: "", inserted: nil)
+            return PointerResponse(editToken: edit?.token)
+        }
         if request.operation == .selection {
             guard (1...15000).contains(range.length), let selected = attribute(field, "AXSelectedText") as? String,
                   selected.utf16.count == range.length, !selected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return changed }
@@ -111,6 +117,9 @@ private final class PointerService: NSObject, PointerProtocol {
         }
         guard canWrite, let old = previous, request.control == old.token,
               ProcessInfo.processInfo.systemUptime < old.expires, CFEqual(old.field, field), CFEqual(old.window, front) else { return changed }
+        if old.original.isEmpty {
+            guard attribute(field, "AXEnabled") as? Bool == true else { return changed }
+        }
         var target = old.range
         let candidate: String
         let expected: String
@@ -134,7 +143,8 @@ private final class PointerService: NSObject, PointerProtocol {
             expected = old.original
         }
         guard let current = selectedRange(field), current.location == target.location, current.length == target.length,
-              let selected = attribute(field, "AXSelectedText") as? String, selected.utf8.elementsEqual(expected.utf8),
+              (expected.isEmpty && current.length == 0) ||
+              (attribute(field, "AXSelectedText") as? String)?.utf8.elementsEqual(expected.utf8) == true,
               let focused = element(app, "AXFocusedUIElement"), CFEqual(focused, field),
               attribute(app, "AXFrontmost") as? Bool == true else { return changed }
         guard AXUIElementSetAttributeValue(field, "AXSelectedText" as CFString, candidate as CFString) == .success else {
@@ -164,7 +174,7 @@ private final class PointerService: NSObject, PointerProtocol {
               let bounds = rect(front) else { return PointerResponse(error: "Open a regular window without dialogs and try again.") }
 
         switch request.operation {
-        case .selection, .replaceSelection, .undoSelection:
+        case .selection, .prepareInsertion, .replaceSelection, .undoSelection:
             return quickEdit(request, app: app, front: front)
         default: break
         }

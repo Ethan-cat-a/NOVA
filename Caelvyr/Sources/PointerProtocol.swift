@@ -5,7 +5,7 @@ import Foundation
 }
 
 struct PointerRequest: Codable {
-    enum Operation: String, Codable { case status, prompt, controls, validate, click, scrollUp, scrollDown, selection, replaceSelection, undoSelection }
+    enum Operation: String, Codable { case status, prompt, controls, validate, click, scrollUp, scrollDown, selection, prepareInsertion, replaceSelection, undoSelection }
     let operation: Operation
     let pid: Int32
     var control: String = ""

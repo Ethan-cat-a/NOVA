@@ -75,6 +75,26 @@ final class SelectionAnswerModel: ObservableObject {
         startRequest()
     }
 
+    // No example text in the visible history. Each new draft starts a clean request.
+    func draftReply(_ draft: ReplyRequest, for provider: AIProviderConfiguration) {
+        cancel()
+        guard provider == configuration() else {
+            errorMessage = "Provider changed. Reopen Quick Reply to review the destination."
+            return
+        }
+        guard draft.valid else {
+            errorMessage = "Check your source, instructions and writing examples."
+            return
+        }
+        promptRevision = UUID()
+        quickAction = .reply
+        lastMode = .fast
+        lastSelectedText = draft.source
+        question = draft.prompt
+        history = [ChatMessage(role: .user, content: draft.source, displayContent: draft.source)]
+        startRequest()
+    }
+
     // Always restyle the original, never a previous model output. Preserve the edit token in the view.
     func restyle(_ action: QuickAction) {
         guard editingSelection, canFollowUp, action.isEdit, sameDestination() else { return }
@@ -288,23 +308,7 @@ struct SelectionAnswerBubbleView: View {
                 bubbleActions
             }
         }
-        .padding(.leading, tailOnLeft ? 26 : 18)
-        .padding(.trailing, tailOnLeft ? 18 : 26)
-        .padding(.vertical, 16)
-        .frame(width: 410, height: 376)
-        .background {
-            SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft)
-                .fill(LinearGradient(colors: [CaelvyrTheme.lavender.opacity(0.78), .white],
-                                     startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.21)))
-                .background(CaelvyrTheme.canvas, in: SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft))
-                .overlay {
-                    SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft)
-                        .strokeBorder(LinearGradient(colors: [CaelvyrTheme.glow, CaelvyrTheme.violet.opacity(0.3), CaelvyrTheme.violet],
-                                                     startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
-                }
-                .shadow(color: CaelvyrTheme.deepViolet.opacity(0.23), radius: 18, x: 0, y: 8)
-        }
-        .tint(CaelvyrTheme.violet)
+        .speechBubble(tailOnLeft: tailOnLeft)
         .onChange(of: model.promptRevision) { _ in
             savedInHistory = false
             followUpPrompt = ""
@@ -549,6 +553,29 @@ struct SelectionAnswerBubbleView: View {
 
 }
 
+extension View {
+    func speechBubble(tailOnLeft: Bool) -> some View {
+        self
+            .padding(.leading, tailOnLeft ? 26 : 18)
+            .padding(.trailing, tailOnLeft ? 18 : 26)
+            .padding(.vertical, 16)
+            .frame(width: 410, height: 376)
+            .background {
+                SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft)
+                    .fill(LinearGradient(colors: [CaelvyrTheme.lavender.opacity(0.78), .white],
+                                         startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.21)))
+                    .background(CaelvyrTheme.canvas, in: SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft))
+                    .overlay {
+                        SelectionSpeechBubbleShape(tailOnLeft: tailOnLeft)
+                            .strokeBorder(LinearGradient(colors: [CaelvyrTheme.glow, CaelvyrTheme.violet.opacity(0.3), CaelvyrTheme.violet],
+                                                         startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
+                    }
+                    .shadow(color: CaelvyrTheme.deepViolet.opacity(0.23), radius: 18, x: 0, y: 8)
+            }
+            .tint(CaelvyrTheme.violet)
+    }
+}
+
 private struct SelectionSpeechBubbleShape: InsettableShape {
     var tailOnLeft: Bool
     var insetAmount: CGFloat = 0
@@ -635,6 +662,13 @@ struct QuickStartGuideView: View {
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+
+                guideSection("Quick Reply", icon: "arrowshape.turn.up.left") {
+                    guideStep("Reply", "Highlight a message and press ⌃⇧Space. Choose Reply, pick a tone and add any details. Choose Draft reply to send the message and instructions to the displayed provider.")
+                    guideStep("Write", "Press ⌘K in Caelvyr and type Write, or use ⌃⇧Space with no selection. Start with rough notes.")
+                    guideStep("Style", "Use My style to save writing examples on this Mac. Use my style includes the saved text in this request. Leave it off for private examples.")
+                    guideStep("Insert", "Edit the draft, click a text field in another app with no text selected, then click Choose field. Check the app and click Insert. Caelvyr never presses Send. Copy works without Accessibility.")
                 }
 
                 guideSection("Quick tools", icon: "bolt") {

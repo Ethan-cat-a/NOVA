@@ -130,7 +130,7 @@ struct QuickActionEditor: View {
                 Text("Shortcuts now show a preview. Save to review your new provider.")
                     .font(.caption).foregroundStyle(CaelvyrTheme.deepViolet)
             } else if !draft.digits.isEmpty {
-                Text("Using a shortcut sends selected text directly to \(destination). ⌃⇧Space still shows a preview.")
+                Text("Shortcuts send selected text to \(destination). Reply opens a draft setup first. ⌃⇧Space shows a preview.")
                     .font(.caption).foregroundStyle(CaelvyrTheme.secondaryInk).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("Pin an action to assign a shortcut. Automatic suggestions stay local.")

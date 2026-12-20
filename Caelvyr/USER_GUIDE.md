@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.3.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.4.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,29 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Quick Reply
+
+Try the offline example on the welcome screen or press **⌘K** in Caelvyr and search for **Try Quick Reply**. Pick different tones to see sample responses. The demo uses no credits and reads no messages.
+
+### Draft a reply or write from scratch
+
+1. Highlight an incoming message in another app. Press **⌃⇧Space** and choose **Reply** on the bar or under **…**. If you prefer to copy the message, use **Ask Caelvyr** and choose **Reply**. To start with your own notes, use **Quick tools → Write a message**, search for **Write a message** in **⌘K**, or press **⌃⇧Space** with no selection and choose **Write**.
+2. Review the incoming text. Choose **Friendly**, **Professional**, **Decline** or **Custom**. Add details such as “Ask if 3 pm works.” Custom requires instructions. When writing from scratch, include your rough notes. Notes accept up to 2,000 characters.
+3. Check the provider under the title. **Draft reply** or **Draft message** uses Rapid and sends the displayed incoming text, your notes, the chosen tone and any examples you explicitly included. Each request can use credits or incur provider charges. The bubble uses no Agent tools or chat memory. **Stop** cancels a running draft.
+4. Edit the result directly. **Back** lets you change the instructions or tone. **Resume draft** restores your last reviewed version in this bubble. **Copy** puts the draft on your clipboard. Closing the bubble discards unsaved drafts.
+
+### Use your writing style
+
+Choose **Add writing examples** and enter a few short messages you wrote, up to 1,600 characters in total. Leave out names, secrets and confidential information. **Save** keeps the text in local app preferences. Choose **Use my style** to include the actual examples with the next draft request. It switches off after each request. The model uses examples as writing guidance. Always check the result for unintended personal details. Use **Edit examples → Clear → Remove** to delete the local copy. Deleting it cannot recall a request already sent.
+
+### Insert without sending
+
+1. Keep the bubble open. Click where you want to type in a supported app, leaving no text selected. Click **Choose field** in the bubble.
+2. Check the app name, then click **Insert** within two minutes. Caelvyr checks the original app, window, field and cursor again before inserting plain text. It never presses Return or Send.
+3. If needed, choose **Undo insert** while the inserted text or ending cursor is unchanged and the same field is active. Undo expires after two minutes. Check the destination before trying again if the app doesn’t confirm the edit.
+
+Insertion requires existing Accessibility access. Secure fields, password managers, Terminal and some custom editors are unsupported. **Copy** and paste manually if the destination cannot be verified.
 
 ## Quick tools
 
@@ -95,7 +118,7 @@ Hover over a reply for **Shorten** and **Continue**. Both send a follow-up witho
 
 1. Highlight a passage. Press **⌃⇧Space** (Control–Shift–Space) to show Quick Actions near the pointer. A “Reading selection…” message appears while the source app responds. Press the same shortcut again to close the bar and discard any pending selection. The usual **⌘⇧Space** shortcut still opens the assistant.
 2. Live selection uses existing Accessibility permission. If the shortcut is unavailable, choose **Services → Ask Caelvyr About Selection** in the source app’s menu bar, or copy the passage and click the purple lightning button. These paths do not require Accessibility.
-3. Check the preview and provider. Caelvyr shows your pins and fills any free spots with local suggestions. Open **…** for more. Choosing an action sends the selection to the provider. Long passages are limited to the first 15,000 characters. For longer material use a document attachment.
+3. Check the preview and provider. Caelvyr shows your pins and fills any free spots with local suggestions. Open **…** for more. Reply opens a draft setup first. Other model actions send the selection to the provider when chosen. Long passages are limited to the first 15,000 characters. For longer material use a document attachment.
 
 ### Customize Quick Actions
 
@@ -104,7 +127,7 @@ Hover over a reply for **Shorten** and **Continue**. Both send a follow-up witho
 3. Set **Suggest for** to choose when Caelvyr can suggest this action. **Never** keeps it available through **…** or a pin. Choose **Done** to return to the editor.
 4. Pick a favorite for any of the three positions or leave it on **Automatic**. Choose **Save**. You can edit or remove a prompt under **My actions**. Removing a prompt also removes its pin and shortcut.
 
-**Optional shortcuts** are off by default. Beside a pinned action, choose **⌃⇧1** through **⌃⇧9** and save. With the bubble closed, press that shortcut in a supported app to send the live selection directly to the saved provider. This requires existing Accessibility access. Use **⌃⇧Space** to preview before sending instead. If your provider settings change, number shortcuts show the preview until you confirm the destination by saving Quick Actions again.
+**Optional shortcuts** are off by default. Beside a pinned action, choose **⌃⇧1** through **⌃⇧9** and save. With the bubble closed, press that shortcut in a supported app to send the live selection directly to the saved provider. Reply shortcuts open the tone chooser and wait for **Draft reply**. Live selection requires existing Accessibility access. Use **⌃⇧Space** to preview before sending instead. If your provider settings change, number shortcuts show the preview until you confirm the destination by saving Quick Actions again.
 
 Caelvyr stores custom prompts on this Mac. Keep secrets out of prompts. Running a custom action shares its prompt and the selected text with the provider. Custom actions cannot run Agent tools or replace text in the source app. Use **Copy** or **Save to chat** to keep an answer.
 
@@ -142,7 +165,7 @@ The **…** menu also has this action. **Summarize** and **Rewrite** remain avai
 - **Caelvyr Precision** takes more care with complex questions.
 - **Caelvyr Agent** is for coding, documents, and tools in the main chat.
 
-Edits, summaries and reply drafts use Rapid. Explain, Quiz me and Debug use Precision when selected and Rapid otherwise. The bubble uses your selection and recent follow-ups without chat memory or computer tools.
+Edits, summaries and [Quick Reply](#quick-reply) drafts use Rapid. Explain, Quiz me and Debug use Precision when selected and Rapid otherwise. The bubble uses your selection and recent follow-ups without chat memory or computer tools.
 
 ## Choose an AI provider
 

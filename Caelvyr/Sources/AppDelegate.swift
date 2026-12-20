@@ -480,8 +480,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let panel = selectionPanel(at: pointer, size: QuickActionBar.size)
         let settings = quickActions.settings
         let bar = QuickActionBar(
-            preview: limited.isEmpty ? "Select text and use Services, or copy it first." : preview,
-            provider: limited.isEmpty ? "Couldn’t read this selection" : label + "  ·  " + provider.destination,
+            preview: limited.isEmpty ? "Write a new message, or use text you’ve copied." : preview,
+            provider: limited.isEmpty ? "No selection available" : label + "  ·  " + provider.destination,
             suggestions: settings.suggestions(for: limited, editable: edit != nil && !truncated),
             onChoose: { [weak self] action in
                 guard let self, self.selectionGeneration == generation else { return }
@@ -496,6 +496,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
                 self?.dismissSelectionAnswerBubble()
                 self?.askAboutCopiedText()
             },
+            write: { [weak self] in self?.showQuickReply("", at: pointer) },
             actions: settings.actions,
             practice: { [weak self] in
                 guard let self, self.selectionGeneration == generation else { return }
@@ -560,6 +561,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     private func showAnswer(_ text: String, action: QuickAction, edit: QuickEdit?, at pointer: NSPoint) {
+        if action == .reply {
+            showQuickReply(text, at: pointer)
+            return
+        }
         selectionGeneration = UUID()
         let panel = selectionPanel(at: pointer, size: NSSize(width: 410, height: 376))
         let tailOnLeft = pointer.x < (panel.screen?.visibleFrame.midX ?? panel.frame.midX)
@@ -580,6 +585,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         selectionAnswerModel.ask(about: text, mode: chatModel.currentMode, action: action)
         panel.hasShadow = false
         panel.contentView = NSHostingView(rootView: bubble.environment(\.colorScheme, .light))
+        panel.orderFrontRegardless()
+    }
+
+    private func showQuickReply(_ text: String, at pointer: NSPoint = NSEvent.mouseLocation) {
+        selectionGeneration = UUID()
+        selectionAnswerModel.cancel()
+        let panel = selectionPanel(at: pointer, size: NSSize(width: 410, height: 376))
+        let reply = QuickReplyView(model: selectionAnswerModel, source: text,
+                                   provider: NovaAccountStore.shared.aiProviderConfiguration,
+                                   tailOnLeft: pointer.x < (panel.screen?.visibleFrame.midX ?? panel.frame.midX),
+                                   onDismiss: { [weak self] in self?.dismissSelectionAnswerBubble() })
+        panel.hasShadow = false
+        panel.contentView = NSHostingView(rootView: reply.environment(\.colorScheme, .light))
         panel.orderFrontRegardless()
     }
 
@@ -1114,6 +1132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             onStudy: { [weak self] in self?.studyWindow.open() },
             onAskAboutText: { [weak self] text in self?.showQuickActions(text) },
             onShowGuide: { [weak self] in self?.showQuickStartGuide() },
+            onWrite: { [weak self] in self?.showQuickReply("") },
             updateStatus: updateStatus
         )
     }

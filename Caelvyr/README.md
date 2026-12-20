@@ -3,9 +3,9 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.3.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 4.3.0 · Press ⌃⇧Space to rewrite a selection or ⌘K to open apps, format your clipboard, work with files and insert saved prompts.</p>
-  <p><a href="RELEASE_NOTES_v4.3.0.md">Read the 4.3.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.4.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 4.4.0 source preview · Highlight a message, press ⌃⇧Space and choose Reply. Pick a tone, edit the draft and decide where to insert it.</p>
+  <p><a href="RELEASE_NOTES_v4.4.0.md">Read the 4.4.0 preview notes</a> · <a href="USER_GUIDE.md#quick-reply">Quick Reply guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.3.0/Caelvyr-4.3.0.dmg"><strong>↓ Download Caelvyr for Mac · 4.3.0 DMG</strong></a></p>
 </div>
 

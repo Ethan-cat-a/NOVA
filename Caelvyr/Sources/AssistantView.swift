@@ -65,6 +65,8 @@ struct AssistantView: View {
     let onStudy: () -> Void
     let onAskAboutText: (String) -> Void
     let onShowGuide: () -> Void
+    let onWrite: () -> Void
+    @State private var showReplyDemo = false
     @ObservedObject var updateStatus: UpdaterStatus
 
     @FocusState private var inputFocused: Bool
@@ -307,6 +309,12 @@ struct AssistantView: View {
                 }
             )
         }
+        .sheet(isPresented: $showReplyDemo) {
+            QuickReplyDemo {
+                viewState.dismissFirstRunTip()
+                showReplyDemo = false
+            }
+        }
         .sheet(item: $everydayTool) { tool in
             switch tool {
             case .clipboard: ClipboardToolView()
@@ -377,6 +385,11 @@ struct AssistantView: View {
                     inputFocused = true
                 }
             ),
+            AssistantPaletteCommand(id: "write", title: "Write a message", subtitle: "Turn rough notes into an editable draft",
+                                    symbol: "square.and.pencil", searchTerms: "quick reply compose tone my style",
+                                    action: onWrite),
+            AssistantPaletteCommand(id: "reply-demo", title: "Try Quick Reply", subtitle: "Practice choosing a tone with a sample message",
+                                    symbol: "play.circle", searchTerms: "example demo onboarding", action: { showReplyDemo = true }),
             AssistantPaletteCommand(
                 id: "memory",
                 title: "Memory",
@@ -652,6 +665,7 @@ struct AssistantView: View {
                 .padding(.horizontal, 4)
 
             Menu {
+                Button(action: onWrite) { Label("Write a message", systemImage: "square.and.pencil") }
                 ForEach(EverydayTool.allCases) { tool in
                     Button { everydayTool = tool } label: { Label(tool.rawValue, systemImage: tool.icon) }
                 }
@@ -1402,8 +1416,12 @@ struct AssistantView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "bolt.fill")
                         .foregroundStyle(CaelvyrTheme.violet)
-                    Text("Select text and press ⌃⇧Space for Quick Actions, or choose Ask Caelvyr About Selection in Services.")
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Highlight a message and press ⌃⇧Space to draft a reply.")
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Try Quick Reply · 15 sec") { showReplyDemo = true }
+                            .buttonStyle(.plain).foregroundStyle(accent)
+                    }
                     Spacer(minLength: 0)
                     Button { viewState.dismissFirstRunTip() } label: {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
@@ -2753,7 +2771,7 @@ private struct AssistantCommandPalette: View {
     private var filteredCommands: [AssistantPaletteCommand] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
-            return commands.filter { !["study","study-guide","flashcards"].contains($0.id) && !$0.id.hasPrefix("prompt-") }
+            return commands.filter { !["study","study-guide","flashcards","reply-demo"].contains($0.id) && !$0.id.hasPrefix("prompt-") }
         }
         var matches = commands.filter { $0.searchableText.localizedCaseInsensitiveContains(query) }
         if let request = QuickLaunch.parse(query) {
