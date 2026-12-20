@@ -244,6 +244,7 @@ enum AgentRunTests {
         try await study(client: client, reply: reply)
         try await quickReply(client: client, reply: reply)
         try await askScreen(client: client, reply: reply)
+        try await voiceCommands(client: client, reply: reply)
         try await everydayTools(client: client, reply: reply)
         try await examReady(client: client, reply: reply)
         try await studyRegression(client: client)
@@ -441,6 +442,52 @@ enum AgentRunTests {
             }
         }
         print("Study destination labels, PDF limits, mixed exams, case-sensitive units and long tutor history passed.")
+    }
+
+    private static func voiceCommands(client: NovaAPIClient, reply: String) async throws {
+        precondition(VoiceCommand.parse(" Open Notes. ") == .launch(.application("Notes")))
+        precondition(VoiceCommand.parse("Go to github dot com!") == .launch(.site(URL(string: "https://github.com")!)))
+        precondition(VoiceCommand.parse("ASK SCREEN") == .screen)
+        precondition(VoiceCommand.parse("Ask why rainbows form?") == .ask("why rainbows form?"))
+        precondition(VoiceCommand.parse("How does this work?") == .ask("How does this work?"))
+        precondition(VoiceCommand.parse("Can you open Safari?") == .ask("Can you open Safari?"))
+        precondition(VoiceCommand.parse("Ask Open Notes") == .ask("Open Notes"))
+        precondition(VoiceCommand.parse("Write a message about Friday.") == .write("about Friday."))
+        precondition(VoiceCommand.parse("Summarise this.") == .selection(.summarize))
+        precondition(VoiceCommand.parse("Explain this") == .selection(.explain))
+        precondition(VoiceCommand.parse("Reply to this") == .selection(.reply))
+        precondition(VoiceCommand.parse("Rewrite this") == .selection(.rewrite))
+        for invalid in ["", "open", "Ask", "Summarize this and open Safari", "Delete all my files", "run ls",
+                        "open file ~/notes.txt", "open notes.pdf", "open file:///tmp/a", "open javascript:abc",
+                        "visit http://example.com", "visit host.com/x", "open example.com?a=1", "open user@site.com",
+                        "open host.com:8888", "Open Notes and Calculator", "open Notes\nopen Mail", "open Notes; ls",
+                        "ask " + String(repeating: "x", count: 2000)] {
+            precondition(VoiceCommand.parse(invalid) == nil, invalid)
+        }
+        let local = AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "fixture")
+        var provider = local
+        let model = SelectionAnswerModel(client: client) { provider }
+        AgentFixture.set(reply, reply)
+        precondition(!model.askVoice(" ", for: local))
+        precondition(!model.askVoice("Wrong destination", for: .init()))
+        precondition(!model.askVoice(String(repeating: "x", count: 2001), for: local))
+        precondition(AgentFixture.requests.isEmpty)
+        precondition(model.askVoice("  Why rainbows?  ", for: local))
+        try await wait { !model.isThinking }
+        precondition(model.isVoiceQuestion && !model.includesCrop && model.canFollowUp)
+        model.askFollowUp("More detail")
+        try await wait { !model.isThinking }
+        precondition(AgentFixture.requests.count == 2)
+        precondition(AgentFixture.requests.allSatisfy {
+            $0.contains("Why rainbows?") && !$0.contains("\"tools\"") && !$0.contains("image_url") && !$0.contains("Wrong destination")
+        })
+        precondition(model.chatSnapshot()?.messages.first?.content == "Why rainbows?")
+        provider = .init()
+        model.askFollowUp("Block this")
+        precondition(model.errorMessage != nil && !model.isThinking && AgentFixture.requests.count == 2)
+        model.cancel()
+        precondition(!model.isVoiceQuestion && model.history.isEmpty)
+        print("Voice command parsing, unsupported actions, explicit questions and provider isolation passed.")
     }
 
     private static func askScreen(client: NovaAPIClient, reply: String) async throws {

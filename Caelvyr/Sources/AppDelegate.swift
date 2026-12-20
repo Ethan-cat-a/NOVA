@@ -20,10 +20,11 @@ private func novaCopilotHotKeyHandler(
         nil,
         &pressedID
     )
-    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), ([1, 2, 3].contains(pressedID.id) || (101...109).contains(pressedID.id)) else { return noErr }
+    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), ([1, 2, 3, 4].contains(pressedID.id) || (101...109).contains(pressedID.id)) else { return noErr }
     let delegate = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
     let hotKey = Int(pressedID.id)
     DispatchQueue.main.async {
+        if hotKey == 4 { delegate.voiceCommands(); return }
         if hotKey == 3 { delegate.askAboutScreen(); return }
         if hotKey == 2 { delegate.quickActionsForSelection(); return }
         if hotKey > 100 { delegate.quickActionsForSelection(shortcut: hotKey - 100); return }
@@ -54,6 +55,36 @@ final class SelectionBubblePanel: NSPanel {
     override func cancelOperation(_ sender: Any?) { onEscape?() }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+}
+
+extension SelectionBubblePanel {
+    static func present<V: View>(_ view: V, title: String, reusing panel: SelectionBubblePanel? = nil,
+                                 close: @escaping () -> Void) -> SelectionBubblePanel {
+        let host = NSHostingView(rootView: view.environment(\.colorScheme, .light))
+        let size = host.fittingSize
+        let window = panel ?? SelectionBubblePanel(contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        if panel == nil {
+            window.title = title
+            window.isFloatingPanel = true
+            window.isReleasedWhenClosed = false
+            window.hidesOnDeactivate = false
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            window.hasShadow = false
+            window.level = .floating
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+            window.onEscape = close
+        }
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? window.frame
+        window.contentView = nil
+        window.setFrame(NSRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2,
+                               width: size.width, height: size.height).integral, display: false)
+        window.contentView = host
+        window.makeKeyAndOrderFront(nil)
+        return window
+    }
 }
 
 struct NovaAvatarView: View {
@@ -257,9 +288,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var statusItem: NSStatusItem!
     private var updaterController: SPUStandardUpdaterController!
     private var hotKeyReference: EventHotKeyRef?
+    private var voiceKeyReference: EventHotKeyRef?
+    private var voicePanel: SelectionBubblePanel?
+    private var voiceDictation: SpeechDictationController?
+
+    @objc fileprivate func voiceCommands() {
+        if let voicePanel {
+            voicePanel.makeKeyAndOrderFront(nil)
+            voiceDictation?.stopRecording()
+            return
+        }
+        let speech = SpeechDictationController()
+        voiceDictation = speech
+        let view = VoiceCommandsView(speech: speech, provider: NovaAccountStore.shared.aiProviderConfiguration,
+            source: NSWorkspace.shared.frontmostApplication, dismiss: { [weak self] in self?.closeVoice() },
+            openScreen: { [weak self] in self?.closeVoice(); self?.askAboutScreen() },
+            save: { [weak self] thread in
+                guard let self, self.saveAndOpenBubble(thread) else { return false }
+                self.closeVoice()
+                return true
+            })
+        voicePanel = SelectionBubblePanel.present(view, title: "Voice Commands") { [weak self] in self?.closeVoice() }
+    }
+
+    private func closeVoice() {
+        voiceDictation?.cancel()
+        voiceDictation = nil
+        voicePanel?.orderOut(nil)
+        voicePanel?.contentView = nil
+        voicePanel = nil
+    }
+
     private var screenKeyReference: EventHotKeyRef?
     private lazy var screenQuestions = AskScreenController { [weak self] thread in
-        guard let self, self.chatModel.saveBubbleChat(thread) else { return false }
+        self?.saveAndOpenBubble(thread) ?? false
+    }
+
+    private func saveAndOpenBubble(_ thread: ChatThread) -> Bool {
+        guard chatModel.saveBubbleChat(thread) else { return false }
         if self.standardWindow?.isVisible == true { self.showWindowPresentation() }
         else { self.showPanel() }
         return true
@@ -359,6 +425,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         quickActions.stop()
         if let screenKeyReference { UnregisterEventHotKey(screenKeyReference) }
+        if let voiceKeyReference { UnregisterEventHotKey(voiceKeyReference) }
+        closeVoice()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -729,6 +797,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let askScreen = NSMenuItem(title: "Ask Screen…", action: #selector(askAboutScreen), keyEquivalent: "")
         askScreen.target = self
         appMenu.addItem(askScreen)
+        let voice = NSMenuItem(title: "Voice Commands…", action: #selector(voiceCommands), keyEquivalent: "")
+        voice.target = self
+        appMenu.addItem(voice)
         appMenu.addItem(.separator())
 
         let hideItem = NSMenuItem(
@@ -1147,6 +1218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             onStudy: { [weak self] in self?.studyWindow.open() },
             onAskAboutText: { [weak self] text in self?.showQuickActions(text) },
             onShowGuide: { [weak self] in self?.showQuickStartGuide() },
+            onVoiceCommands: { [weak self] in self?.voiceCommands() },
             onAskScreen: { [weak self] in self?.askAboutScreen() },
             onWrite: { [weak self] in self?.showQuickReply("") },
             updateStatus: updateStatus
@@ -1255,6 +1327,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
                                                GetApplicationEventTarget(), 0, &screenKeyReference)
         if screenStatus == noErr, let button = statusItem.button {
             button.toolTip = (button.toolTip ?? "Caelvyr") + "    Ask Screen · ⌃⇧S"
+        }
+        let voiceStatus = RegisterEventHotKey(UInt32(kVK_ANSI_M), UInt32(controlKey | shiftKey),
+                                              EventHotKeyID(signature: hotKeyID.signature, id: 4),
+                                              GetApplicationEventTarget(), 0, &voiceKeyReference)
+        if voiceStatus == noErr, let button = statusItem.button {
+            button.toolTip = (button.toolTip ?? "Caelvyr") + "    Voice Commands · ⌃⇧M"
         }
     }
 }

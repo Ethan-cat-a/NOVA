@@ -74,9 +74,9 @@
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Caelvyr can search in Google Chrome or read the visible text and address of the active Chrome tab only after you approve an Agent tool request. The returned text is sent to your selected AI provider.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Caelvyr uses the microphone only when you tap the voice button in Ask Caelvyr to transcribe a follow-up question.</string>
+	<string>Caelvyr uses the microphone when you tap the mic to dictate a command or a follow-up question.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Caelvyr transcribes your Ask Caelvyr follow-up into an editable draft. It uses on-device recognition when available; otherwise Apple may process audio online. The transcript is sent to your selected AI provider only after you tap Ask.</string>
+	<string>Review your command or question before you act. Speech recognition runs on this Mac when available. Apple may otherwise process audio online.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>SUAutomaticallyUpdate</key>

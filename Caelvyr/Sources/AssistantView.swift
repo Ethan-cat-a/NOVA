@@ -65,6 +65,7 @@ struct AssistantView: View {
     let onStudy: () -> Void
     let onAskAboutText: (String) -> Void
     let onShowGuide: () -> Void
+    let onVoiceCommands: () -> Void
     let onAskScreen: () -> Void
     let onWrite: () -> Void
     @State private var showReplyDemo = false
@@ -386,6 +387,8 @@ struct AssistantView: View {
                     inputFocused = true
                 }
             ),
+            AssistantPaletteCommand(id: "voice-commands", title: "Voice Commands", subtitle: "Speak or type an action · ⌃⇧M",
+                                    symbol: "waveform", searchTerms: "talk microphone dictate speech launch", action: onVoiceCommands),
             AssistantPaletteCommand(id: "ask-screen", title: "Ask Screen", subtitle: "Crop a screenshot and ask about it · ⌃⇧S",
                                     symbol: "viewfinder", searchTerms: "capture screenshot region image OCR error", action: onAskScreen),
             AssistantPaletteCommand(id: "write", title: "Write a message", subtitle: "Turn rough notes into an editable draft",
@@ -668,6 +671,7 @@ struct AssistantView: View {
                 .padding(.horizontal, 4)
 
             Menu {
+                Button(action: onVoiceCommands) { Label("Voice Commands", systemImage: "waveform") }
                 Button(action: onAskScreen) { Label("Ask Screen", systemImage: "viewfinder") }
                 Button(action: onWrite) { Label("Write a message", systemImage: "square.and.pencil") }
                 ForEach(EverydayTool.allCases) { tool in

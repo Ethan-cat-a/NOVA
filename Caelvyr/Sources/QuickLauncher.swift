@@ -1,7 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-// Only explicit commands typed into the palette can launch anything. No model output or shell.
+// Only confirmed commands from the palette or Voice Commands can launch anything.
 enum QuickLaunch: Equatable {
     case site(URL)
     case application(String)
@@ -102,6 +102,7 @@ enum QuickLaunch: Equatable {
                 match = await Task.detached { Self.app(named: name, roots: roots) }.value
             }
             guard let match else { throw ToolIssue("No installed app matched “\(name)”. Try its full name.") }
+            try Task.checkCancellation()
             _ = try await workspace.openApplication(at: match, configuration: .init())
         case .document(let name):
             let target: URL

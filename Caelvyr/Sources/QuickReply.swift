@@ -96,7 +96,17 @@ struct QuickReplyView: View {
     let onDismiss: () -> Void
 
     @State private var tone = ReplyTone.friendly
-    @State private var notes = ""
+    @State private var notes: String
+
+    init(model: SelectionAnswerModel, source: String, provider: AIProviderConfiguration, tailOnLeft: Bool,
+         initialNotes: String = "", onDismiss: @escaping () -> Void) {
+        self.model = model
+        self.source = source
+        self.provider = provider
+        self.tailOnLeft = tailOnLeft
+        self.onDismiss = onDismiss
+        _notes = State(initialValue: initialNotes)
+    }
     @State private var examples = ReplyStyle.load()
     @State private var editingExamples = false
     @State private var styleDraft = ""

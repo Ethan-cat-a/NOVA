@@ -272,29 +272,6 @@ final class AskScreenController {
     }
 
     private func show<V: View>(_ view: V) {
-        let host = NSHostingView(rootView: view.environment(\.colorScheme, .light))
-        let size = host.fittingSize
-        let window = panel ?? SelectionBubblePanel(contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        if panel == nil {
-            window.title = "Ask Screen"
-            window.isFloatingPanel = true
-            window.isReleasedWhenClosed = false
-            window.hidesOnDeactivate = false
-            window.isOpaque = false
-            window.backgroundColor = .clear
-            window.hasShadow = false
-            window.level = .floating
-            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-            window.onEscape = { [weak self] in self?.close() }
-            panel = window
-        }
-        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
-        let visible = screen?.visibleFrame ?? window.frame
-        window.contentView = nil
-        window.setFrame(NSRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2,
-                               width: size.width, height: size.height).integral, display: false)
-        window.contentView = host
-        window.makeKeyAndOrderFront(nil)
+        panel = SelectionBubblePanel.present(view, title: "Ask Screen", reusing: panel) { [weak self] in self?.close() }
     }
 }

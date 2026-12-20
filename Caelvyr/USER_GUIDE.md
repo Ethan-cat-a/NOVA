@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.5.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.6.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,23 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Voice Commands
+
+Press **Control–Shift–M** to open the floating bubble. You can also find **Voice Commands** in **⌘K** or **Quick tools**. The microphone starts off. Type a command, choose an example or tap the mic to dictate a new command. To stop recording, tap the stop button or press **Control–Shift–M** again. Check the transcript, edit any mistakes and click the action button. Escape closes the bubble.
+
+| Try saying | What happens when you confirm |
+| --- | --- |
+| “Open Notes” or “Launch Chrome” | Open an installed app on this Mac. |
+| “Go to github dot com” | Open the displayed HTTPS website in your default browser. Use a domain without a path or query. |
+| “Ask Screen” | Choose a window, display or screenshot and review the region before asking. |
+| “How do rainbows form?” or “Ask why ice floats” | Send the question to the displayed provider in Rapid and see the answer in a bubble. |
+| “Write a message to the team about Friday” | Review the notes in Quick Reply, choose a tone and decide whether to draft. |
+| “Summarize this”, “Explain this”, “Rewrite this”, “Fix grammar”, “Make this shorter” or “Reply to this” | Review selected text from the original app. Edit it before sending it to your provider or opening Quick Reply. |
+
+**Using a selection.** Highlight the passage first and press **⌃⇧M** while that app is in front. Select **Review text** to read the selection. If Accessibility is unavailable or the original app changed, paste the text yourself. Caelvyr never automatically uses the clipboard for these commands.
+
+**Privacy and limits.** Commands use English phrases. You can type without granting microphone or speech recognition access. Apple Speech uses on-device recognition when available and may otherwise process audio online. Recording stops after 55 seconds. Caelvyr matches commands locally and checks for your confirmation. App and website commands use no model requests. AI questions and drafts can use credits or incur provider charges. The bubble has no Agent tools and cannot execute shell commands or send messages for you.
 
 ## Ask Screen
 

@@ -19,9 +19,26 @@ final class SelectionAnswerModel: ObservableObject {
     private var lastMode: NovaMode = .fast
     @Published private(set) var history: [ChatMessage] = []
     private var question = ""
+    private(set) var isVoiceQuestion = false
     private(set) var isScreen = false
     private var screenImage: Data?
     var includesCrop: Bool { screenImage != nil }
+
+    @discardableResult
+    func askVoice(_ text: String, for provider: AIProviderConfiguration) -> Bool {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard provider == configuration(), (1...2000).contains(clean.count) else { return false }
+        cancel()
+        promptRevision = UUID()
+        isVoiceQuestion = true
+        lastSelectedText = clean
+        quickAction = .explain
+        lastMode = .fast
+        question = clean
+        history = [ChatMessage(role: .user, content: clean)]
+        startRequest()
+        return true
+    }
 
     @discardableResult
     func askScreen(_ request: ScreenRequest, for provider: AIProviderConfiguration) -> Bool {
@@ -235,6 +252,7 @@ final class SelectionAnswerModel: ObservableObject {
         requestTask = nil
         batch.reset()
         destination = nil
+        isVoiceQuestion = false
         isScreen = false
         screenImage = nil
         history = []
@@ -367,7 +385,7 @@ struct SelectionAnswerBubbleView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 10) {
-                        if model.isScreen { questionLabel(model.lastSelectedText) }
+                        if model.isScreen || model.isVoiceQuestion { questionLabel(model.lastSelectedText) }
                         ForEach(model.history.dropFirst().dropLast()) { turn in
                             if turn.role == .user { questionLabel(turn.content) }
                             else { answer(turn.content) }
@@ -439,7 +457,7 @@ struct SelectionAnswerBubbleView: View {
                         Text("Copy to paste").foregroundStyle(.secondary)
                         styleMenu
                     }
-                } else if model.isScreen {
+                } else if model.isScreen || model.isVoiceQuestion {
                     Button("Next steps") { model.askFollowUp("What should I do next?") }.disabled(recording)
                 } else {
                     ForEach(SelectionAnswerModel.StudyAction.allCases, id: \.self) { action in
@@ -693,6 +711,11 @@ struct QuickStartGuideView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                guideSection("Voice Commands", icon: "waveform") {
+                    guideStep("1", "Press ⌃⇧M. Tap the mic, say “Open Notes” or “Summarize this”, then tap Stop. You can also type.")
+                    guideStep("2", "Check the transcript and the action. Nothing runs until you confirm. To use a selection, review its text before sending.")
+                    guideStep("3", "Try “Ask why rainbows form”, “Ask Screen” or “Write a message about Friday’s meeting”. Escape closes the bubble.")
+                }
                 guideSection("Ask Screen", icon: "viewfinder") {
                     guideStep("1", "Press ⌃⇧S or find Ask Screen in ⌘K. Choose a window or display on macOS 14 or later, or a saved image on macOS 13.")
                     guideStep("2", "Drag over the part you need. Check the text and remove private details before asking.")

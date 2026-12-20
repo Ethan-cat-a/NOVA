@@ -54,6 +54,15 @@ final class SpeechDictationController: ObservableObject {
         durationLimitTask = nil
         stopAudioCapture()
         recognitionRequest?.endAudio()
+        // A stalled speech service must not leave the transcript permanently locked.
+        let id = activeRequestID
+        durationLimitTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard let self, !Task.isCancelled, self.activeRequestID == id, self.isFinishing else { return }
+            self.recognitionTask?.cancel()
+            self.completeRecognition(requestID: id)
+            self.errorMessage = "Speech timed out. Check the transcript or type instead."
+        }
     }
 
     func cancel() {
@@ -124,7 +133,7 @@ final class SpeechDictationController: ObservableObject {
 
         let inputNode = audioEngine.inputNode
         let format = inputNode.outputFormat(forBus: 0)
-        guard format.channelCount > 0 else {
+        guard format.channelCount > 0, format.sampleRate > 0 else {
             errorMessage = "No microphone input is available. Connect a microphone and try again."
             return
         }
@@ -157,7 +166,7 @@ final class SpeechDictationController: ObservableObject {
             durationLimitTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 55_000_000_000)
                 guard let self, !Task.isCancelled, self.activeRequestID == requestID, self.isRecording else { return }
-                self.errorMessage = "Recording stopped after 55 seconds. You can send the transcript or dictate another part."
+                self.errorMessage = "Recording stopped after 55 seconds. Check the transcript before continuing."
                 self.stopRecording()
             }
         } catch {
