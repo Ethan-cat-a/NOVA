@@ -7,24 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.3.0</title>
-      <pubDate>Sun, 20 Dec 2026 11:04:18 GMT</pubDate>
-      <sparkle:version>91</sparkle:version>
-      <sparkle:shortVersionString>4.3.0</sparkle:shortVersionString>
+      <title>Version 4.4.0</title>
+      <pubDate>Sun, 20 Dec 2026 11:49:30 GMT</pubDate>
+      <sparkle:version>92</sparkle:version>
+      <sparkle:shortVersionString>4.4.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.3.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.4.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Highlight an editable draft and press ⌃⇧Space. Rewrite moves up for messages and everyday text. Use Style to try a shorter or more professional version of the original before you replace it.
-• Press ⌘K, type open Safari, go to github.com or open file, then press Return. Caelvyr handles these commands on your Mac.
-• Format clipboard turns copied text into lists, checklists, Markdown tables or formatted JSON. Edit the preview and choose Copy result when you’re ready.
-• File actions lets you review a rename or move, export extracted text to TXT, DOCX or PDF, or send the reviewed text to your chosen provider for a summary.
-• Keep up to 20 Saved tasks on this Mac. Search by name in ⌘K to add one to your draft without sending it.
-• Quick tools replaces the Study shortcut in the sidebar. Search for Study in ⌘K or open it from …. Your subjects and progress stay in place.
+• Highlight a message, press ⌃⇧Space and choose Reply. Pick Friendly, Professional, Decline or Custom. Add any details and choose Draft reply when you’re ready.
+• Starting from scratch? Press ⌘K in Caelvyr and search for Write a message. Turn rough notes into a draft without opening a new chat.
+• Edit the result in the bubble. Use Back to adjust the tone or Resume draft to return to the last version you reviewed.
+• Click a text field in another app, then click Choose field in the bubble. Check the app name before clicking Insert. You stay in charge of sending. Copy works without Accessibility access.
+• Save writing examples on your Mac. Turn on Use my style to include them in one draft request.
+• Try the interactive Quick Reply example on the welcome screen or search for Try Quick Reply in ⌘K. The example works offline and uses no credits.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.3.0/Caelvyr-4.3.0.zip" length="8962559" type="application/octet-stream" sparkle:edSignature="xkH12wzsY5vrhV/40rJo7KWzI/M07+EU2zzTKGPz6ADqnfKpQZaHt9RE0ZsOFWnxxZyGPVMQpuzlICJrRQY3AQ=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.4.0/Caelvyr-4.4.0.zip" length="9132546" type="application/octet-stream" sparkle:edSignature="hUjyiRp4uA/JVSmP69EXeZpHEtIAg8YSko+6zPbxtWdpJNPq1Sw6817H4FVJoFmVXC6sX5lvdiAGVsR7lsAsDg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 1z/IicDUj0pjvTe/F2lHb2OiStFsaxswfEmPvDB1doEUPIB2rW2fP//8QEe2tgaHJMDOPcycSPJqY9/S7jp+Aw==
-length: 2288
+edSignature: 68ljLPlEuFAGNb1IPJsrebZn1sN0u+plee/7kDIz25KhA1midPm7QZ3I5w+EG32WTtMOuGY/dWG9KbqeQcf7Bg==
+length: 2258
 -->
