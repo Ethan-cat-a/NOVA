@@ -4,7 +4,7 @@ Updated December 20, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
 
-[Caelvyr 4.3.0 for Mac · local preview](Caelvyr/RELEASE_NOTES_v4.3.0.md) puts common tasks within easy reach while keeping the drawer simple. Select text to rewrite it, use **⌘K** to open apps and documents, format the clipboard locally, review a file action or reuse a saved prompt. Only explicit actions send content to a provider. Study remains available through search and the **…** menu.
+[Caelvyr 4.3.0 for Mac](Caelvyr/RELEASE_NOTES_v4.3.0.md) puts common tasks within easy reach while keeping the drawer simple. Select text to rewrite it, use **⌘K** to open apps and documents, format the clipboard locally, review a file action or reuse a saved prompt. Only explicit actions send content to a provider. Study remains available through search and the **…** menu.
 
 ## Earlier releases and study features
 

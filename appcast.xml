@@ -7,24 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.2.0</title>
-      <pubDate>Sun, 20 Dec 2026 10:22:20 GMT</pubDate>
-      <sparkle:version>90</sparkle:version>
-      <sparkle:shortVersionString>4.2.0</sparkle:shortVersionString>
+      <title>Version 4.3.0</title>
+      <pubDate>Sun, 20 Dec 2026 11:04:18 GMT</pubDate>
+      <sparkle:version>91</sparkle:version>
+      <sparkle:shortVersionString>4.3.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.2.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.3.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• In Learn, choose Teach Me Back. Explain a concept in your own words and get feedback on what you understood and what to try next.
-• In Practice, choose an optional 5, 10, 15 or 30-minute mock exam. The timer starts when questions appear and keeps running while closed. Unanswered questions count as missed when time runs out.
-• In Review, set an exam date to see a countdown and a rolling plan for up to seven days. Each subject gets its own plan based on recent topics and mistakes.
-• Expand Mastery map to see accuracy by topic and prepare another practice exam.
-• Exam readiness shows your recent practice accuracy after five answers. It uses up to 30 answers and can’t predict your exam result.
-• A small streak shows consecutive study days for each subject. Plans, streaks, timers and scores stay on your Mac.
+• Highlight an editable draft and press ⌃⇧Space. Rewrite moves up for messages and everyday text. Use Style to try a shorter or more professional version of the original before you replace it.
+• Press ⌘K, type open Safari, go to github.com or open file, then press Return. Caelvyr handles these commands on your Mac.
+• Format clipboard turns copied text into lists, checklists, Markdown tables or formatted JSON. Edit the preview and choose Copy result when you’re ready.
+• File actions lets you review a rename or move, export extracted text to TXT, DOCX or PDF, or send the reviewed text to your chosen provider for a summary.
+• Keep up to 20 Saved tasks on this Mac. Search by name in ⌘K to add one to your draft without sending it.
+• Quick tools replaces the Study shortcut in the sidebar. Search for Study in ⌘K or open it from …. Your subjects and progress stay in place.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.2.0/Caelvyr-4.2.0.zip" length="8660594" type="application/octet-stream" sparkle:edSignature="Ko0jGXWBjAlOvRlWZIy+3EpHZOfj0cnAvM7mtia3REkApBVWJQLM9AcZKShnOOZWyi+T28WmlqXKPfpQUzabCg=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.3.0/Caelvyr-4.3.0.zip" length="8962559" type="application/octet-stream" sparkle:edSignature="xkH12wzsY5vrhV/40rJo7KWzI/M07+EU2zzTKGPz6ADqnfKpQZaHt9RE0ZsOFWnxxZyGPVMQpuzlICJrRQY3AQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: m83pGPH81yQTg/pvO/9y93zn+E+DSE3BcQUDZ1tTO6Ax1836zAxa8Bicg7DLcWXfy2taUA+IfKivob7H1tZ/Dw==
-length: 2215
+edSignature: 1z/IicDUj0pjvTe/F2lHb2OiStFsaxswfEmPvDB1doEUPIB2rW2fP//8QEe2tgaHJMDOPcycSPJqY9/S7jp+Aw==
+length: 2288
 -->
