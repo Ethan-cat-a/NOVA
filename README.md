@@ -20,7 +20,7 @@
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-4.0.1-7C3AED?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-4.1.0-7C3AED?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -45,7 +45,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 4.0.1 · Native Swift / AppKit</strong></p>
+      <p><strong>Source 4.1.0 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -88,7 +88,7 @@
       </ul>
       <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.0.1/Caelvyr-4.0.1.dmg"><strong>↓ Download Caelvyr for Mac · 4.0.1 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v4.0.1.md">Caelvyr 4.0.1 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v4.1.0.md">Caelvyr 4.1.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -126,6 +126,8 @@
 > **Mac install:** The 4.0.1 DMG contains **Caelvyr.app**. Drag it onto **Applications**. This free build is ad-hoc signed, not notarized, and may need approval under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
+
+The [Mac 4.1.0](Caelvyr/RELEASE_NOTES_v4.1.0.md) adds saved sessions, PDF page selection and citations, Daily Review, a Mistake Notebook and Smart Retest.
 
 On Mac 4.0.1, press **⌘K** and choose **Study** for guided lessons, practice exams and flashcard review. Highlight a passage and press **⌃⇧Space** to find **… → Practice in Study**. Windows 2.3.0 adds approval-gated Agent tools for direct providers.
 

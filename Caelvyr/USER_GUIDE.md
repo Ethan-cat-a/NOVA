@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.0.1 by Cometbound · macOS 13 or later**
+**Caelvyr 4.1.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -20,10 +20,12 @@ Press **⌘K** in Caelvyr and choose **Study**, or open it from the sidebar or *
 
 ### Learn from your own material
 
-1. Enter a question or choose **Add file** to replace the input with a PDF, Word document, text file or image. Check the preview. Study uses up to the first 12 PDF pages and up to 15,000 characters. An excerpt notice shows how many pages were read when later pages are left out. For later chapters, add a smaller PDF or paste the relevant passage. If a scanned page has no readable text, try adding an image of the page.
+1. Enter a question or choose **Add file** to replace the input with a PDF, Word document, text file or image. Check the preview. For a PDF, enter up to 12 page numbers or ranges, such as **2, 8–11**, and click **Preview text**. Count from the first page of the file. Printed page numbers may differ. Study uses up to 15,000 characters. If a scanned page has no readable text, try adding an image of the page.
 2. For a diagram or equation on macOS 14 or later, choose **Capture area**, pick one window or display, then drag over just the part you want. Choose **Use region**. On macOS 13, use **⇧⌘4** to save a screenshot and add it as a file instead.
 3. Check symbols and correct the recognized text. Caelvyr Cloud uses text only, so describe shapes and arrows in words. With a compatible direct vision model you can select **Send this image too** for a preview up to 4 MB. The chosen image is included again with lesson follow-ups.
 4. Choose **Tutor** for a guiding question. Answer in your own words or ask for a hint. **Show solution** requests the full answer. Choose **Explain** to start with a worked example instead.
+
+If the model cites a page, click the **Page** button beneath the explanation to see the text Caelvyr extracted. A link confirms that the page was included. Check the passage yourself to confirm that it supports the answer. Editing the extracted text turns off page links.
 
 To start from another app, select an equation and press **⌃⇧Space**. Choose **Formula** in Quick Actions or its **…** menu. To practice a passage, choose **… → Practice in Study**. Review the text and subject before starting.
 
@@ -33,12 +35,22 @@ Choose **Practice** or **Practice this** after a lesson. Choose 3, 5 or 10 quest
 
 **Review** shows your subject’s due cards, next review time and missed topics from the last 30 answers. Click **Practice** beside a topic to put its name in the input. Add any source material you want the exam to use. Existing flashcards stay in **⌘K → Flashcards → All cards**. Choose **… → Move to deck** beside a card to file it without changing its schedule.
 
+- **Daily Review** appears when you have missed questions or due cards. It mixes up to five items in this subject and runs locally. Answer each question or reveal and rate a card. Each answer counts immediately, even if you close the review early.
+- Expand **Mistake Notebook** to check the choice you made and the explanation. It stores up to 30 distinct misses per subject. Answer the same question correctly to clear it, or click **Remove** to hide it without changing your score.
+- **Smart Retest** replaces the Practice input with up to five recent missed questions, correct answers and explanations. Edit this material and check the provider. **Create exam** asks for new problems about those concepts. A different question on the same topic leaves the original mistake in your notebook.
+
+### Save a session
+
+Close the Study window during a lesson or unfinished exam and choose **Save & Close**. This stops any pending request and saves one session on this Mac, replacing any previous save. It includes the reviewed material, any shared image and notes, completed exchanges, your draft or exam progress, and provider settings. Store sensitive material only if you want to keep a local copy.
+
+Reopen Study with an empty Learn or Practice input. **Resume** reopens the session and removes the saved copy. Save again before quitting if you need another break. The trash button deletes the save. Resuming sends nothing. If you changed providers, restore the original settings before sending a follow-up.
+
 ### Subject memory and privacy
 
 - Open the subject menu and choose **Edit subject and memory** to add goals or preferences. Use **Preview** and **Include subject memory** to share those notes for one lesson or exam. Study keeps regular chat memory, other subjects and Agent tools out of requests.
 - Check the provider shown before starting. Study uses Precision for lessons and exams. It sends the subject name, current difficulty, reviewed material and any options you enabled. Follow-ups include the original material, the opening response and up to four recent exchanges. Model requests can use credits or incur provider fees. Grading and flashcard review work locally.
 - Each subject starts at Standard. After three answers, the latest ten determine the next difficulty. Below 60% gives Foundations, 80% or higher gives Challenge and the rest stay at Standard.
-- Subject names, notes and up to 200 recent topic results per subject stay on this Mac. Use **Edit subject and memory → Manage** to reset scores or remove a subject. Removing a subject keeps its cards in **All cards**. If multiple unfiled cards have the same question, each has a copy number. You can change either answer without renaming the question. Closing Study discards the open lesson, source and unsaved answers.
+- Subject names, notes, the Mistake Notebook and up to 200 recent topic results per subject stay on this Mac. Resetting scores clears the notebook. Removing a subject deletes its saved session. Use **Edit subject and memory → Manage** to reset scores or remove a subject. Removing a subject keeps its cards in **All cards**. If multiple unfiled cards have the same question, each has a copy number. You can change either answer without renaming the question. Ending a lesson or discarding an exam clears unsaved progress.
 
 ## Choose what Caelvyr remembers
 

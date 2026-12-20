@@ -449,7 +449,8 @@ enum AgentRunTests {
             try? FileManager.default.removeItem(at: dir)
         }
 
-        let library = StudyLibrary(defaults: defaults)
+        let save = StudySaveFile(url: dir.appendingPathComponent("pause.json"))
+        let library = StudyLibrary(defaults: defaults, saveFile: save)
         let subject = StudySubject(name: "Astronomy", notes: "private goals")
         try library.update(subject)
         do { try library.update(StudySubject(name: " astronomy ")); preconditionFailure() }
@@ -489,6 +490,19 @@ enum AgentRunTests {
         precondition(body.contains("The Moon orbits Earth.") && !body.contains("private goals") && !body.contains("\"tools\""))
         session.grade(in: library, subjectID: subject.id)
         precondition(!session.graded && library.subjects[1].marks.isEmpty)
+        session.choose(0)
+        session.index = 1
+        try library.pause(session.checkpoint())
+        let reopened = StudyLibrary(defaults: defaults, saveFile: save)
+        precondition(reopened.paused?.index == 1 && reopened.paused?.exam?.answers == [0: 0])
+        let mode = try FileManager.default.attributesOfItem(atPath: save.url.path)[.posixPermissions] as? NSNumber
+        precondition(mode?.intValue == 0o600)
+        let resumed = StudySession(client: client) { config }
+        resumed.resume(from: reopened)
+        precondition(resumed.index == 1 && resumed.exam?.questions == questions && resumed.chosen == subject.id)
+        precondition(resumed.tab == .practice && resumed.exam?.answers == [0: 0] && save.read() == nil)
+        precondition(AgentFixture.requests.count == 1)
+        try library.pause(nil)
         for i in questions.indices { session.index = i; session.choose(i) }
         session.grade(in: library, subjectID: subject.id)
         session.grade(in: library, subjectID: subject.id)
@@ -510,7 +524,38 @@ enum AgentRunTests {
         let added = try cards.add(questions.map(\.card), subjectID: subject.id)
         let duplicates = try cards.add(questions.map(\.card), subjectID: subject.id)
         precondition(added == 3 && duplicates == 0)
+        try library.record(missed, for: subject.id)
+        let recent = StudyLibrary(defaults: defaults).subjects[1]
+        precondition(recent.notebook.count == 3 && recent.notebook.first?.picked == 3)
+        precondition(library.subjects[0].notebook.isEmpty)
+        var pool = cards.cards
+        let now = Date()
+        pool.append(Flashcard(id: UUID(), text: question(10, 1).card, due: now.addingTimeInterval(600), subjectID: subject.id))
+        for i in 11...16 { pool.append(Flashcard(id: UUID(), text: question(i, 1).card, due: now, subjectID: subject.id)) }
+        let plan = DailyPrompt.plan(recent, cards: pool, now: now)
+        precondition(plan.count == 5)
+        if case .retry(let q) = plan[0], case .card(let card) = plan[1] {
+            precondition(q == questions[2] && card.text == question(11, 1).card)
+        } else { preconditionFailure("Should alternate missed questions with due cards") }
+        var retry = StudyExam(questions: [questions[1]])
+        retry.choose(1, for: 0)
+        try library.record(retry, for: subject.id)
+        precondition(library.subjects[1].notebook.map(\.item) == [questions[2], questions[0]])
+        try library.forget(recent.notebook[0], for: subject.id)
+        precondition(library.subjects[1].notebook.count == 1)
+        let retest = StudySession(client: client) { config }
+        retest.prepareRetest(library.subjects[1])
+        precondition(retest.material.text.contains("Question 0?") && retest.tab == .practice && !retest.includeNotes)
+        precondition(AgentFixture.requests.count == 1)
+        AgentFixture.set(try sse(json))
+        retest.start(library.subjects[1])
+        try await wait { !retest.busy }
+        precondition(AgentFixture.requests[0].contains("Create new problems") && !AgentFixture.requests[0].contains("private goals"))
+        retest.restart()
+        retest.selectSubject(library.subjects[0].id)
+        precondition(retest.material.text.isEmpty)
         try library.reset(subject.id)
+        precondition(library.subjects[1].notebook.isEmpty)
         precondition(library.subjects[1].level == .standard)
         try library.remove(subject.id, cards: cards)
         let restored = FlashcardStore(file: file)
@@ -533,6 +578,41 @@ enum AgentRunTests {
         let single = updated.cards.first { $0.text.key == old.text.key }!
         precondition(updated.displayQuestion(single) == old.text.question)
 
+        precondition(StudyPage.selection("13, 2–4, 4", total: 13) == [2,3,4,13])
+        for bad in ["", "0", "14", "2-1", "-1", "1,", "1-13", "1-12,13", "1-9223372036854775807"] {
+            precondition(StudyPage.selection(bad, total: 13) == nil)
+        }
+        let pdfURL = dir.appendingPathComponent("notes.pdf")
+        var bounds = CGRect(x: 0, y: 0, width: 630, height: 800)
+        let pdf = CGContext(pdfURL as CFURL, mediaBox: &bounds, nil)!
+        for page in 1...13 {
+            pdf.beginPDFPage(nil)
+            let text = NSAttributedString(string: "Physics lesson \(page) includes a short chapter about gravity.",
+                                          attributes: [.font: NSFont.systemFont(ofSize: 14)])
+            pdf.textPosition = CGPoint(x: 50,y: 450)
+            CTLineDraw(CTLineCreateWithAttributedString(text), pdf)
+            pdf.endPDFPage()
+        }
+        pdf.closePDF()
+        let total = try await StudyPDF(url: pdfURL).pageCount()
+        let standard = try await StudyMaterial.load(pdfURL)
+        precondition(total == 13 && standard.truncated && standard.sources.count == 12)
+        var selected = try await StudyMaterial.load(pdfURL, pdfPages: [2,13])
+        precondition(!selected.truncated && selected.sources.map(\.number) == [2,13])
+        precondition(!selected.text.contains("lesson 3") && selected.text.contains("lesson 13"))
+        let read = StudySession(client: client) { config }
+        read.replace(selected)
+        AgentFixture.set(try sse("Gravity [p. 13] 🪐 [p. 3] [p. 50]"))
+        read.start(subject)
+        try await wait { !read.busy }
+        precondition(AgentFixture.requests[0].contains("page numbers: [2, 13]") && !AgentFixture.requests[0].contains("lesson 3"))
+        let cited = read.dialogue[0].content
+        precondition(cited.contains("[p. 13]") && !cited.contains("[p. 3]") && !cited.contains("[p. 50]"))
+        precondition(StudyPage.citations(cited, pages: selected.sources).sources.map(\.number) == [13])
+        selected.text += "Edited"
+        precondition(selected.sources.isEmpty)
+        print("PDF page selection, citations, notebook, offline daily plan, smart retest and exam resume passed")
+
         let canvas = CGContext(data: nil, width: 120, height: 80, bitsPerComponent: 8, bytesPerRow: 0,
                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         canvas.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
@@ -553,6 +633,8 @@ enum AgentRunTests {
         session.start(subject)
         try await wait { !session.busy }
         precondition(session.hasLesson && !AgentFixture.requests[0].contains("image_url"))
+        let privateCrop = try session.checkpoint()
+        precondition(privateCrop.material.image == nil)
         session.restart()
         session.includeNotes = true
         session.includeImage = true
@@ -567,7 +649,17 @@ enum AgentRunTests {
             precondition(normalized.contains("private goals") && normalized.contains(material.image!.base64EncodedString()))
             precondition(!normalized.contains("\"tools\""))
         }
+        session.draft = "Next question"
+        try library.update(subject)
+        try library.pause(session.checkpoint())
         config = AIProviderConfiguration()
+        let reopenedLesson = StudySession(client: client) { config }
+        reopenedLesson.resume(from: library)
+        precondition(reopenedLesson.draft == "Next question" && reopenedLesson.hasLesson)
+        precondition(reopenedLesson.dialogue.count == 3 && reopenedLesson.includeImage)
+        reopenedLesson.ask("Wrong provider")
+        precondition(!reopenedLesson.busy && reopenedLesson.problem != nil)
+        print("Lesson resume, image opt-in and provider isolation passed")
         session.ask("Do not send")
         precondition(!session.busy && session.problem != nil && AgentFixture.requests.count == 2)
         session.restart()

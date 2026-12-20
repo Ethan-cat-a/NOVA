@@ -22,7 +22,7 @@ struct StudyLessonView: View {
                                 Text(verbatim: turn.content).padding(12).caelvyrPill()
                                     .frame(maxWidth: .infinity, alignment: .trailing)
                             } else {
-                                Text(verbatim: turn.content).lineSpacing(4).frame(maxWidth: .infinity, alignment: .leading)
+                                StudyExplanation(text: turn.content, pages: session.material.sources)
                                     .padding(14).caelvyrCard()
                             }
                         }
@@ -165,7 +165,7 @@ struct StudyExamView: View {
                                 Text(verbatim: "You chose “" + item.options[picked] + "”").foregroundStyle(.secondary)
                             }
                             Text(verbatim: "Answer · " + item.options[item.correct]).foregroundStyle(CaelvyrTheme.deepViolet)
-                            Text(verbatim: item.explanation).lineSpacing(3)
+                            StudyExplanation(text: item.explanation, pages: session.material.sources)
                         }
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(14).caelvyrCard(radius: 15)
@@ -193,45 +193,82 @@ struct StudyExamView: View {
 
 struct StudyReview: View {
     @ObservedObject var session: StudySession
+    let library: StudyLibrary
     @ObservedObject var cards: FlashcardStore
     let subject: StudySubject
-    @State private var reviewing = false
+    private enum Sheet: Identifiable {
+        case deck, daily([DailyPrompt])
+        var id: String { if case .deck = self { return "deck" }; return "daily" }
+    }
+    @State private var sheet: Sheet?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { clock in
             let deck = cards.cards.filter { $0.subjectID == subject.id }
             let due = deck.prefix { $0.due <= clock.date }.count
+            let prompts = DailyPrompt.plan(subject, cards: deck, now: clock.date)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("\(due) due now").font(.system(size: 22, weight: .bold, design: .rounded))
-                            Text("\(deck.count) cards · \(subject.name)").font(.callout)
-                            if let next = deck.first(where: { $0.due > clock.date }) {
-                                Text("Next · \(next.due.formatted(date: .abbreviated, time: .shortened))").font(.caption)
+                            if prompts.isEmpty {
+                                Text("\(due) due now").font(.title3.bold())
+                                Text("\(deck.count) cards · \(subject.name)").font(.callout)
+                                if let next = deck.first(where: { $0.due > clock.date }) {
+                                    Text("Next · \(next.due.formatted(date: .abbreviated, time: .shortened))").font(.caption)
+                                }
+                            } else {
+                                Text("Daily Review").font(.system(size: 20, weight: .bold, design: .rounded))
+                                Text("\(prompts.count) \(prompts.count == 1 ? "question" : "questions") · ~\(prompts.count) min").font(.callout)
                             }
                         }.foregroundStyle(CaelvyrTheme.deepViolet)
                         Spacer()
-                        StudyPrimary(title: due > 0 ? "Review cards" : "Open deck", icon: "rectangle.stack") { reviewing = true }
+                        if prompts.isEmpty {
+                            StudyPrimary(title: "Open deck", icon: "rectangle.stack") { sheet = .deck }
+                        } else {
+                            StudyPrimary(title: "Start", icon: "play.fill") { sheet = .daily(prompts) }
+                        }
                     }.padding(16).caelvyrCard()
-                    if deck.isEmpty {
+                    if !prompts.isEmpty && !deck.isEmpty {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(due) due · \(deck.count) cards").font(.callout)
+                                if let next = deck.first(where: { $0.due > clock.date }) {
+                                    Text("Next · \(next.due.formatted(date: .abbreviated, time: .shortened))")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                            Button("Open deck") { sheet = .deck }.buttonStyle(LavenderButtonStyle())
+                        }
+                    }
+                    if !subject.notebook.isEmpty {
+                        MistakeNotebook(session: session, library: library, subject: subject)
+                    }
+                    if deck.isEmpty && subject.marks.isEmpty {
                         Text("Save missed questions after an exam, or select text and choose Make flashcards. Pick this subject before saving.")
                             .font(.callout).foregroundStyle(CaelvyrTheme.secondaryInk)
                     }
-                    if subject.marks.isEmpty {
+                    if subject.marks.isEmpty && deck.isEmpty {
                         VStack(spacing: 10) {
                             Image(systemName: "chart.bar").font(.title).foregroundStyle(CaelvyrTheme.violet)
                             Text("See where to focus").font(.headline)
                             Text("Finish a practice exam to see topics to revisit.").foregroundStyle(.secondary)
                             Button("Practice now") { session.tab = .practice }.buttonStyle(LavenderButtonStyle())
                         }.frame(maxWidth: .infinity).padding(.vertical, 24)
-                    } else {
+                    } else if !subject.marks.isEmpty {
                         progress
                     }
                 }.padding(1)
             }
         }
-        .sheet(isPresented: $reviewing) { FlashcardReview(store: cards, subject: subject) }
+        .sheet(item: $sheet) { route in
+            switch route {
+            case .deck: FlashcardReview(store: cards, subject: subject)
+            case .daily(let prompts):
+                DailyReview(prompts: prompts, subjectID: subject.id, library: library, cards: cards)
+            }
+        }
     }
 
     private var progress: some View {

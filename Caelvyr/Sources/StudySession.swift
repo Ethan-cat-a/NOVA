@@ -3,14 +3,20 @@ import SwiftUI
 import ImageIO
 import UniformTypeIdentifiers
 
-struct StudyMaterial {
+struct StudyMaterial: Codable {
     var text = ""
     var label = ""
     var image: Data?
     var truncated = false
     var pageWarning: String?
 
-    static func load(_ url: URL) async throws -> Self {
+    var pages: [StudyPage] = []
+    var retest = false
+    var sources: [StudyPage] {
+        pages.map(\.section).joined(separator: "\n\n") == text ? pages : []
+    }
+
+    static func load(_ url: URL, pdfPages: [Int]? = nil) async throws -> Self {
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true {
             return try await Task.detached(priority: .userInitiated) {
                 let access = url.startAccessingSecurityScopedResource()
@@ -24,8 +30,8 @@ struct StudyMaterial {
                 return try await fromImage(crop, name: url.lastPathComponent)
             }.value
         }
-        let item = try await ContextTextExtractor.readFile(at: url)
-        return Self(text: item.extractedText, label: item.name, truncated: item.wasTruncated, pageWarning: item.pageWarning)
+        let item = try await ContextTextExtractor.readFile(at: url, pdfPages: pdfPages)
+        return Self(text: item.extractedText, label: item.name, truncated: item.wasTruncated, pageWarning: item.pageWarning, pages: item.pdfPages)
     }
 
     static func fromImage(_ image: CGImage, name: String) async throws -> Self {
@@ -53,6 +59,7 @@ struct StudyCrop: Identifiable {
 @MainActor
 final class StudySession: ObservableObject {
     enum Tab: String, CaseIterable { case learn = "Learn", practice = "Practice", review = "Review" }
+    @Published var chosen: UUID?
     @Published var tab: Tab = .learn
     @Published var material = StudyMaterial()
     @Published var includeImage = false
@@ -129,9 +136,63 @@ final class StudySession: ObservableObject {
         provider = configuration()
     }
 
+    func selectSubject(_ id: UUID) {
+        if material.retest && chosen != id { material = StudyMaterial() }
+        restart()
+        chosen = id
+    }
+
     func replace(_ item: StudyMaterial) {
         restart()
         material = item
+    }
+
+    var canPause: Bool { hasLesson || (exam != nil && !graded) }
+
+    func checkpoint() throws -> StudyCheckpoint {
+        guard canPause, let chosen else { throw StudyError.unavailable }
+        var source = material
+        // Never save a crop that the user chose to leave out of a request.
+        if !includeImage { source.image = nil }
+        source.pages = material.sources
+        return StudyCheckpoint(subjectID: chosen, provider: provider, material: source, lessonType: lessonType,
+                               context: context, dialogue: dialogue, draft: draft, exam: exam, index: index,
+                               includeNotes: includeNotes, includeImage: includeImage)
+    }
+
+    func resume(from library: StudyLibrary) {
+        guard !busy, !canPause, let saved = library.paused, saved.valid,
+              library.subjects.contains(where: { $0.id == saved.subjectID }) else { return }
+        do { try library.pause(nil) }
+        catch { problem = error.localizedDescription; return }
+        replace(saved.material)
+        chosen = saved.subjectID
+        tab = saved.exam == nil ? .learn : .practice
+        provider = saved.provider
+        lessonType = saved.lessonType
+        context = saved.context
+        dialogue = saved.dialogue
+        draft = saved.draft
+        exam = saved.exam
+        index = saved.index
+        includeNotes = saved.includeNotes
+        includeImage = saved.includeImage
+        sharedImage = includeImage ? material.image : nil
+        if hasLesson && provider != configuration() {
+            notice = "Your provider changed. Restore the original provider to continue this lesson."
+        }
+    }
+
+    func prepareRetest(_ subject: StudySubject) {
+        guard !busy, !canPause, !subject.notebook.isEmpty else { return }
+        let examples = subject.notebook.prefix(5).map { mistake in
+            let item = mistake.item
+            return "\(item.topic) · \(item.question)\nCorrect answer: \(item.options[item.correct])\n\(item.explanation)"
+        }
+        replace(StudyMaterial(text: examples.joined(separator: "\n\n"), label: "Smart Retest", retest: true))
+        chosen = subject.id
+        tab = .practice
+        count = examples.count <= 3 ? 3 : 5
     }
 
     func capture() {
@@ -185,10 +246,12 @@ final class StudySession: ObservableObject {
 
     func start(_ subject: StudySubject) {
         guard canStart, !hasLesson, exam == nil, tab != .review else { return }
+        chosen = subject.id
         let activity = tab == .practice ? StudyActivity.exam : lessonType
         let image = includeImage ? material.image : nil
         let messages = activity.messages(subject: subject, includeNotes: includeNotes,
-                                         source: material.text, count: count, image: image != nil)
+                                         source: material.text, count: count, image: image != nil,
+                                         pages: material.sources.map(\.number), retest: material.retest)
         submit(messages, image: image, activity: activity, question: nil)
     }
 
@@ -236,8 +299,9 @@ final class StudySession: ObservableObject {
                 buffer.flush()
                 let text = buffer.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty else { throw NovaAPIError.invalidResponse }
+                let answer = StudyPage.citations(text, pages: self.material.sources).text
                 if activity == .exam {
-                    let questions = try StudyQuestion.parse(text, limit: requested)
+                    let questions = try StudyQuestion.parse(answer, limit: requested)
                     self.exam = StudyExam(questions: questions)
                     self.index = 0
                     if questions.count < requested { self.notice = "Received \(questions.count) usable questions out of \(requested)." }
@@ -249,7 +313,7 @@ final class StudySession: ObservableObject {
                         self.context = messages
                         self.sharedImage = image
                     }
-                    self.dialogue.append(.init(role: "assistant", content: text))
+                    self.dialogue.append(.init(role: "assistant", content: answer))
                 }
             } catch {
                 guard let self, self.revision == token, !Task.isCancelled else { return }

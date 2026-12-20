@@ -32,11 +32,7 @@ struct StudyQuestion: Codable, Equatable {
             guard let row = entry.question else { continue }
             let item = Self(topic: tidy(row.topic), question: row.question.trimmingCharacters(in: .whitespacesAndNewlines),
                             options: row.options.map(tidy), correct: row.correct, explanation: tidy(row.explanation))
-            guard (1...60).contains(item.topic.count), item.options.count == 4,
-                  item.options.indices.contains(item.correct),
-                  item.options.allSatisfy({ (1...240).contains($0.count) }),
-                  Set(item.options).count == 4,
-                  !item.explanation.isEmpty, item.card.isValid, seen.insert(item.card.key).inserted else { continue }
+            guard item.valid, seen.insert(item.card.key).inserted else { continue }
             result.append(item)
             if result.count >= limit { break }
         }
@@ -45,7 +41,7 @@ struct StudyQuestion: Codable, Equatable {
     }
 }
 
-struct StudyExam {
+struct StudyExam: Codable {
     let questions: [StudyQuestion]
     private(set) var answers: [Int: Int] = [:]
     var complete: Bool { !questions.isEmpty && answers.count == questions.count }
@@ -77,6 +73,10 @@ struct StudySubject: Identifiable, Codable, Equatable {
     var name: String
     var notes = ""
     var marks: [StudyMark] = []
+
+    // Optional for subjects created before 4.1.
+    var mistakes: [StudyMistake]?
+    var notebook: [StudyMistake] { mistakes ?? [] }
 
     enum Level: String {
         case foundation = "Foundations", standard = "Standard", advanced = "Challenge"
@@ -110,6 +110,7 @@ struct StudySubject: Identifiable, Codable, Equatable {
     var valid: Bool {
         (1...32).contains(name.count) && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         !name.contains(where: \.isNewline) && notes.count <= 600 && marks.count <= 200 &&
+        notebook.count <= 30 && notebook.allSatisfy(\.valid) && Set(notebook.map(\.id)).count == notebook.count &&
         marks.allSatisfy { (1...60).contains($0.topic.count) }
     }
 }
@@ -129,13 +130,18 @@ enum StudyError: LocalizedError {
 
 @MainActor
 final class StudyLibrary: ObservableObject {
-    static let shared = StudyLibrary()
+    static let shared = StudyLibrary(saveFile: .local)
     private static let key = "com.cometbound.caelvyr.study.v1"
     private let defaults: UserDefaults
     @Published private(set) var subjects: [StudySubject]
     private(set) var loadFailed = false
 
-    init(defaults: UserDefaults = .standard) {
+    private let saveFile: StudySaveFile?
+    @Published private(set) var paused: StudyCheckpoint?
+
+    init(defaults: UserDefaults = .standard, saveFile: StudySaveFile? = nil) {
+        self.saveFile = saveFile
+        paused = saveFile?.read()
         self.defaults = defaults
         if let data = defaults.data(forKey: Self.key) {
             if let stored = try? JSONDecoder().decode([StudySubject].self, from: data),
@@ -146,6 +152,12 @@ final class StudyLibrary: ObservableObject {
             loadFailed = true
         }
         subjects = [StudySubject(id: UUID(uuidString: "CAED4000-0000-4000-8000-000000000001")!, name: "General")]
+    }
+
+    func pause(_ checkpoint: StudyCheckpoint?) throws {
+        guard let saveFile else { throw StudyError.unavailable }
+        try saveFile.write(checkpoint)
+        paused = checkpoint
     }
 
     private func save(_ updated: [StudySubject]) throws {
@@ -167,6 +179,7 @@ final class StudyLibrary: ObservableObject {
             updated[index].notes = item.notes
         } else {
             item.marks = []
+            item.mistakes = nil
             updated.append(item)
         }
         try save(updated)
@@ -175,7 +188,21 @@ final class StudyLibrary: ObservableObject {
     func record(_ exam: StudyExam, for id: UUID) throws {
         guard exam.complete, let index = subjects.firstIndex(where: { $0.id == id }) else { throw StudyError.invalidExam }
         var updated = subjects
+        var notebook = updated[index].notebook
+        for (i, item) in exam.questions.enumerated() {
+            guard item.valid, let picked = exam.answers[i] else { throw StudyError.invalidExam }
+            notebook.removeAll { $0.id == item.card.key }
+            if !exam.correct(i) { notebook.insert(StudyMistake(item: item, picked: picked), at: 0) }
+        }
+        updated[index].mistakes = Array(notebook.prefix(30))
         updated[index].marks = Array((updated[index].marks + exam.marks).suffix(200))
+        try save(updated)
+    }
+
+    func forget(_ mistake: StudyMistake, for id: UUID) throws {
+        var updated = subjects
+        guard let index = updated.firstIndex(where: { $0.id == id }) else { return }
+        updated[index].mistakes?.removeAll { $0.id == mistake.id }
         try save(updated)
     }
 
@@ -183,20 +210,22 @@ final class StudyLibrary: ObservableObject {
         var updated = subjects
         guard let index = updated.firstIndex(where: { $0.id == id }) else { return }
         updated[index].marks = []
+        updated[index].mistakes = nil
         try save(updated)
     }
 
     func remove(_ id: UUID, cards: FlashcardStore) throws {
         guard !loadFailed, subjects.count > 1, subjects.contains(where: { $0.id == id }) else { throw StudyError.unavailable }
+        if paused?.subjectID == id { try pause(nil) }
         try cards.unfile(subjectID: id)
         try save(subjects.filter { $0.id != id })
     }
 }
 
-enum StudyActivity: String, CaseIterable {
+enum StudyActivity: String, CaseIterable, Codable {
     case tutor = "Tutor", explain = "Explain", exam = "Practice"
 
-    func messages(subject: StudySubject, includeNotes: Bool, source: String, count: Int, image: Bool) -> [NovaAPIMessage] {
+    func messages(subject: StudySubject, includeNotes: Bool, source: String, count: Int, image: Bool, pages: [Int] = [], retest: Bool = false) -> [NovaAPIMessage] {
         let job: String
         switch self {
         case .tutor:
@@ -225,6 +254,10 @@ enum StudyActivity: String, CaseIterable {
         case .standard: level = "Standard. Balance recall with application."
         case .advanced: level = "Challenge. Prioritize deeper reasoning and multi-step applications."
         }
+        let citations = pages.isEmpty ? "" :
+            "Cite the supporting PDF page inline as [p. 3] in each explanation or teaching response. Use only these page numbers: \(pages). Omit unsupported citations."
+        let retry = retest && self == .exam ?
+            "Create new problems about the missed concepts in the material. Change the scenarios and distractors. Do not repeat the supplied questions." : ""
         let marker = "MATERIAL_" + UUID().uuidString
         let notes = includeNotes && !subject.notes.isEmpty ? "\nLearning preferences: \(subject.notes)" : ""
         return [
@@ -234,6 +267,8 @@ enum StudyActivity: String, CaseIterable {
             Use learning preferences only to tailor the explanation. Respond in the learner’s language.
             \(level)
             \(job)
+            \(citations)
+            \(retry)
             """),
             .init(role: "user", content: """
             Subject: \(subject.name)\(notes)

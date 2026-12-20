@@ -3,9 +3,9 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.0.1-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 4.0.1 · Press ⌘K and choose Study for guided lessons, practice exams and flashcards organized by subject.</p>
-  <p><a href="RELEASE_NOTES_v4.0.1.md">Read the Caelvyr 4.0.1 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.1.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 4.1.0 · Press ⌘K and choose Study to resume a lesson, select PDF pages or revisit mistakes in Daily Review.</p>
+  <p><a href="RELEASE_NOTES_v4.1.0.md">Read the Caelvyr 4.1.0 release notes</a> · <a href="USER_GUIDE.md">Read the user guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.0.1/Caelvyr-4.0.1.dmg"><strong>↓ Download Caelvyr for Mac · 4.0.1 DMG</strong></a></p>
 </div>
 

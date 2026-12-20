@@ -29,6 +29,8 @@ In Caelvyr 3.5.0 for Mac, users can write and edit local notes, select what goes
 
 The Mac 4.0.0 preview adds [Study](Caelvyr/USER_GUIDE.md#study) with local subject profiles, optional notes, guided tutoring, adaptive practice exams and subject flashcard decks. Quick Actions can explain formulas and prepare a passage for practice. On macOS 14 or later, learners can also crop a diagram before sharing it.
 
+The [Mac 4.1.0](Caelvyr/RELEASE_NOTES_v4.1.0.md) keeps the same three Study tabs. Learn and Practice can resume a saved session and show sources for selected PDF pages. Review combines local daily practice, a collapsible Mistake Notebook and Smart Retest.
+
 ## Gemini’s five suggestions
 
 ### Terminal error fixer

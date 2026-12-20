@@ -47,6 +47,7 @@ struct ContextAttachment: Identifiable {
 
     // The text length alone cannot tell us about PDF pages we did not read.
     var pageWarning: String?
+    var pdfPages: [StudyPage] = []
     var wasTruncated: Bool { pageWarning != nil || extractedText.count < originalCharacterCount }
 }
 
@@ -82,12 +83,12 @@ enum ContextTextExtractor {
         sourceCodeExtensions.compactMap { UTType(filenameExtension: $0) }
     }
 
-    private static let maximumFileBytes = 20 * 1024 * 1024
-    private static let maximumPDFPages = 12
+    static let maximumFileBytes = 20 * 1024 * 1024
+    static let maximumPDFPages = 12
 
-    static func readFile(at url: URL) async throws -> ContextAttachment {
+    static func readFile(at url: URL, pdfPages: [Int]? = nil) async throws -> ContextAttachment {
         try await Task.detached(priority: .userInitiated) {
-            try extractFile(at: url)
+            try extractFile(at: url, pdfPages: pdfPages)
         }.value
     }
 
@@ -103,7 +104,7 @@ enum ContextTextExtractor {
         }.value
     }
 
-    private static func extractFile(at url: URL) throws -> ContextAttachment {
+    private static func extractFile(at url: URL, pdfPages: [Int]?) throws -> ContextAttachment {
         guard url.isFileURL else { throw ContextCaptureError.unsupportedFile }
         let didStartAccess = url.startAccessingSecurityScopedResource()
         defer {
@@ -149,7 +150,7 @@ enum ContextTextExtractor {
             break
         }
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .pdf) == true {
-            return try extractPDF(at: url)
+            return try extractPDF(at: url, selected: pdfPages)
         }
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true {
             return try extractImage(at: url)
@@ -171,42 +172,50 @@ enum ContextTextExtractor {
         )
     }
 
-    private static func extractPDF(at url: URL) throws -> ContextAttachment {
+    private static func extractPDF(at url: URL, selected: [Int]?) throws -> ContextAttachment {
         guard let document = PDFDocument(url: url), document.pageCount > 0 else {
             throw ContextCaptureError.unsupportedFile
         }
 
-        var sections: [String] = []
-        let pageLimit = min(document.pageCount, maximumPDFPages)
-        var pagesRead = 0
-        for pageIndex in 0..<pageLimit {
-            guard let page = document.page(at: pageIndex) else { continue }
-            let pageText = page.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if pageText.count > 30 {
-                sections.append("Page \(pageIndex + 1)\n\(pageText)")
-            } else {
+        let numbers = selected ?? Array(1...min(document.pageCount, maximumPDFPages))
+        guard !numbers.isEmpty, numbers.count <= maximumPDFPages, numbers == Set(numbers).sorted(),
+              numbers.allSatisfy({ (1...document.pageCount).contains($0) })
+        else { throw ContextCaptureError.unsupportedFile }
+
+        var pages = [StudyPage]()
+        var remaining = maximumCharacters
+        var clipped = false
+        for number in numbers {
+            let prefix = "Page \(number)\n"
+            let budget = remaining - prefix.count - (pages.isEmpty ? 0 : 2)
+            guard budget > 0 else { break }
+            guard let page = document.page(at: number - 1) else { continue }
+            var text = page.string?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if text.count <= 30 {
                 let image = page.thumbnail(of: NSSize(width: 1700, height: 1700), for: .cropBox)
-                if let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
-                    let recognized = try recognizeText(in: cgImage)
-                    if !recognized.isEmpty {
-                        sections.append("Page \(pageIndex + 1)\n\(recognized)")
-                    }
+                if let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                   let recognized = try? recognizeText(in: cg), !recognized.isEmpty {
+                    text = recognized
                 }
             }
-            pagesRead = pageIndex + 1
-            if sections.joined(separator: "\n\n").count >= maximumCharacters { break }
+            guard !text.isEmpty else { continue }
+            let excerpt = String(text.prefix(budget))
+            pages.append(StudyPage(number: number, text: excerpt))
+            remaining = budget - excerpt.count
+            if excerpt.count < text.count { clipped = true; break }
         }
 
-        let previewImage = document.page(at: 0)?.thumbnail(of: NSSize(width: 520, height: 680), for: .cropBox)
-        let previewData = previewImage.flatMap(pngData(from:))
+        let previewImage = document.page(at: numbers[0] - 1)?.thumbnail(of: NSSize(width: 520, height: 680), for: .cropBox)
         var attachment = try makeAttachment(
             name: url.lastPathComponent,
             kind: .pdf,
-            text: sections.joined(separator: "\n\n"),
-            previewData: previewData
+            text: pages.map(\.section).joined(separator: "\n\n"),
+            previewData: previewImage.flatMap(pngData(from:))
         )
-        if pagesRead < document.pageCount {
-            attachment.pageWarning = "Excerpt only · Read \(pagesRead) of \(document.pageCount) pages"
+        attachment.pdfPages = pages
+        if pages.count < numbers.count || (selected == nil && pages.count < document.pageCount) || clipped {
+            let total = selected == nil ? document.pageCount : numbers.count
+            attachment.pageWarning = "Excerpt only · Read \(pages.count) of \(total) pages" + (clipped ? " · Text cut short" : "")
         }
         return attachment
     }

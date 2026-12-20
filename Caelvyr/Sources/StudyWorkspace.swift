@@ -42,10 +42,24 @@ final class StudyWindow: NSObject, NSWindowDelegate {
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        guard let session, session.busy || (session.exam != nil && !session.graded) else { return true }
+        guard let session, session.busy || session.canPause else { return true }
         let alert = NSAlert()
         alert.messageText = "Leave this study session?"
-        alert.informativeText = "The current request will stop and unfinished answers won’t be saved."
+        if session.canPause {
+            let replace = StudyLibrary.shared.paused != nil ? " This replaces your previously saved session." : ""
+            alert.informativeText = "Save the material, included image, notes and progress on this Mac? Any pending request will stop." + replace
+            alert.addButton(withTitle: "Save & Close")
+            alert.addButton(withTitle: "Keep Studying").keyEquivalent = "\u{1b}"
+            alert.addButton(withTitle: "Discard")
+            switch alert.runModal() {
+            case .alertFirstButtonReturn:
+                do { try StudyLibrary.shared.pause(session.checkpoint()); return true }
+                catch { session.problem = error.localizedDescription; return false }
+            case .alertThirdButtonReturn: return true
+            default: return false
+            }
+        }
+        alert.informativeText = "The current request will stop."
         alert.addButton(withTitle: "Keep studying")
         alert.addButton(withTitle: "Leave")
         return alert.runModal() == .alertSecondButtonReturn
@@ -77,11 +91,11 @@ struct StudyWorkspace: View {
     @ObservedObject var session: StudySession
     @ObservedObject var library: StudyLibrary
     @ObservedObject var cards: FlashcardStore
-    @State private var chosen: UUID?
     @State private var editing: StudySubject?
+    @State private var discarding = false
     @State private var endingExam = false
 
-    private var subject: StudySubject { library.subjects.first { $0.id == chosen } ?? library.subjects[0] }
+    private var subject: StudySubject { library.subjects.first { $0.id == session.chosen } ?? library.subjects[0] }
     private var active: Bool { session.busy || session.exam != nil || session.hasLesson }
 
     var body: some View {
@@ -91,7 +105,21 @@ struct StudyWorkspace: View {
                 Text(StudyError.unavailable.localizedDescription).foregroundStyle(.red)
                 Spacer()
             } else {
-                if !active { tabs }
+                if !active {
+                    tabs
+                    if let saved = library.paused, session.material.text.isEmpty, session.material.image == nil,
+                       session.tab != .review, let owner = library.subjects.first(where: { $0.id == saved.subjectID }) {
+                        HStack {
+                            Button { session.resume(from: library) } label: {
+                                Label("Resume \(saved.exam == nil ? "lesson" : "exam") · \(owner.name)", systemImage: "play.circle")
+                                    .lineLimit(1)
+                            }.buttonStyle(LavenderButtonStyle())
+                            Spacer()
+                            Button { discarding = true } label: { Image(systemName: "trash") }
+                                .buttonStyle(.plain).accessibilityLabel("Delete saved session")
+                        }
+                    }
+                }
                 if let error = session.problem {
                     Text(verbatim: error).font(.callout).foregroundStyle(.red)
                         .lineLimit(3).help(error)
@@ -104,7 +132,7 @@ struct StudyWorkspace: View {
                 } else if session.hasLesson || session.working == .lesson {
                     StudyLessonView(session: session)
                 } else if session.tab == .review {
-                    StudyReview(session: session, cards: cards, subject: subject)
+                    StudyReview(session: session, library: library, cards: cards, subject: subject)
                 } else {
                     ViewThatFits(in: .vertical) {
                         StudySourceView(session: session, subject: subject)
@@ -120,9 +148,13 @@ struct StudyWorkspace: View {
         .caelvyrPanel()
         .sheet(item: $editing) { item in
             StudyProfileEditor(library: library, cards: cards, item: item) { newID in
-                if subject.id != newID || chosen != newID { session.restart() }
+                if session.chosen != newID { session.selectSubject(newID) }
                 session.includeNotes = false
-                chosen = newID
+            }
+        }
+        .confirmationDialog("Delete the saved session?", isPresented: $discarding, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                do { try library.pause(nil) } catch { session.problem = error.localizedDescription }
             }
         }
         .confirmationDialog("End the exam without recording a score?", isPresented: $endingExam, titleVisibility: .visible) {
@@ -150,15 +182,14 @@ struct StudyWorkspace: View {
                     ForEach(library.subjects) { item in
                         Button {
                             guard item.id != subject.id else { return }
-                            session.restart()
-                            chosen = item.id
+                            session.selectSubject(item.id)
                         } label: {
                             Label(item.name, systemImage: item.id == subject.id ? "checkmark" : "book")
                         }
                     }
                     Divider()
                     Button("New subject…") { editing = StudySubject(name: "") }
-                    Button("Edit subject and memory…") { chosen = subject.id; editing = subject }
+                    Button("Edit subject and memory…") { session.chosen = subject.id; editing = subject }
                 } label: {
                     HStack(spacing: 7) {
                         Image(systemName: "book.closed")
@@ -242,13 +273,13 @@ private struct StudyProfileEditor: View {
             }
         }
         .padding(20).frame(width: 390, height: 380).caelvyrPanel()
-        .confirmationDialog("Remove this subject, its notes and scores? Cards will stay in All cards.", isPresented: $deleting, titleVisibility: .visible) {
+        .confirmationDialog("Remove this subject, its notes, scores, mistakes and saved session? Cards will stay in All cards.", isPresented: $deleting, titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
                 do { try library.remove(item.id, cards: cards); select(library.subjects[0].id); dismiss() }
                 catch { problem = error.localizedDescription }
             }
         }
-        .confirmationDialog("Clear scores and reset adaptive difficulty?", isPresented: $resetting, titleVisibility: .visible) {
+        .confirmationDialog("Clear scores and mistakes and reset adaptive difficulty?", isPresented: $resetting, titleVisibility: .visible) {
             Button("Reset scores", role: .destructive) {
                 do { try library.reset(item.id); item.marks = [] }
                 catch { problem = error.localizedDescription }
@@ -260,6 +291,7 @@ private struct StudyProfileEditor: View {
 private struct StudySourceView: View {
     @ObservedObject var session: StudySession
     let subject: StudySubject
+    @State private var pdf: StudyPDF?
     @State private var picking = false
     @State private var showingNotes = false
     @State private var preview: NSImage?
@@ -282,8 +314,14 @@ private struct StudySourceView: View {
             .fileImporter(isPresented: $picking, allowedContentTypes: [.pdf, .image, .plainText, .rtf] + ["docx","doc","md"].compactMap { UTType(filenameExtension: $0) }) { result in
                 do {
                     let url = try result.get()
-                    session.importSource { try await StudyMaterial.load(url) }
+                    if url.pathExtension.lowercased() == "pdf" { pdf = StudyPDF(url: url) }
+                    else { session.importSource { try await StudyMaterial.load(url) } }
                 } catch { session.problem = error.localizedDescription }
+            }
+            .sheet(item: $pdf) { document in
+                StudyPagePicker(pdf: document) { pages in
+                    session.importSource { try await StudyMaterial.load(document.url, pdfPages: pages) }
+                }
             }
             .sheet(item: $session.crop) { capture in
                 StudyCropEditor(capture: capture) { image in
@@ -361,7 +399,7 @@ private struct StudySourceView: View {
                     .font(.body).scrollContentBackground(.hidden).accessibilityLabel("Study material")
             }.frame(minHeight: 55, maxHeight: .infinity)
             HStack {
-                Text(session.material.pageWarning ?? (session.material.truncated ? "Excerpt only. Check the text before sending." : "Review before sending."))
+                Text(!session.material.pages.isEmpty && session.material.sources.isEmpty ? "Edited text · Page links off" : session.material.pageWarning ?? (session.material.truncated ? "Excerpt only. Check the text before sending." : "Review before sending."))
                     .fontWeight(session.material.truncated ? .semibold : .regular)
                     .foregroundStyle(session.material.truncated ? CaelvyrTheme.deepViolet : CaelvyrTheme.secondaryInk)
                 Spacer()
