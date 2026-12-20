@@ -7,24 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.0.0</title>
-      <pubDate>Sun, 20 Dec 2026 03:41:41 GMT</pubDate>
-      <sparkle:version>87</sparkle:version>
-      <sparkle:shortVersionString>4.0.0</sparkle:shortVersionString>
+      <title>Version 4.0.1</title>
+      <pubDate>Sun, 20 Dec 2026 04:08:39 GMT</pubDate>
+      <sparkle:version>88</sparkle:version>
+      <sparkle:shortVersionString>4.0.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.0.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.0.1.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Open Study from the sidebar or ⌘K. Learn, Practice and Review share one resizable window and leave your chat draft in place.
-• Select a formula and choose Formula for a worked example. Use … → Practice in Study to turn a passage into an exam. On macOS 14 or later, Capture area lets you crop a diagram and check the recognized text before sending.
-• Choose Tutor for one question at a time or Explain for a walkthrough. Each subject has its own optional notes and adapts to your recent answers.
-• Generate 3, 5 or 10 multiple-choice questions from a topic, PDF, Word document or passage. Grading runs on your Mac using an AI-generated answer key. Check important answers against your source.
-• Save missed questions as flashcards and revisit topics from Review. Existing flashcards keep their schedules and can move into subject decks.
-• Caelvyr Cloud receives text only. With a compatible direct vision model, you can opt in to sending the image too. Study leaves Agent tools off.
+• Remote Ollama connections now show the server hostname. Custom OpenRouter endpoints also show their actual host.
+• Study and attachment previews now flag partial PDFs and show how many pages Caelvyr read. The 12-page and 15,000-character limits are unchanged.
+• Longer Tutor conversations keep the opening question and the four most recent complete exchanges in order.
+• Practice keeps valid questions when another entry has missing fields or the wrong format.
+• Study distinguishes case-sensitive units such as mW and MW in answer choices, questions, topics and flashcards.
+• Removing a subject now leaves matching cards individually labeled and editable. Existing copies keep their answers and review dates.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.0.0/Caelvyr-4.0.0.zip" length="8216347" type="application/octet-stream" sparkle:edSignature="x0vreYutBHR89JvaCoU921Brg+ll/1O9FfNSdSxTTP6GJKYJ3KhFyy/aADal+hOCe5gHxqgMjX4ZPAtDz7riCA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.0.1/Caelvyr-4.0.1.zip" length="8247809" type="application/octet-stream" sparkle:edSignature="Fp3LPzBOfT5zfNc17mCS0pjkN3qcjCz+Z3ETDGGAOTY8bkz36J2T7HJP5J58FzszgrH8TaD4EkeMdJgZ2CNGBg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: WiCfdaVfVcVXYKo6GW+HdIkP94Kc3fEo2LxyDRLnzRZLc2YTjzaUZaGoyQhloTTdTpovBViJTeaQr59E8F3dAg==
-length: 2386
+edSignature: hOuhv37XHJQuYNtgAa9+jnALNS0b9C/ocTAuiVQkXDzXXThFvy6vvIIkAWwQEzl9lbOXPiViiWuXMBgPHO2oDQ==
+length: 2108
 -->
