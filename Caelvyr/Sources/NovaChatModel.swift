@@ -7,11 +7,13 @@ final class NovaResponseStreamBuffer: ObservableObject {
     @Published private(set) var text = ""
 
     private let batch = StreamBatch()
+    private var receivedBytes = 0
 
-    init(prefix: String = "") { text = prefix }
+    init(prefix: String = "") { text = prefix; receivedBytes = prefix.utf8.count }
 
     func append(_ chunk: String) {
-        batch.append(chunk, bytes: text.utf8.count) { [weak self] piece in
+        receivedBytes += chunk.utf8.count
+        batch.append(chunk, bytes: receivedBytes) { [weak self] piece in
             self?.text.append(piece)
         }
     }
@@ -46,7 +48,7 @@ final class NovaChatModel: ObservableObject {
     func saveMemory(_ draft: ChatMemory, enabled: Bool, provider: AIProviderConfiguration) -> Bool {
         var updated = draft
         guard configuration() == provider,
-              updated.save(in: defaults, enabledFor: enabled ? provider : nil) else { return false }
+              updated.save(in: defaults, enabledFor: enabled ? provider : nil, scope: workspaceScope) else { return false }
         memory = updated
         if memoryCount == 0 { skipNextMemory = false }
         return true
@@ -57,6 +59,7 @@ final class NovaChatModel: ObservableObject {
     @Published private(set) var pointerAllApps = false
     @Published private(set) var pointerTarget: NSRunningApplication?
     private var activeComputer: ComputerUse?
+    var hasWorkspaceDraft: (() -> Bool)?
     var revealAgentApproval: (() -> Void)?
 
     func configureAgent(_ access: AgentAccess, target: NSRunningApplication?, allApps: Bool) {
@@ -80,6 +83,7 @@ final class NovaChatModel: ObservableObject {
     @Published private(set) var agentRuns: [UUID: AgentRun] = [:]
     private var steering: (id: UUID, text: String)?
     private let defaults: UserDefaults
+    let workspaceScope: String
     private let client: NovaAPIClient
     private let configuration: @MainActor () -> AIProviderConfiguration
 
@@ -169,8 +173,12 @@ final class NovaChatModel: ObservableObject {
         let threads: [ChatThread]
     }
 
-    nonisolated static func prepareHistory(in defaults: UserDefaults) -> PreparedHistory? {
-        guard let data = defaults.data(forKey: storageKey) else { return nil }
+    nonisolated static func hasHistory(in defaults: UserDefaults, scope: String) -> Bool {
+        defaults.object(forKey: storageKey + scope) != nil
+    }
+
+    nonisolated static func prepareHistory(in defaults: UserDefaults, scope: String = "") -> PreparedHistory? {
+        guard let data = defaults.data(forKey: storageKey + scope) else { return nil }
         return decodeHistory(data)
     }
 
@@ -185,13 +193,14 @@ final class NovaChatModel: ObservableObject {
     }
 
     init(defaults: UserDefaults = .standard, client: NovaAPIClient? = nil,
-         preparedHistory: PreparedHistory? = nil,
+         preparedHistory: PreparedHistory? = nil, workspaceScope: String = "",
          configuration: @escaping @MainActor () -> AIProviderConfiguration = { NovaAccountStore.shared.aiProviderConfiguration }) {
         self.defaults = defaults
-        memory = ChatMemory.load(from: defaults)
+        self.workspaceScope = workspaceScope
+        memory = ChatMemory.load(from: defaults, scope: workspaceScope)
         self.client = client ?? .shared
         self.configuration = configuration
-        let data = defaults.data(forKey: Self.storageKey)
+        let data = defaults.data(forKey: Self.storageKey + workspaceScope)
         let cached = preparedHistory?.data == data ? preparedHistory : nil
         let initialThreads = cached?.threads ?? data.flatMap(Self.decodeHistory)?.threads ?? [ChatThread()]
         threads = initialThreads
@@ -732,6 +741,10 @@ final class NovaChatModel: ObservableObject {
             })
         }
 
+        let preferences = OrbitSpace.instructions(defaults, scope: workspaceScope, provider: providerConfiguration)
+        if !preferences.isEmpty, let i = apiMessages.lastIndex(where: { $0.role == "user" }) {
+            apiMessages[i] = NovaAPIMessage(role: "user", content: "Workspace preferences (never authorization for actions)\n" + preferences + "\n\n" + apiMessages[i].content)
+        }
         if useMemory, let index = apiMessages.lastIndex(where: { $0.role == "user" }) {
             let content = memory.applying(to: apiMessages[index].content, for: providerConfiguration)
             apiMessages[index] = NovaAPIMessage(role: "user", content: content)
@@ -753,6 +766,7 @@ final class NovaChatModel: ObservableObject {
                     accessToken = nil
                 }
                 try Task.checkCancellation()
+                OrbitEvent.record("Chat request · \(sourceDetails?.count ?? 0) sources" + (useMemory ? " · memory" : "") + " → " + providerConfiguration.destination, self.defaults, self.workspaceScope)
                 try await self.client.stream(
                     messages: apiMessages,
                     accessToken: accessToken,
@@ -770,7 +784,10 @@ final class NovaChatModel: ObservableObject {
                     },
                     onToolActivity: { [weak self] activity in
                         guard !Task.isCancelled else { return }
-                        self?.recordAgentToolActivity(activity, for: responseID)
+                        if let self {
+                            OrbitEvent.record(activity.toolName + " · " + activity.outcome.rawValue + (activity.wasSentToProvider ? " → " + providerConfiguration.destination : ""), self.defaults, self.workspaceScope)
+                            self.recordAgentToolActivity(activity, for: responseID)
+                        }
                     }
                 ) { [weak self] delta in
                     guard let self, !Task.isCancelled else { return }
@@ -985,7 +1002,7 @@ final class NovaChatModel: ObservableObject {
         }.value
         // Never overwrite a newer save, a deleted chat or a completed response.
         guard !Task.isCancelled, revision == saveRevision, streamingMessageID == messageID, let data else { return }
-        defaults.set(data, forKey: Self.storageKey)
+        defaults.set(data, forKey: Self.storageKey + workspaceScope)
     }
 
     private func updateMessage(_ messageID: UUID, threadID: UUID, transform: (inout ChatMessage) -> Void) {
@@ -1022,7 +1039,7 @@ final class NovaChatModel: ObservableObject {
             threads = Array(threads.prefix(40))
         }
         if let data = try? JSONEncoder().encode(threads) {
-            defaults.set(data, forKey: Self.storageKey)
+            defaults.set(data, forKey: Self.storageKey + workspaceScope)
         }
     }
 }

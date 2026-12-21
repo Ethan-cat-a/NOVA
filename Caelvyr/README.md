@@ -3,7 +3,8 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.9.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-5.0.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p><a href="RELEASE_NOTES_v5.0.0.md">5.0.0 source preview</a> · <a href="USER_GUIDE.md#orbit">Orbit guide</a></p>
   <p>Caelvyr 4.9.0 · Find Quick Capture in ⌘K to turn a message into a reminder or calendar event. Review the time and destination before saving.</p>
   <p><a href="RELEASE_NOTES_v4.9.0.md">Read the 4.9.0 release notes</a> · <a href="USER_GUIDE.md#quick-capture">Quick Capture guide</a> · <a href="USER_GUIDE.md#smart-clipboard">Smart Clipboard guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.9.0/Caelvyr-4.9.0.dmg"><strong>↓ Download Caelvyr for Mac · 4.9.0 DMG</strong></a></p>

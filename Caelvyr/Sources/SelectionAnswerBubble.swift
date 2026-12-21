@@ -711,6 +711,12 @@ struct QuickStartGuideView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                guideSection("Orbit", icon: "circle.hexagongrid.fill") {
+                    guideStep("1", "Drop a file on the violet handle or open Orbit with ⌘K. Click a source to preview the text before sending.")
+                    guideStep("2", "Run in background and keep chatting. Option-click the menu bar icon for Tasks, approvals and folder undo.")
+                    guideStep("3", "Use Spaces for separate projects, Schedules for local folder reviews and Privacy for recent activity.")
+                }
+
                 guideSection("Quick Capture", icon: "calendar.badge.plus") {
                     guideStep("1", "Select text, press ⌃⇧Space and choose … → Quick Capture. Or find it in ⌘K and type a title.")
                     guideStep("2", "Choose Reminder or Event. Check the suggested time, title and notes. Use Detect date after editing.")

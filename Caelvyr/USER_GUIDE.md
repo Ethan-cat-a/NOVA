@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.9.0 by Cometbound · macOS 13 or later**
+**Caelvyr 5.0.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,38 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Orbit
+
+Drop a file onto the violet handle or press **⌘K** and type **Orbit**. Click **Add files** to use Finder or **Paste** to add copied text or an image. The floating panel closes with **Esc**. Closing it keeps your draft during this session and lets running tasks continue.
+
+### Compare sources or draft a reply
+
+1. Combine up to eight items. Click a filename to search the preview. A preview may contain an excerpt of up to 6,000 characters per item, taken from up to the first 12 PDF pages. Screenshots use on-device text recognition. Check the text for mistakes. Searching a preview leaves the full preview in the request.
+2. Enter a question or use the suggested prompt. For an email, use a plain-text .eml file or paste the subject and body. Check for private headers and remove any sensitive sources. After drafting, **Follow up** opens a separate reminder for review. Caelvyr does not send the email.
+3. Check the destination and click **Run in background**. The prompt, source names, preview text and enabled workspace instructions go to the selected provider. **Auto** chooses Rapid for short requests and Precision for longer requests, comparisons and code. Choose **Agent** to enable tool requests. Orbit asks before running desktop tools and does not inherit chat pointer control.
+
+### Tasks and privacy
+
+**Option-click** the menu bar icon for **Tasks**. A count appears while work is active. An exclamation mark indicates a pending approval. Check the tool, inputs and destination before choosing **Allow once** or **Deny**. Up to two tasks can work at once, with up to eight queued or active. You can keep using normal chat.
+
+Choose **Pause** to stop a request. A resumed reply sends its original request and the end of the partial answer back to the original provider and model configuration. This uses a new request and may cost credits. Review tool activity first. A paused task cannot reverse actions already taken. After relaunch, interrupted requests wait for you to resume. Use **Scan again** to reselect a folder after a restart.
+
+Each workspace stores up to 24 tasks locally, including submitted prompts, excerpts, results and folder paths. Use the trash button on a finished or paused task to remove it. **Privacy** shows up to 80 recent Orbit and chat events including attempted destinations. It is a local activity log with no prompt or response bodies. Clearing it leaves task files and chat history intact. Other features such as the selection bubble have their own sharing controls.
+
+### Spaces
+
+Existing data stays in **Personal**. Use **Spaces** to create or switch projects. Finish any chat, clear drafts, pause Orbit jobs and finish any pending undo first. Chats, memory, instructions, document folder choices, routines, Orbit tasks, schedules and activity logs are separate. The underlying files remain where you put them. Account, provider, clipboard and app settings are shared. Workspaces organize your work within one Mac account.
+
+Save optional instructions for the displayed provider. They are included in chat and Orbit requests to that configuration. To remove them, clear the field and save. Memory notes still use the separate chat Memory controls.
+
+### Local folder schedules
+
+Drop a folder for a one-time organization preview. In **Schedules**, type “Every Friday at 9 am, organize Downloads and summarize this week’s documents.” You can request either action separately. Use daily, weekdays, weekends or named days. The default time is 09:00 local time. Select the actual folder, check the interpreted actions and time, then choose **Allow and schedule**. Pause, run or remove a saved schedule from the same panel.
+
+Schedules run in the active space while Caelvyr is open. Missed runs catch up once. A full queue or expired folder permission can pause a schedule. Check **Tasks** for results. Highlights select sentences locally from up to eight recently modified PDF, DOCX, RTF, Markdown or text files in the last seven days. No scheduled content goes to an AI provider.
+
+Review up to 100 top-level file moves by type. Nothing moves until you confirm. **Undo** restores unchanged files to free original paths during this session. **Keep moves**, deleting the task or quitting ends undo. Created folders remain. A fresh scan is required for a new set of moves.
 
 ## Quick Capture
 

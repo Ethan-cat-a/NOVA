@@ -191,13 +191,19 @@ struct DesktopRoutine: Codable, Equatable, Identifiable {
 
 @MainActor
 final class RoutineLibrary: ObservableObject {
-    static let shared = RoutineLibrary()
+    static let shared = RoutineLibrary(scope: OrbitSpace.active(.standard).scope)
     private let defaults: UserDefaults
-    private let key = "caelvyr.desktopRoutines.v1"
+    private var key = ""
     @Published private(set) var items: [DesktopRoutine]
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, scope: String = "") {
         self.defaults = defaults
+        items = []
+        selectSpace(scope)
+    }
+
+    func selectSpace(_ scope: String) {
+        key = "caelvyr.desktopRoutines.v1" + scope
         if let data = defaults.data(forKey: key), let items = try? JSONDecoder().decode([DesktopRoutine].self, from: data) {
             self.items = items
         } else {

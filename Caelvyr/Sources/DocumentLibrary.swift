@@ -45,9 +45,15 @@ final class DocumentLibraryStore: ObservableObject {
     @Published private(set) var folders: [DocumentLibraryFolder]
     @Published private(set) var isSearching = false
 
-    private let storageKey = "com.novatech.NOVACompanion.documentFolders.v1"
+    private var storageKey = ""
 
     private init() {
+        folders = []
+        selectSpace(OrbitSpace.active(.standard).scope)
+    }
+
+    func selectSpace(_ scope: String) {
+        storageKey = "com.novatech.NOVACompanion.documentFolders.v1" + scope
         if let data = UserDefaults.standard.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode([DocumentLibraryFolder].self, from: data) {
             folders = decoded

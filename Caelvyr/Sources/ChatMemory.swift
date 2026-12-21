@@ -15,8 +15,8 @@ struct ChatMemory: Codable, Equatable {
     private(set) var destination: AIProviderConfiguration?
     var selected: [String] { notes.filter(\.included).map(\.text) }
 
-    static func load(from defaults: UserDefaults) -> Self {
-        guard let data = defaults.data(forKey: key),
+    static func load(from defaults: UserDefaults, scope: String = "") -> Self {
+        guard let data = defaults.data(forKey: key + scope),
               let value = try? JSONDecoder().decode(Self.self, from: data),
               value.valid else { return Self() }
         return value
@@ -28,14 +28,14 @@ struct ChatMemory: Codable, Equatable {
             $0.text.count <= Self.noteLength && $0.text.utf8.count <= Self.noteLength * 4 }
     }
 
-    mutating func save(in defaults: UserDefaults, enabledFor provider: AIProviderConfiguration?) -> Bool {
+    mutating func save(in defaults: UserDefaults, enabledFor provider: AIProviderConfiguration?, scope: String = "") -> Bool {
         guard valid else { return false }
         destination = selected.isEmpty ? nil : provider
         if notes.isEmpty {
-            defaults.removeObject(forKey: Self.key)
+            defaults.removeObject(forKey: Self.key + scope)
         } else {
             guard let data = try? JSONEncoder().encode(self) else { return false }
-            defaults.set(data, forKey: Self.key)
+            defaults.set(data, forKey: Self.key + scope)
         }
         return true
     }

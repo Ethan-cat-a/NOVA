@@ -215,6 +215,13 @@ struct AssistantView: View {
         }
         .animation(.easeOut(duration: 0.16), value: showsCommandPalette)
         .onExitCommand(perform: onHide)
+        .onAppear {
+            model.hasWorkspaceDraft = { [weak state = viewState] in
+                guard let state else { return false }
+                return !state.contextAttachments.isEmpty || state.contextReview != nil || state.isExtractingContext ||
+                    state.isSearchingDocumentLibrary || state.isPreparingProjectPatch || state.wordDraftReview != nil
+            }
+        }
         .onDisappear { streamingAutoScroll.cancel(); isUserScrollingConversation = false }
         .fileImporter(
             isPresented: $viewState.showsContextImporter,
@@ -397,6 +404,21 @@ struct AssistantView: View {
                     inputFocused = true
                 }
             ),
+            AssistantPaletteCommand(id: "orbit", title: "Orbit", subtitle: "Drop files or start a background task",
+                                    symbol: "circle.hexagongrid.fill", searchTerms: "compare documents files paste",
+                                    action: { OrbitCenter.shared.open() }),
+            AssistantPaletteCommand(id: "orbit-tasks", title: "Background tasks", subtitle: "Review Orbit answers, approvals and file moves",
+                                    symbol: "list.bullet.circle", searchTerms: "resume orbit agent progress undo",
+                                    action: { OrbitCenter.shared.open(.tasks) }),
+            AssistantPaletteCommand(id: "orbit-spaces", title: "Workspaces", subtitle: "Switch chats, folders, memory and routines",
+                                    symbol: "square.stack", searchTerms: "orbit spaces personal instructions",
+                                    action: { OrbitCenter.shared.open(.spaces) }),
+            AssistantPaletteCommand(id: "orbit-schedules", title: "Automations", subtitle: "Schedule local folder reviews",
+                                    symbol: "clock.arrow.circlepath", searchTerms: "orbit schedules recurring",
+                                    action: { OrbitCenter.shared.open(.schedules) }),
+            AssistantPaletteCommand(id: "orbit-privacy", title: "Privacy", subtitle: "View recent access and provider destinations",
+                                    symbol: "hand.raised", searchTerms: "orbit history log shared",
+                                    action: { OrbitCenter.shared.open(.privacy) }),
             AssistantPaletteCommand(id: "quick-capture", title: "Quick Capture", subtitle: "Create a reminder or calendar event",
                                     symbol: "calendar.badge.plus", searchTerms: "reminders calendar appointment event task schedule deadline",
                                     action: { CaptureSession.shared.open() }),
@@ -609,7 +631,7 @@ struct AssistantView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Caelvyr")
                         .font(.system(size: 17, weight: .bold, design: .rounded))
-                    Text(CaelvyrBrand.byline)
+                    Text(model.workspaceScope.isEmpty ? CaelvyrBrand.byline : OrbitCenter.shared.space.name)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(muted)
                 }
@@ -695,6 +717,7 @@ struct AssistantView: View {
                 .padding(.horizontal, 4)
 
             Menu {
+                Button { OrbitCenter.shared.open() } label: { Label("Orbit", systemImage: "circle.hexagongrid.fill") }
                 Button { CaptureSession.shared.open() } label: { Label("Quick Capture", systemImage: "calendar.badge.plus") }
                 Button { ClipboardSession.shared.open() } label: { Label("Smart Clipboard", systemImage: "doc.on.clipboard.fill") }
                 Button { RoutineSession.shared.open() } label: { Label("Routines", systemImage: "square.stack.3d.up") }
@@ -889,7 +912,7 @@ struct AssistantView: View {
             }
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(isWindowPresentation && isWorkspaceSidebarVisible ? model.currentThread.title : "Caelvyr")
+                Text(isWindowPresentation && isWorkspaceSidebarVisible ? model.currentThread.title : (model.workspaceScope.isEmpty ? "Caelvyr" : OrbitCenter.shared.space.name))
                     .font(.system(size: 17, weight: .semibold, design: .rounded))
                     .tracking(-0.15)
                     .foregroundStyle(ink)
@@ -2806,7 +2829,7 @@ private struct AssistantCommandPalette: View {
     private var filteredCommands: [AssistantPaletteCommand] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
-            return commands.filter { !["study","study-guide","flashcards","reply-demo"].contains($0.id) && !$0.id.hasPrefix("prompt-") && !$0.id.hasPrefix("routine-") }
+            return commands.filter { !["study","study-guide","flashcards","reply-demo"].contains($0.id) && !$0.id.hasPrefix("orbit-") && !$0.id.hasPrefix("prompt-") && !$0.id.hasPrefix("routine-") }
         }
         var matches = commands.filter { $0.searchableText.localizedCaseInsensitiveContains(query) }
         if let request = QuickLaunch.parse(query) {
@@ -2818,6 +2841,7 @@ private struct AssistantCommandPalette: View {
     }
 
     var body: some View {
+        let filteredCommands = self.filteredCommands
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
@@ -2838,6 +2862,7 @@ private struct AssistantCommandPalette: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)
+            .background(CaelvyrTheme.lavender.opacity(0.5))
 
             Divider()
 
@@ -2866,14 +2891,15 @@ private struct AssistantCommandPalette: View {
                                         Image(systemName: command.symbol)
                                             .font(.system(size: 13, weight: .semibold))
                                             .foregroundStyle(command.isEnabled ? accent : Color.secondary)
-                                            .frame(width: 20)
+                                            .frame(width: 29, height: 29)
+                                            .background(.white.opacity(0.86), in: RoundedRectangle(cornerRadius: 8))
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(command.title)
-                                                .font(.system(size: 11.5, weight: .semibold))
+                                                .font(.system(size: 12.5, weight: .semibold))
                                                 .foregroundStyle(.primary)
                                                 .lineLimit(1)
                                             Text(command.subtitle)
-                                                .font(.system(size: 9.5))
+                                                .font(.system(size: 10.5))
                                                 .foregroundStyle(.secondary)
                                                 .lineLimit(1)
                                         }

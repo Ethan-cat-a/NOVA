@@ -7,6 +7,7 @@ struct Reliability {
     @MainActor
     static func main() async throws {
         try await ClipboardTests.run()
+        try await OrbitTests.run()
         try await CaptureTests.run()
         for granted in [false, true] {
             for explicit in [false, true] {

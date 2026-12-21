@@ -125,7 +125,7 @@ enum ContextTextExtractor {
             )
         }
         switch url.pathExtension.lowercased() {
-        case "txt", "md", "swift", "m", "h", "c", "cc", "cpp", "cxx", "py", "js", "jsx", "ts", "tsx", "java", "kt", "go", "rs", "rb", "php", "sh", "zsh", "json", "yaml", "yml", "toml", "xml", "plist", "html", "css", "scss", "sql", "gradle", "pbxproj":
+        case "txt", "md", "eml", "csv", "swift", "m", "h", "c", "cc", "cpp", "cxx", "py", "js", "jsx", "ts", "tsx", "java", "kt", "go", "rs", "rb", "php", "sh", "zsh", "json", "yaml", "yml", "toml", "xml", "plist", "html", "css", "scss", "sql", "gradle", "pbxproj":
             let data = try Data(contentsOf: url)
             let text = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
             return try makeAttachment(

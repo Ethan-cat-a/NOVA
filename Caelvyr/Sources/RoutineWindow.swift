@@ -11,6 +11,7 @@ final class RoutineSession: NSObject, ObservableObject, NSWindowDelegate {
     @Published private(set) var results: [String] = []
     @Published private(set) var current: String?
     @Published private(set) var plan: RoutineSort?
+    var isOpen: Bool { window != nil || job != nil }
     private var window: NSWindow?
     private var job: Task<Void, Never>?
     let library: RoutineLibrary

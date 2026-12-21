@@ -3,6 +3,7 @@ import Carbon
 import QuartzCore
 import Sparkle
 import SwiftUI
+import UniformTypeIdentifiers
 
 private func novaCopilotHotKeyHandler(
     _ nextHandler: EventHandlerCallRef?,
@@ -144,6 +145,7 @@ private struct DrawerGripView: View {
     let onToggle: () -> Void
     let onDragChanged: (Bool) -> Void
     let onDragEnded: () -> Void
+    @State private var receiving = false
     @State private var hovering = false
 
     var body: some View {
@@ -157,10 +159,11 @@ private struct DrawerGripView: View {
                 .overlay(Capsule().strokeBorder(Color.white.opacity(0.68), lineWidth: 1))
                 .shadow(color: CaelvyrTheme.violet.opacity(hovering || state.isDragging ? 0.45 : 0.22),
                         radius: 5, x: -2, y: 0)
-                .frame(width: 20, height: 92)
+                .frame(width: receiving ? 27 : 20, height: receiving ? 106 : 92)
+                .animation(.easeOut(duration: 0.14), value: receiving)
 
             VStack(spacing: 10) {
-                Image(systemName: state.isDrawerOpen ? "chevron.right" : "chevron.left")
+                Image(systemName: receiving ? "plus" : state.isDrawerOpen ? "chevron.right" : "chevron.left")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(Color.white.opacity(0.96))
                     .shadow(color: CaelvyrTheme.ink.opacity(0.5), radius: 3)
@@ -184,6 +187,7 @@ private struct DrawerGripView: View {
         }
         .frame(width: 28, height: 108, alignment: .trailing)
         .contentShape(Rectangle())
+        .onDrop(of: OrbitCenter.types, isTargeted: $receiving) { OrbitCenter.shared.drop($0) }
         .onHover { hovering = $0 }
         .onTapGesture(perform: onToggle)
         .simultaneousGesture(
@@ -198,7 +202,7 @@ private struct DrawerGripView: View {
                     state.isDragging = false
                 }
         )
-        .help(state.isDrawerOpen ? "Push right to tuck Caelvyr away" : "Pull left to open Caelvyr")
+        .help(state.isDrawerOpen ? "Push right to tuck Caelvyr away" : "Pull left to open Caelvyr or drop files here for Orbit")
         .accessibilityLabel(state.isDrawerOpen ? "Close Caelvyr drawer" : "Open Caelvyr drawer")
         .accessibilityAddTraits(.isButton)
     }
@@ -267,9 +271,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     // A closed drawer only needs the grip. Load chat history on first use.
     private var preparedHistory: NovaChatModel.PreparedHistory?
     private var chatLoaded = false
-    private lazy var chatModel: NovaChatModel = {
+    private var activeModel: NovaChatModel?
+    private var chatModel: NovaChatModel {
+        if let activeModel { return activeModel }
         chatLoaded = true
-        let model = NovaChatModel(preparedHistory: preparedHistory)
+        let model = NovaChatModel(preparedHistory: preparedHistory, workspaceScope: OrbitCenter.shared.space.scope)
         preparedHistory = nil
         model.revealAgentApproval = { [weak self] in
             guard let self else { return }
@@ -281,8 +287,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
                 self.setDrawerOpen(true, animated: true)
             }
         }
+        activeModel = model
         return model
-    }()
+    }
     private let panelState = PanelState()
     private let updateStatus = UpdaterStatus()
     private var panel: FloatingPanel!
@@ -381,6 +388,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         createPanel()
         createApplicationMenu()
         createMenuBarItem()
+        configureOrbit()
         registerGlobalHotKey()
         ClipboardSession.shared.start()
         quickActions.start()
@@ -410,10 +418,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         // provider request or load an account just to warm the first drawer.
         Task { [weak self] in
             guard self?.chatLoaded == false else { return }
+            let scope = OrbitCenter.shared.space.scope
+            guard NovaChatModel.hasHistory(in: .standard, scope: scope) else { return }
             let history = await Task.detached(priority: .utility) {
-                NovaChatModel.prepareHistory(in: .standard)
+                NovaChatModel.prepareHistory(in: .standard, scope: scope)
             }.value
-            if self?.chatLoaded == false { self?.preparedHistory = history }
+            if self?.chatLoaded == false, OrbitCenter.shared.space.scope == scope { self?.preparedHistory = history }
         }
     }
 
@@ -427,6 +437,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        OrbitCenter.shared.checkpoint()
         ClipboardSession.shared.stop()
         quickActions.stop()
         if let screenKeyReference { UnregisterEventHotKey(screenKeyReference) }
@@ -1061,7 +1072,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         return image
     }
 
+    private func configureOrbit() {
+        let center = OrbitCenter.shared
+        center.status = { [weak self] count, waiting in
+            guard let button = self?.statusItem.button else { return }
+            button.imagePosition = count == 0 ? .imageOnly : .imageLeading
+            button.title = count == 0 ? "" : (waiting > 0 ? " ! \(waiting)" : " \(count)")
+            button.toolTip = "Caelvyr · \(count) active · \(waiting) awaiting approval · Option-click for tasks"
+        }
+        center.checkSwitch = { [weak self] in
+            guard let self else { return "Try again when the app is ready." }
+            if self.activeModel?.isSending == true || self.activeModel?.input.isEmpty == false ||
+               self.activeModel?.hasWorkspaceDraft?() == true || DocumentLibraryStore.shared.isSearching ||
+               self.panelState.pendingBrowserRequest != nil || self.panelState.pendingSelectedText != nil {
+                return "Finish the current chat and clear its draft and attachments first."
+            }
+            if RoutineSession.shared.isOpen || self.voicePanel != nil || self.selectionAnswerPanel?.isVisible == true ||
+               self.panel.attachedSheet != nil || self.standardWindow?.attachedSheet != nil {
+                return "Close open sheets, routines, voice or selection windows before switching."
+            }
+            return nil
+        }
+        center.didSwitch = { [weak self] space in
+            guard let self else { return }
+            self.activeModel?.resetAgentPermissions()
+            self.activeModel = nil
+            self.preparedHistory = nil
+            self.chatLoaded = false
+            RoutineLibrary.shared.selectSpace(space.scope)
+            DocumentLibraryStore.shared.selectSpace(space.scope)
+            self.installDrawer()
+            if let window = self.standardWindow {
+                window.contentView = NSHostingView(rootView: self.makeAssistantView(isWindowPresentation: true))
+            }
+        }
+        // A due schedule must not delay the first draw of the menu or handle.
+        DispatchQueue.main.async { center.start() }
+    }
+
     @objc private func menuBarButtonPressed() {
+        if NSApp.currentEvent?.modifierFlags.contains(.option) == true || !OrbitCenter.shared.approvals.isEmpty {
+            OrbitCenter.shared.open(.tasks)
+            return
+        }
         togglePanel()
     }
 
@@ -1175,6 +1228,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
         panel.standardWindowButton(.zoomButton)?.isHidden = true
         panel.onEscape = { [weak self] in self?.hidePanel() }
+        installDrawer()
+        panel.setFrameOrigin(NSPoint(x: 0, y: 0))
+    }
+
+    private func installDrawer() {
         panel.contentView = NSHostingView(rootView: DrawerPanelContent(
             state: edgeHandleViewState,
             assistant: { [weak self] in self?.makeAssistantView(isWindowPresentation: false) },
@@ -1182,7 +1240,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             onDragChanged: { [weak self] began in self?.updateDrawerDrag(began: began) },
             onDragEnded: { [weak self] in self?.finishDrawerDrag() }
         ))
-        panel.setFrameOrigin(NSPoint(x: 0, y: 0))
     }
 
     private func createStandardWindow() {

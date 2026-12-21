@@ -107,6 +107,33 @@ enum AgentRunTests {
         }
         let tool = #"data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call1","function":{"name":"calculate","arguments":"{\"expression\":\"12+34\"}"}}]}}]}"# + "\n"
         let reply = #"data: {"choices":[{"delta":{"content":"Answer"}}]}"# + "\n"
+        let orbitFolder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: orbitFolder) }
+        let local = AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "fixture")
+        let orbit = OrbitCenter(defaults: defaults, directory: orbitFolder, configuration: { local }, client: client)
+        for choice in [AgentToolApprovalDecision.allowOnce, .deny] {
+            AgentFixture.set(tool,reply)
+            orbit.prompt = "Calculate 12+34"
+            orbit.mode = .csAgent
+            orbit.submit(provider: local)
+            let id = orbit.jobs[0].id
+            try await wait { orbit.approvals[id] != nil }
+            precondition(AgentFixture.requests.count == 1 && orbit.jobs[0].phase == .waiting)
+            orbit.decide(id,choice)
+            try await wait { !orbit.busy }
+            precondition(orbit.jobs[0].steps.count == 1 && orbit.jobs[0].output == "Answer")
+            precondition(AgentFixture.requests[1].contains(choice == .deny ? "declined" : "46"))
+        }
+        AgentFixture.set(tool)
+        orbit.prompt = "Calculate 12+34"
+        orbit.mode = .csAgent
+        orbit.submit(provider:local)
+        try await wait { !orbit.approvals.isEmpty }
+        orbit.pause(orbit.jobs[0].id)
+        try await wait { !orbit.busy }
+        precondition(orbit.approvals.isEmpty && AgentFixture.requests.count == 1 && orbit.jobs[0].phase == .paused)
+        orbit.checkpoint()
+        print("Orbit Agent approval, denial and interruption before tool execution passed.")
         let plan = #"CAELVYR_PLAN [["calculate","Check the total"],["reply","Explain the result"]]"# + "\n"
         for split in 0...plan.count {
             var reader = AgentPlanReader()
