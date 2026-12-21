@@ -92,78 +92,104 @@ struct OrbitView: View {
 private struct OrbitComposer: View {
     @ObservedObject var center: OrbitCenter
     @State private var preview: OrbitInput?
+
     var body: some View {
         let provider = center.configuration()
         VStack(spacing: 12) {
-            if center.inputs.isEmpty {
-                Button(action: center.choose) {
-                    VStack(spacing: 8) {
-                        Image(systemName: "square.and.arrow.down.on.square").font(.system(size: 25, weight: .medium))
-                            .foregroundStyle(CaelvyrTheme.action).frame(width: 51, height: 51)
-                            .background(.white,in: Circle()).shadow(color: CaelvyrTheme.rule,radius: 7,y: 3)
-                        Text("Drop files here").font(.system(size: 18,weight: .semibold,design: .rounded))
-                        Text("Compare PDFs, read screenshots or organize a folder.").foregroundStyle(CaelvyrTheme.secondaryInk)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(CaelvyrTheme.wash, in: RoundedRectangle(cornerRadius: 17))
-                    .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(CaelvyrTheme.violet.opacity(0.38),
-                                                                                 style: StrokeStyle(lineWidth: 1,dash: [5,4])))
-                }.buttonStyle(.plain)
-            } else {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        ForEach(center.inputs) { item in
-                            HStack {
-                                Button { preview = item } label: {
-                                    HStack {
-                                        Image(systemName: item.icon).foregroundStyle(CaelvyrTheme.deepViolet).frame(width: 24)
-                                        Text(item.name).lineLimit(1).truncationMode(.middle)
-                                        Spacer()
-                                        Text(item.clipped ? "Excerpt" : "Preview").font(.caption).foregroundStyle(.secondary)
-                                    }.contentShape(Rectangle())
-                                }.buttonStyle(.plain)
-                                Button { center.inputs.removeAll { $0.id == item.id } } label: {
-                                    Image(systemName: "minus.circle").foregroundStyle(.secondary)
-                                }.buttonStyle(.plain).accessibilityLabel("Remove " + item.name)
-                            }.orbitCard()
-                        }
-                    }
-                }
-            }
-            HStack {
-                Button("Add files", action: center.choose)
-                Button("Paste", action: center.paste)
-                if center.reading { ProgressView().controlSize(.small) }
-                else if !center.inputs.isEmpty {
-                    Text(center.inputs.count == 1 ? "1 source" : "\(center.inputs.count) sources")
-                        .font(.caption).foregroundStyle(CaelvyrTheme.secondaryInk)
-                }
-                Spacer()
-                if !center.inputs.isEmpty || !center.prompt.isEmpty {
-                    Button("Clear") { center.inputs = []; center.prompt = "" }.buttonStyle(.plain)
-                }
-            }.buttonStyle(LavenderButtonStyle()).disabled(center.reading)
-            VStack(alignment: .leading, spacing: 9) {
-                TextField(center.suggestion.isEmpty ? "What should I do?" : center.suggestion, text: $center.prompt, axis: .vertical)
-                    .textFieldStyle(.plain).font(.system(size: 14)).lineLimit(2...4)
-                    .onChange(of: center.prompt) { if $0.count > 3000 { center.prompt = String($0.prefix(3000)) } }
-                HStack {
-                    Menu {
-                        Button("Auto") { center.mode = nil }
-                        ForEach(NovaMode.allCases) { mode in Button(mode.title) { center.mode = mode } }
-                    } label: {
-                        Text((center.mode == nil ? "Auto · " : "") + center.route.providerModelKey.capitalized)
-                    }.fixedSize().menuStyle(.borderlessButton)
-                    Spacer()
-                    OrbitAction("Run in background") { center.submit(provider: provider) }
-                        .disabled(center.question.isEmpty || center.reading)
-                }
-            }.orbitCard()
-            Text("Sends prompt" + (center.inputs.isEmpty ? "" : " + names and text") + (center.preferences.isEmpty ? "" : " + instructions") +
-                 " to " + provider.destination + " · Saved on this Mac")
+            if center.inputs.isEmpty { dropArea } else { sourceList }
+            sourceControls
+            promptEditor(provider)
+            Text(disclosure(provider))
                 .font(.caption).foregroundStyle(CaelvyrTheme.secondaryInk).lineLimit(2)
         }
         .popover(item: $preview) { OrbitPreview(item: $0) }
+    }
+
+    private func disclosure(_ provider: AIProviderConfiguration) -> String {
+        var text = "Sends prompt"
+        if !center.inputs.isEmpty { text += " + names and text" }
+        if !center.preferences.isEmpty { text += " + instructions" }
+        return text + " to " + provider.destination + " · Saved on this Mac"
+    }
+
+    private var dropArea: some View {
+        Button(action: center.choose) {
+            VStack(spacing: 8) {
+                Image(systemName: "square.and.arrow.down.on.square").font(.system(size: 25, weight: .medium))
+                    .foregroundStyle(CaelvyrTheme.action).frame(width: 51, height: 51)
+                    .background(.white,in: Circle()).shadow(color: CaelvyrTheme.rule,radius: 7,y: 3)
+                Text("Drop files here").font(.system(size: 18,weight: .semibold,design: .rounded))
+                Text("Compare PDFs, read screenshots or organize a folder.").foregroundStyle(CaelvyrTheme.secondaryInk)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(CaelvyrTheme.wash, in: RoundedRectangle(cornerRadius: 17))
+            .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(CaelvyrTheme.violet.opacity(0.38),
+                                                                         style: StrokeStyle(lineWidth: 1,dash: [5,4])))
+        }.buttonStyle(.plain)
+    }
+
+    private var sourceList: some View {
+        ScrollView {
+            VStack(spacing: 6) {
+                ForEach(center.inputs) { item in sourceRow(item) }
+            }
+        }
+    }
+
+    private func sourceRow(_ item: OrbitInput) -> some View {
+        HStack {
+            Button { preview = item } label: {
+                HStack {
+                    Image(systemName: item.icon).foregroundStyle(CaelvyrTheme.deepViolet).frame(width: 24)
+                    Text(item.name).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Text(item.clipped ? "Excerpt" : "Preview").font(.caption).foregroundStyle(.secondary)
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            Button { center.inputs.removeAll { $0.id == item.id } } label: {
+                Image(systemName: "minus.circle").foregroundStyle(.secondary)
+            }.buttonStyle(.plain).accessibilityLabel("Remove " + item.name)
+        }.orbitCard()
+    }
+
+    private var sourceControls: some View {
+        HStack {
+            Button("Add files", action: center.choose)
+            Button("Paste", action: center.paste)
+            if center.reading { ProgressView().controlSize(.small) }
+            else if !center.inputs.isEmpty {
+                Text(center.inputs.count == 1 ? "1 source" : "\(center.inputs.count) sources")
+                    .font(.caption).foregroundStyle(CaelvyrTheme.secondaryInk)
+            }
+            Spacer()
+            if !center.inputs.isEmpty || !center.prompt.isEmpty {
+                Button("Clear") { center.inputs = []; center.prompt = "" }.buttonStyle(.plain)
+            }
+        }.buttonStyle(LavenderButtonStyle()).disabled(center.reading)
+    }
+
+    private var routingMenu: some View {
+        let prefix = center.mode == nil ? "Auto · " : ""
+        return Menu {
+            Button("Auto") { center.mode = nil }
+            ForEach(NovaMode.allCases) { mode in Button(mode.title) { center.mode = mode } }
+        } label: {
+            Text(prefix + center.route.providerModelKey.capitalized)
+        }.fixedSize().menuStyle(.borderlessButton)
+    }
+
+    private func promptEditor(_ provider: AIProviderConfiguration) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            TextField(center.suggestion.isEmpty ? "What should I do?" : center.suggestion, text: $center.prompt, axis: .vertical)
+                .textFieldStyle(.plain).font(.system(size: 14)).lineLimit(2...4)
+                .onChange(of: center.prompt) { if $0.count > 3000 { center.prompt = String($0.prefix(3000)) } }
+            HStack {
+                routingMenu
+                Spacer()
+                OrbitAction("Run in background") { center.submit(provider: provider) }
+                    .disabled(center.question.isEmpty || center.reading)
+            }
+        }.orbitCard()
     }
 }
 
