@@ -7,24 +7,23 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.7.0</title>
-      <pubDate>Mon, 21 Dec 2026 00:41:35 GMT</pubDate>
-      <sparkle:version>95</sparkle:version>
-      <sparkle:shortVersionString>4.7.0</sparkle:shortVersionString>
+      <title>Version 4.8.0</title>
+      <pubDate>Mon, 21 Dec 2026 02:09:43 GMT</pubDate>
+      <sparkle:version>96</sparkle:version>
+      <sparkle:shortVersionString>4.8.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.7.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.8.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Find Routines in ⌘K or Quick tools. Try five editable starters or create your own sequence of up to ten actions.
-• Search for a routine by name or press ⌃⇧M and say Run meeting prep. Check the action list before running it.
-• Open apps, HTTPS websites and project folders together. Remember approval for simple launch routines on this Mac. Editing a routine clears that approval.
-• Focus mode opens your workspace and hands off to a named Apple shortcut. Set up the shortcut first and review its actions.
-• Clean downloads shows where files will go before moving them. Choose a folder, check the list and confirm the moves. Existing files stay in place.
-• Morning briefing lists remaining events and reminders due today with your permission. Caelvyr prepares the agenda on your Mac without using AI credits.
+• Press ⌘K and search for Smart Clipboard. Use the sliders button to enable ⌘⇧V if you want to open the panel from other apps.
+• Preview a clip before using it. Remove tracking parameters from a link, extract an email domain, format code, or isolate an error line. These actions stay on your Mac and use no AI credits.
+• Turn on Keep recent clips to search up to 50 recent copies. History starts off and clears when you quit or switch it off. Each recent clip expires after 24 hours.
+• Pin snippets in this Mac’s Keychain. Choose Combine and click clips in the order you want, then copy the result or confirm an insertion in a supported field.
+• Smart Clipboard skips marked private items and some likely secrets. Detection can miss sensitive text. Turn history off before copying passwords or codes.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.7.0/Caelvyr-4.7.0.zip" length="9719561" type="application/octet-stream" sparkle:edSignature="gL+1WmRDKKS24vzOTOscRPo0E4OoOE6bqvek3YBE8ITzZpM9vSU+Go/GEQg3CoYzNmO+GUmWJ4EAvtT+jHmEBA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.8.0/Caelvyr-4.8.0.zip" length="9964277" type="application/octet-stream" sparkle:edSignature="ooODPSRysNfz5gBmdoO8jTDJmi2jf+vIsY82j5HxKOZj4T2emboU56bS2AD6slpPPv3u09eJF+EbixjPDWSOBQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: opYPCVyYzvTxWm2JaYMdWA3S3CdenhhJrLj0/USVA7/lVY2B6v/V7X+LLIJFl95HCDiDeZn80ovQmrTmjajpCA==
-length: 2212
+edSignature: L8IlnjM6WN1UCj3kiLU/2UHko0Sk0xSso9DhNumlJ3EyCCs9eJuNx2ZmyFdUUmVy018ZSPHj2t1NNtGOQgi9Bw==
+length: 2203
 -->
