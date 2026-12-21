@@ -7,23 +7,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.8.0</title>
-      <pubDate>Mon, 21 Dec 2026 02:09:43 GMT</pubDate>
-      <sparkle:version>96</sparkle:version>
-      <sparkle:shortVersionString>4.8.0</sparkle:shortVersionString>
+      <title>Version 4.9.0</title>
+      <pubDate>Mon, 21 Dec 2026 03:45:09 GMT</pubDate>
+      <sparkle:version>97</sparkle:version>
+      <sparkle:shortVersionString>4.9.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.8.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.9.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Press ⌘K and search for Smart Clipboard. Use the sliders button to enable ⌘⇧V if you want to open the panel from other apps.
-• Preview a clip before using it. Remove tracking parameters from a link, extract an email domain, format code, or isolate an error line. These actions stay on your Mac and use no AI credits.
-• Turn on Keep recent clips to search up to 50 recent copies. History starts off and clears when you quit or switch it off. Each recent clip expires after 24 hours.
-• Pin snippets in this Mac’s Keychain. Choose Combine and click clips in the order you want, then copy the result or confirm an insertion in a supported field.
-• Smart Clipboard skips marked private items and some likely secrets. Detection can miss sensitive text. Turn history off before copying passwords or codes.
+• Highlight a message, press ⌃⇧Space and choose … → Quick Capture to draft a reminder or calendar event. You can also start from ⌘K, Quick tools or the calendar button on a Smart Clipboard preview.
+• Press ⌃⇧M and try “Remind me to call Sam tomorrow at 3 pm” or “Create event team lunch Friday at noon”. Choose Review to check the draft.
+• Caelvyr suggests dates on your Mac without AI credits. Check the title, notes and time. Use Detect date to try again after an edit.
+• Choose a list or calendar and check its account before clicking Add reminder or Add event. Shared destinations may be visible to others. Closing the draft before you add it saves nothing.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.8.0/Caelvyr-4.8.0.zip" length="9964277" type="application/octet-stream" sparkle:edSignature="ooODPSRysNfz5gBmdoO8jTDJmi2jf+vIsY82j5HxKOZj4T2emboU56bS2AD6slpPPv3u09eJF+EbixjPDWSOBQ=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.9.0/Caelvyr-4.9.0.zip" length="10174787" type="application/octet-stream" sparkle:edSignature="2PI/2YSWYFP6Tt/Hf+fRyMlMdY6gSI4b9/AvsvwipFtTLwGgDKWSyAMpeTNUnSQW0ieF1ToxBA4GDtLpEuJtCw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: L8IlnjM6WN1UCj3kiLU/2UHko0Sk0xSso9DhNumlJ3EyCCs9eJuNx2ZmyFdUUmVy018ZSPHj2t1NNtGOQgi9Bw==
-length: 2203
+edSignature: QHmAZt8vJSFHlMwxRBHAQualnwZqdUri98JesOw8VaWkA/G9JpBv8ll3mMrhPSxWE38RpeAryB3PWaZhk4fQAQ==
+length: 2077
 -->

@@ -4,7 +4,7 @@ Updated December 21, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
 
-[Caelvyr 4.9.0 preview](Caelvyr/RELEASE_NOTES_v4.9.0.md) adds [Quick Capture](Caelvyr/USER_GUIDE.md#quick-capture) for reviewed reminders and events from selections, Smart Clipboard, typed text and Voice Commands.
+[Caelvyr 4.9.0 for Mac](Caelvyr/RELEASE_NOTES_v4.9.0.md) adds [Quick Capture](Caelvyr/USER_GUIDE.md#quick-capture) for reviewed reminders and events from selections, Smart Clipboard, typed text and Voice Commands.
 
 [Caelvyr 4.8.0 for Mac](Caelvyr/RELEASE_NOTES_v4.8.0.md) adds [Smart Clipboard](Caelvyr/USER_GUIDE.md#smart-clipboard) with optional history, pinned snippets, local text actions and reviewed insertion.
 

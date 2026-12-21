@@ -13,7 +13,7 @@
     <a href="https://caelvyr.cometbound.com/guide">Read the web guide</a>
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.8.0/Caelvyr-4.8.0.dmg"><strong>Download Caelvyr for macOS · 4.8.0 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.9.0/Caelvyr-4.9.0.dmg"><strong>Download Caelvyr for macOS · 4.9.0 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.3.0/Caelvyr-Windows-2.3.0.exe"><strong>Download Caelvyr for Windows · 2.3.0 EXE</strong></a>
     &nbsp; · &nbsp;
@@ -45,7 +45,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
-      <p><strong>Version 4.8.0 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 4.9.0 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -86,9 +86,9 @@
         <li>Answer actions appear on hover, with Copy, Try again and DOCX/PDF export for document drafts</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.8.0/Caelvyr-4.8.0.dmg"><strong>↓ Download Caelvyr for Mac · 4.8.0 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.9.0/Caelvyr-4.9.0.dmg"><strong>↓ Download Caelvyr for Mac · 4.9.0 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v4.8.0.md">Caelvyr 4.8.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v4.9.0.md">Caelvyr 4.9.0 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -121,13 +121,13 @@
   </tr>
 </table>
 
-> Download Caelvyr 4.8.0 for macOS or 2.3.0 for Windows.
+> Download Caelvyr 4.9.0 for macOS or 2.3.0 for Windows.
 
-> To install on Mac, open the 4.8.0 DMG and drag **Caelvyr.app** into **Applications**. This free build is ad-hoc signed. Apple hasn’t notarized it, so you may need to approve it under **System Settings → Privacy & Security** the first time.
+> To install on Mac, open the 4.9.0 DMG and drag **Caelvyr.app** into **Applications**. This free build is ad-hoc signed. Apple hasn’t notarized it, so you may need to approve it under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
 
-[4.9.0 source preview](Caelvyr/RELEASE_NOTES_v4.9.0.md) adds [Quick Capture](Caelvyr/USER_GUIDE.md#quick-capture). Turn selected or copied text into a reminder or calendar event. Review the time and destination before adding it.
+[Caelvyr 4.9.0 for Mac](Caelvyr/RELEASE_NOTES_v4.9.0.md) adds [Quick Capture](Caelvyr/USER_GUIDE.md#quick-capture). Turn selected or copied text into a reminder or calendar event. Review the time and destination before adding it.
 
 [Caelvyr 4.8.0 for Mac](Caelvyr/RELEASE_NOTES_v4.8.0.md) adds [Smart Clipboard](Caelvyr/USER_GUIDE.md#smart-clipboard). Search for it in **⌘K** to combine text, preview a cleanup or pin snippets locally. History and **⌘⇧V** are optional.
 
