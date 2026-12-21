@@ -4,7 +4,9 @@ Updated December 21, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
 
-[Caelvyr 4.7.0 for Mac](Caelvyr/RELEASE_NOTES_v4.7.0.md) adds editable Routines with action previews, remembered launch approvals, reviewed file sorting and an on-device agenda. An intelligent clipboard is next on the shortlist.
+[Caelvyr 4.8.0 preview](Caelvyr/RELEASE_NOTES_v4.8.0.md) adds [Smart Clipboard](Caelvyr/USER_GUIDE.md#smart-clipboard) with optional history, pinned snippets, local text actions and reviewed insertion.
+
+[Caelvyr 4.7.0 for Mac](Caelvyr/RELEASE_NOTES_v4.7.0.md) adds editable Routines with action previews, remembered launch approvals, reviewed file sorting and an on-device agenda.
 
 [Caelvyr 4.6.0 for Mac](Caelvyr/RELEASE_NOTES_v4.6.0.md) adds Voice Commands for opening apps and websites, asking questions, working with selected text and starting message drafts.
 
@@ -23,7 +25,7 @@ Version 3.0.0 adds inline approvals, reviewed Terminal output, app handoffs and 
 ### 1. Ask Caelvyr about selected text — shipped in 2.6.0
 
 - The **Ask Caelvyr** macOS Service sends selected text into a reviewed prompt composer.
-- Selection is read only when invoked; Caelvyr does not monitor the screen or clipboard continuously.
+- Selection is read only when invoked. Clipboard history is a separate opt-in feature in 4.8.0.
 - Service availability depends on whether the source app exposes selected text. Optional Accessibility support or region capture can be explored later if users need broader compatibility.
 - The 2.11.0 answer bubble streams beside the pointer without switching to the main panel. A copied-text action offers the same bubble when a source app does not expose Services.
 

@@ -1,0 +1,361 @@
+import AppKit
+import Carbon
+import Security
+
+struct SmartClip: Identifiable, Equatable {
+    let id = UUID()
+    let text: String
+    var date: Date
+    let kind: ClipKind
+    let title: String
+
+    init(_ text: String, date: Date = Date()) {
+        self.text = text
+        self.date = date
+        kind = ClipKind.detect(text)
+        title = text.prefix(140).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    func matches(_ query: String) -> Bool {
+        query.isEmpty || kind.rawValue.localizedCaseInsensitiveContains(query) || text.localizedCaseInsensitiveContains(query)
+    }
+}
+
+enum ClipKind: String {
+    case link = "Link", email = "Email", address = "Address", code = "Code", error = "Error", text = "Text"
+
+    var symbol: String {
+        switch self {
+        case .link: return "link"
+        case .email: return "envelope"
+        case .address: return "mappin.and.ellipse"
+        case .code: return "chevron.left.forwardslash.chevron.right"
+        case .error: return "exclamationmark.triangle"
+        case .text: return "text.alignleft"
+        }
+    }
+
+    private static let errorPattern = #"(?i)\b(\w*error|exception|traceback|fatal|panic|failed)\b"#
+
+    static func detect(_ text: String) -> Self {
+        let sample = String(text.prefix(2048)).trimmingCharacters(in: .whitespacesAndNewlines)
+        if !sample.contains(where: \.isWhitespace), let url = URLComponents(string: sample),
+           ["http","https"].contains(url.scheme?.lowercased()), url.host?.isEmpty == false { return .link }
+        if sample.range(of: #"^[^\s@]+@[^\s@]+\.[^\s@]+$"#, options: .regularExpression) != nil { return .email }
+        if sample.range(of: errorPattern, options: .regularExpression) != nil { return .error }
+        if sample.range(of: #"(?im)^\d{1,6}\s+[^\n]{1,80}\b(street|st|avenue|ave|road|rd|lane|ln|drive|dr|blvd|boulevard|way|court|ct)\b"#, options: .regularExpression) != nil { return .address }
+        if sample.range(of: #"(?m)^\s*(func |def |class |import |const |let |var |function |public |#include |SELECT |\{|\[|<\w+>)|=>|\);\s*$"#, options: .regularExpression) != nil { return .code }
+        return .text
+    }
+
+    // These suggestions transform text only. No URL requests, app launches or provider calls.
+    func suggestion(_ text: String) -> (label: String, result: String)? {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch self {
+        case .link:
+            guard var url = URLComponents(string: value), let query = url.percentEncodedQuery else { return nil }
+            let fields = query.components(separatedBy: "&")
+            let kept = fields.filter {
+                let name = $0.prefix(while: { $0 != "=" }).lowercased()
+                return !name.hasPrefix("utm_") && !["fbclid","gclid","msclkid"].contains(name)
+            }
+            url.percentEncodedQuery = kept.isEmpty ? nil : kept.joined(separator: "&")
+            guard kept.count != fields.count, let result = url.string, result != value else { return nil }
+            return ("Remove tracking", result)
+        case .email:
+            guard let domain = value.split(separator: "@").last else { return nil }
+            return ("Domain only", String(domain))
+        case .address:
+            return ("One line", value.split(whereSeparator: \.isNewline).map {
+                $0.trimmingCharacters(in: .whitespaces)
+            }.joined(separator: ", "))
+        case .code:
+            if let json = try? ClipboardFormat.json.transform(value) { return ("Format JSON", json) }
+            let fence = value.contains("```") ? "~~~~" : "```"
+            return ("Code block", fence + "\n" + text + "\n" + fence)
+        case .error:
+            guard let line = value.split(whereSeparator: \.isNewline).first(where: {
+                $0.range(of: Self.errorPattern, options: .regularExpression) != nil
+            }) else { return nil }
+            return ("Error line", String(line))
+        case .text:
+            let format = ClipboardFormat.suggested(text)
+            guard let result = try? format.transform(text) else { return nil }
+            return (format.rawValue, result)
+        }
+    }
+}
+
+enum ClipPrivacy {
+    // Reject the entire pasteboard before requesting text, including mixed representations.
+    static func allowsSource(_ source: String?, secure: Bool) -> Bool {
+        guard !secure else { return false }
+        let app = source?.lowercased() ?? ""
+        return !["password","bitwarden","keepass","keychain","dashlane","lastpass","securityagent","protonpass"]
+            .contains(where: app.contains)
+    }
+
+    static func allowsTypes(_ types: [NSPasteboard.PasteboardType]) -> Bool {
+        guard types.contains(.string), !types.contains(.fileURL) else { return false }
+        return !types.contains { type in
+            let value = type.rawValue.lowercased()
+            return ["concealed", "transient", "autogenerated", "password", "sensitive", "org.nspasteboard.remote"]
+                .contains(where: value.contains)
+        }
+    }
+
+    private static let patterns = [
+        #"^\s*\d{4,8}\s*$"#,
+        #"(?:\d[ -]?){13,19}\b"#,
+        #"(?i)\b(?:password|passwd|passcode|api[_ -]?key|access[_ -]?token|secret|authorization|otp|token|auth|signature|code_verifier)["']?\s*[:=]"#,
+        #"(?i)\b(?:verification code|one.time (?:code|password)|security code|bearer\s+\S+|\w*private key\b)"#,
+        #"(?i)(?:sk-[a-z0-9_-]{12,}|gh[pousr]_|github_pat_|AKIA[A-Z0-9]{16}|eyJ[\w-]+\.eyJ|https?://[^\s/]+@)"#,
+        #"^[a-zA-Z0-9_+/=\-]{32,}$"#
+    ].map { try! NSRegularExpression(pattern: $0) }
+
+    static func accepts(_ text: String) -> Bool {
+        guard text.utf8.count <= 100_000, !text.allSatisfy(\.isWhitespace), !text.contains("\0") else { return false }
+        if (10...128).contains(text.utf8.count), ClipKind.detect(text) != .email, !text.contains(where: \.isWhitespace),
+           !text.contains("://"), text.contains(where: \.isNumber), text.contains(where: \.isUppercase),
+           text.contains(where: \.isLowercase), text.contains(where: { !$0.isLetter && !$0.isNumber }) { return false }
+        let range = NSRange(text.startIndex..., in: text)
+        return !patterns.contains { $0.firstMatch(in: text, range: range) != nil }
+    }
+}
+
+// Only explicitly pinned snippets survive quit. No clipboard contents in preferences.
+struct ClipPins {
+    var load: () throws -> [String]
+    var save: ([String]) throws -> Void
+
+    private static let query: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "com.novatechnologies.caelvyr.clipboard",
+        kSecAttrAccount as String: "pinned-snippets",
+        kSecAttrSynchronizable as String: false
+    ]
+
+    static let keychain = ClipPins(load: {
+        var request = query
+        request[kSecReturnData as String] = true
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &item)
+        if status == errSecItemNotFound { return [] }
+        guard status == errSecSuccess, let data = item as? Data,
+              let strings = try? JSONDecoder().decode([String].self, from: data) else {
+            throw ToolIssue("Couldn’t read pinned snippets. Reopen after unlocking Keychain.")
+        }
+        return strings
+    }, save: { strings in
+        if strings.isEmpty {
+            let result = SecItemDelete(query as CFDictionary)
+            guard result == errSecSuccess || result == errSecItemNotFound else { throw ToolIssue("Couldn’t clear pins in Keychain.") }
+            return
+        }
+        let data = try JSONEncoder().encode(strings)
+        let update = [kSecValueData as String: data]
+        var result = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+        if result == errSecItemNotFound {
+            var item = query
+            item[kSecValueData as String] = data
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            result = SecItemAdd(item as CFDictionary, nil)
+        }
+        guard result == errSecSuccess else { throw ToolIssue("Keychain couldn’t save these pins. Try a shorter snippet.") }
+    })
+}
+
+@MainActor
+final class ClipLibrary: ObservableObject {
+    @Published private(set) var recent: [SmartClip] = []
+    @Published private(set) var pins: [SmartClip] = []
+    @Published private(set) var current: SmartClip?
+    @Published private(set) var enabled: Bool
+    @Published private(set) var skipped = false
+    @Published private(set) var paused = false
+    @Published var issue: String?
+    private let defaults: UserDefaults
+    private let storage: ClipPins
+    private let board: NSPasteboard
+    private let mayReadInBackground: (NSPasteboard) -> Bool
+    private let context: () -> (String?, Bool)
+    private var pinsLoaded = false
+    private var revision: Int?
+    private var ignoredRevision: Int?
+    private var lastClipID: UUID?
+    private var blockedRevision: Int?
+    private var monitor: Task<Void, Never>?
+    private static let preference = "caelvyr.clipHistory.enabled"
+
+    init(board: NSPasteboard, defaults: UserDefaults, storage: ClipPins,
+         mayReadInBackground: @escaping (NSPasteboard) -> Bool = { board in
+             // Never trigger repeated paste permission dialogs from the timer.
+             if #available(macOS 15.4, *) { return board.accessBehavior == .alwaysAllow }
+             return true
+         },
+         context: @escaping () -> (String?, Bool) = {
+             (NSWorkspace.shared.frontmostApplication?.bundleIdentifier, IsSecureEventInputEnabled())
+         }) {
+        self.board = board
+        self.defaults = defaults
+        self.storage = storage
+        self.context = context
+        self.mayReadInBackground = mayReadInBackground
+        enabled = defaults.bool(forKey: Self.preference)
+    }
+
+    var items: [SmartClip] { pins + (current.map { [$0] } ?? []) + recent }
+
+    func start() {
+        guard enabled, monitor == nil else { return }
+        paused = !mayReadInBackground(board)
+        revision = board.changeCount // Never import the pre-opt-in clipboard in the background.
+        monitor = Task { [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(nanoseconds: 750_000_000) } catch { return }
+                guard let self else { return }
+                self.poll()
+            }
+        }
+    }
+
+    func stop() {
+        monitor?.cancel()
+        monitor = nil
+        paused = false
+    }
+
+    func setEnabled(_ value: Bool) {
+        guard enabled != value else { return }
+        enabled = value
+        defaults.set(value, forKey: Self.preference)
+        if value { start() }
+        else {
+            stop()
+            clearHistory()
+        }
+    }
+
+    func open() {
+        if !pinsLoaded {
+            do {
+                pins = try storage.load().filter(ClipPrivacy.accepts).map { SmartClip($0) }
+                pinsLoaded = true
+                recent.removeAll { clip in pins.contains { $0.text == clip.text } }
+            } catch { issue = error.localizedDescription }
+        }
+        if enabled { poll() }
+        if !enabled || paused { refresh() }
+    }
+
+    func close() {
+        current = nil
+        issue = nil
+    }
+
+    func poll(now: Date = Date()) {
+        guard enabled else { return }
+        if recent.contains(where: { now.timeIntervalSince($0.date) >= 86400 }) {
+            recent.removeAll { now.timeIntervalSince($0.date) >= 86400 }
+        }
+        guard revision != board.changeCount else { return }
+        guard mayReadInBackground(board) else {
+            if !paused { paused = true }
+            revision = board.changeCount
+            return
+        }
+        if paused { paused = false }
+        refresh(now: now)
+    }
+
+    func refresh(now: Date = Date()) {
+        let version = board.changeCount
+        revision = version
+        current = nil
+        lastClipID = nil
+        skipped = false
+        guard version != ignoredRevision else { return }
+        let (source, secure) = context()
+        guard blockedRevision != version, ClipPrivacy.allowsSource(source, secure: secure) else {
+            // A later refresh from another app must not import the same protected copy.
+            blockedRevision = version
+            skipped = true
+            return
+        }
+        guard ClipPrivacy.allowsTypes(board.types ?? []),
+              let text = board.string(forType: .string), board.changeCount == version,
+              ClipPrivacy.accepts(text) else { skipped = true; return }
+        if let pin = pins.first(where: { $0.text == text }) { lastClipID = pin.id; return }
+        if enabled {
+            var entry = recent.first { $0.text == text } ?? SmartClip(text, date: now)
+            entry.date = now
+            var entries = recent.filter { $0.id != entry.id }
+            entries.insert(entry, at: 0)
+            lastClipID = entry.id
+            recent = Array(entries.prefix(50))
+        } else {
+            current = SmartClip(text, date: now)
+            lastClipID = current?.id
+        }
+    }
+
+    func clearHistory() {
+        recent = []
+        current = nil
+        skipped = false
+        revision = board.changeCount
+        ignoredRevision = revision
+    }
+
+    func clearPins() throws {
+        let containsCurrent = pins.contains { $0.id == lastClipID }
+        try changePins([])
+        if containsCurrent { ignoredRevision = revision }
+    }
+
+    private func changePins(_ updated: [SmartClip]) throws {
+        guard pinsLoaded else { throw ToolIssue("Unlock Keychain and reopen Smart Clipboard.") }
+        guard updated.count <= 50 else { throw ToolIssue("Unpin a snippet first. Up to 50 can be pinned.") }
+        try storage.save(updated.map(\.text))
+        pins = updated
+    }
+
+    func togglePin(_ item: SmartClip) throws {
+        guard items.contains(item) else { throw ToolIssue("That clip is no longer available.") }
+        if pins.contains(item) {
+            try remove(item)
+        } else {
+            try changePins([item] + pins)
+            recent.removeAll { $0.id == item.id }
+            if current?.id == item.id { current = nil }
+        }
+    }
+
+    func remove(_ item: SmartClip) throws {
+        if pins.contains(item) { try changePins(pins.filter { $0.id != item.id }) }
+        recent.removeAll { $0.id == item.id }
+        if current?.id == item.id { current = nil }
+        if item.id == lastClipID { ignoredRevision = revision }
+    }
+
+    func joined(_ ids: [UUID]) throws -> String {
+        let available = items
+        var result = ""
+        for id in ids {
+            guard let item = available.first(where: { $0.id == id }) else { throw ToolIssue("A clip expired. Select your clips again.") }
+            if !result.isEmpty { result += "\n\n" }
+            result += item.text
+            guard result.utf8.count <= 100_000 else { throw ToolIssue("Combine up to 100 KB at a time.") }
+        }
+        return result
+    }
+
+    func copy(_ result: String) throws {
+        guard revision == board.changeCount else { throw ToolIssue("Clipboard changed. Refresh and try again.") }
+        board.clearContents()
+        guard board.setString(result, forType: .string) else { throw ToolIssue("Couldn’t copy the result.") }
+        revision = board.changeCount
+        lastClipID = items.first { $0.text == result }?.id
+        ignoredRevision = nil
+    }
+}

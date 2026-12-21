@@ -20,10 +20,11 @@ private func novaCopilotHotKeyHandler(
         nil,
         &pressedID
     )
-    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), ([1, 2, 3, 4].contains(pressedID.id) || (101...109).contains(pressedID.id)) else { return noErr }
+    guard result == noErr, pressedID.signature == OSType(0x4E4F5641), ([1, 2, 3, 4, 5].contains(pressedID.id) || (101...109).contains(pressedID.id)) else { return noErr }
     let delegate = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
     let hotKey = Int(pressedID.id)
     DispatchQueue.main.async {
+        if hotKey == 5 { delegate.smartClipboard(); return }
         if hotKey == 4 { delegate.voiceCommands(); return }
         if hotKey == 3 { delegate.askAboutScreen(); return }
         if hotKey == 2 { delegate.quickActionsForSelection(); return }
@@ -292,6 +293,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     private var voicePanel: SelectionBubblePanel?
     private var voiceDictation: SpeechDictationController?
 
+    @objc fileprivate func smartClipboard() { ClipboardSession.shared.open() }
+
     @objc fileprivate func voiceCommands() {
         if let voicePanel {
             voicePanel.makeKeyAndOrderFront(nil)
@@ -379,6 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         createApplicationMenu()
         createMenuBarItem()
         registerGlobalHotKey()
+        ClipboardSession.shared.start()
         quickActions.start()
         isEdgeLauncherHidden = UserDefaults.standard.bool(forKey: edgeHandleHiddenKey)
 
@@ -423,6 +427,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        ClipboardSession.shared.stop()
         quickActions.stop()
         if let screenKeyReference { UnregisterEventHotKey(screenKeyReference) }
         if let voiceKeyReference { UnregisterEventHotKey(voiceKeyReference) }
@@ -800,6 +805,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         let voice = NSMenuItem(title: "Voice Commands…", action: #selector(voiceCommands), keyEquivalent: "")
         voice.target = self
         appMenu.addItem(voice)
+        let clipboard = NSMenuItem(title: "Smart Clipboard…", action: #selector(smartClipboard), keyEquivalent: "")
+        clipboard.target = self
+        appMenu.addItem(clipboard)
         appMenu.addItem(.separator())
 
         let hideItem = NSMenuItem(

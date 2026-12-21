@@ -6,6 +6,7 @@ import Sparkle
 struct Reliability {
     @MainActor
     static func main() async throws {
+        try await ClipboardTests.run()
         for granted in [false, true] {
             for explicit in [false, true] {
                 var operations = [PointerRequest.Operation]()

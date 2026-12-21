@@ -397,6 +397,9 @@ struct AssistantView: View {
                     inputFocused = true
                 }
             ),
+            AssistantPaletteCommand(id: "smart-clipboard", title: "Smart Clipboard", subtitle: "Find, pin or combine copied text",
+                                    symbol: "doc.on.clipboard.fill", searchTerms: "smart paste history snippets pins combine",
+                                    action: { ClipboardSession.shared.open() }),
             AssistantPaletteCommand(id: "routines", title: "Routines", subtitle: "Create or review a sequence of actions",
                                     symbol: "square.stack.3d.up", searchTerms: "automation workspace shortcuts",
                                     action: { RoutineSession.shared.open() }),
@@ -689,6 +692,7 @@ struct AssistantView: View {
                 .padding(.horizontal, 4)
 
             Menu {
+                Button { ClipboardSession.shared.open() } label: { Label("Smart Clipboard", systemImage: "doc.on.clipboard.fill") }
                 Button { RoutineSession.shared.open() } label: { Label("Routines", systemImage: "square.stack.3d.up") }
                 Button(action: onVoiceCommands) { Label("Voice Commands", systemImage: "waveform") }
                 Button(action: onAskScreen) { Label("Ask Screen", systemImage: "viewfinder") }

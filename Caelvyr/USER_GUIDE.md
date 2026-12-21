@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.7.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.8.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,21 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Smart Clipboard
+
+Open **Quick tools → Smart Clipboard** or press **⌘K** in Caelvyr and search for **Smart Clipboard**. Click the sliders button to enable **Smart Paste · ⌘⇧V**. This takes over the shortcut from other apps while Caelvyr runs. Turn it off to restore their shortcuts. If the shortcut is busy, you can still open the panel from Quick tools.
+
+1. Copy some text and open the panel. Click the circular arrow to refresh. Search by text or by type, such as **Link**, **Email**, **Code**, **Error** or **Address**. Choose a row to see the full text.
+2. Try **Remove tracking** on a link with tracking parameters, **Domain only** on an email address or **Error line** on a log. Click **Original** to undo the preview. These suggestions work locally without AI credits.
+3. Click the pin to keep a snippet in this Mac’s Keychain. Click the filled pin to remove it. To join snippets, choose **Combine**, select them in order and check the numbered rows. Click a row again to deselect it. Clips are separated by a blank line. Individual clips and combined text are limited to 100 KB.
+4. **Copy** puts plain text on your clipboard and closes the panel. To paste directly, place the cursor in a supported app without selecting text, choose **Insert…**, check the destination and confirm with **Insert**. **Undo insert** works while the original cursor and text can still be verified. This uses existing Accessibility permission and supports up to 30,000 UTF-16 units. If unavailable, use **Copy** and paste yourself. Escape closes the panel.
+
+### Clipboard privacy
+
+**Keep recent clips** starts off. With history off, Smart Clipboard reads the current item when you open it or refresh. With history on, Caelvyr checks for changes while running and holds the last 50 distinct text clips in memory for up to 24 hours or until you quit. Rapid copies between checks may be missed. If automatic history is paused, use Refresh or allow pasting for Caelvyr in macOS System Settings and copy again.
+
+Caelvyr skips marked private and transient items, secure input and some likely secrets. Detection is imperfect. Turn off history before copying secrets. **Clear history** or switching history off forgets recent clips. Pins remain until you remove them or choose **Clear pins…**. Neither action erases the system clipboard. Smart Clipboard does not send clips to an AI provider.
 
 ## Routines
 
@@ -202,7 +217,7 @@ Choose **Explain simpler** for a shorter explanation and an everyday example. **
 
 When the first answer finishes, type a follow-up in the bubble or tap its microphone to dictate one. On first use, allow microphone and speech-recognition access. Review the editable transcript and tap **Ask** to send it with the selected text to your chosen AI provider. Caelvyr uses on-device recognition when the current language supports it; otherwise Apple may process the audio online. Stop recording with the mic button; dictation also stops automatically after 55 seconds.
 
-Opening Quick Actions does not send your selection. Caelvyr does not monitor your screen or clipboard. If an app does not expose its selection to Services, copy the passage and use the purple lightning button in Caelvyr.
+Opening Quick Actions does not send your selection. Quick Actions does not monitor your screen or clipboard. Smart Clipboard has a separate, optional history setting. If an app does not expose its selection to Services, copy the passage and use the purple lightning button in Caelvyr.
 
 The **…** menu also has this action. **Summarize** and **Rewrite** remain available when you want to review a clipboard action before sending it.
 

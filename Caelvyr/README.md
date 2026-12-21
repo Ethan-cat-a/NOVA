@@ -3,7 +3,8 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.7.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.8.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p><a href="RELEASE_NOTES_v4.8.0.md">4.8.0 source preview</a> · Find <a href="USER_GUIDE.md#smart-clipboard">Smart Clipboard</a> in ⌘K to search, pin and combine copied text.</p>
   <p>Caelvyr 4.7.0 · Find Routines in ⌘K or press ⌃⇧M and say “Run meeting prep”. Review and run your saved actions together.</p>
   <p><a href="RELEASE_NOTES_v4.7.0.md">Read the 4.7.0 release notes</a> · <a href="USER_GUIDE.md#routines">Routines guide</a> · <a href="USER_GUIDE.md#voice-commands">Voice Commands guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.7.0/Caelvyr-4.7.0.dmg"><strong>↓ Download Caelvyr for Mac · 4.7.0 DMG</strong></a></p>
@@ -84,7 +85,7 @@ Requires **macOS 13 or later**. The universal build supports Apple silicon and I
 - Chat history stays on your Mac.
 - The document library stores folder access bookmarks on your Mac. Searching and text extraction run locally; only opted-in excerpts are included in that message to Caelvyr.
 - Git summaries are read-only and included only when selected for a single message. Chrome page text is extracted only after you choose to share the active tab and review its preview.
-- Clipboard text is read only when you choose the clipboard action; the app does not monitor it.
+- Clipboard actions read text on request. Smart Clipboard can also keep recent clips in memory for up to 24 hours if enabled. Pins stay in this Mac’s Keychain until removed.
 
 Google sign-in uses Supabase Auth and a system browser. The first project setup requires Google OAuth credentials and the app callback URL in Supabase; see the [setup guide](../GOOGLE_SIGN_IN_SETUP.md). The Google client secret stays in Supabase and is never included in the app.
 

@@ -20,7 +20,7 @@
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-4.7.0-7C3AED?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-4.8.0-7C3AED?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -127,6 +127,8 @@
 
 ### Platform release status
 
+[4.8.0 source preview](Caelvyr/RELEASE_NOTES_v4.8.0.md) adds [Smart Clipboard](Caelvyr/USER_GUIDE.md#smart-clipboard). Search for it in **⌘K** to combine text, preview a cleanup or pin snippets locally. History and **⌘⇧V** are optional.
+
 [Caelvyr 4.7.0 for Mac](Caelvyr/RELEASE_NOTES_v4.7.0.md) adds [Routines](Caelvyr/USER_GUIDE.md#routines). Press **⌘K** and find **Meeting prep** to open Calendar, Notes and FaceTime together. Edit the steps to fit your own workspace.
 
 [Caelvyr 4.6.0 for Mac](Caelvyr/RELEASE_NOTES_v4.6.0.md) adds [Voice Commands](Caelvyr/USER_GUIDE.md#voice-commands). Press **⌃⇧M** to speak or type an action. Review the transcript before opening an app, asking a question or starting a message.
@@ -166,8 +168,8 @@ Windows 2.3.0 adds approval-gated Agent tools for direct providers.
       <p>Return to recent conversations saved locally on your device.</p>
     </td>
     <td width="33%" valign="top">
-      <h3>⌘ Clipboard on request</h3>
-      <p>Insert copied text when you choose. The apps do not continuously monitor clipboard contents.</p>
+      <h3>⌘ Clipboard controls</h3>
+      <p>Use copied text on request. The Mac preview also offers optional local history.</p>
     </td>
     <td width="33%" valign="top">
       <h3>◈ One AI backend</h3>
@@ -192,7 +194,7 @@ The Mac and Windows editions share the Caelvyr identity and existing chat servic
 - No AI API key is embedded in either desktop client.
 - Chat requests go directly to `https://nova-v8.vercel.app/api/chat`; they do not depend on a Supabase guest session. Sign-in is optional and separate from chat.
 - Conversation history is stored locally by each edition.
-- Clipboard text is only read when you explicitly choose the clipboard action.
+- Clipboard actions read text on request. Mac 4.8.0 also offers opt-in history in memory for up to 24 hours. Pinned snippets stay in Keychain until removed.
 - The Mac edition can review extracted text from images, PDFs, Word, code files and a shared Chrome page before sending it. In project-patch mode, only checked source files are sent; each diff is validated and individually approved before changes, with local backups. Windows can review `.docx`, PDFs, selected Explorer files and a bounded set of files from a folder you choose; code patches are previewed, approved by file, and backed up before applying. Scanned-document OCR and image import are currently Mac-only.
 - Screen/window capture uses the macOS 14 or later picker; importing images and PDFs works on macOS 13 or later.
 - CS Agent can save generated text as a new `.docx`; formatting, tables and images from an imported file are not preserved.

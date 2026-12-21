@@ -141,23 +141,13 @@ struct QuickReplyView: View {
         .task(id: picking) {
             guard picking else { return }
             defer { picking = false }
-            guard let app = NSWorkspace.shared.frontmostApplication, ComputerUse.eligible(app) else {
-                issue = "Click an editable field in another app first, or use Copy."
-                return
-            }
-            let pid = app.processIdentifier
-            let link = PointerLink()
             do {
-                let response = try await link.send(.init(operation: .prepareInsertion, pid: pid))
+                let target = try await QuickEdit.prepareInsertion()
                 try Task.checkCancellation()
-                guard let token = response.editToken,
-                      NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
-                    throw ToolIssue("The target changed.")
-                }
-                appName = app.localizedName ?? "the selected app"
-                destination = QuickEdit(pid: pid, original: "", token: token, send: link.send)
+                appName = target.name
+                destination = target.edit
             } catch {
-                if !Task.isCancelled { issue = "Couldn’t confirm a cursor. Check Accessibility and clear any selection, or use Copy." }
+                if !Task.isCancelled { issue = error.localizedDescription }
             }
         }
     }
@@ -313,7 +303,22 @@ struct QuickReplyView: View {
     }
 }
 
-private struct ConfirmInsertion: View {
+extension QuickEdit {
+    static func prepareInsertion() async throws -> (edit: QuickEdit, name: String) {
+        guard let app = NSWorkspace.shared.frontmostApplication, ComputerUse.eligible(app) else {
+            throw ToolIssue("Click an editable field in another app first, or use Copy.")
+        }
+        let pid = app.processIdentifier
+        let link = PointerLink()
+        guard let response = try? await link.send(.init(operation: .prepareInsertion, pid: pid)),
+              let token = response.editToken, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+            throw ToolIssue("Couldn’t confirm a cursor. Check Accessibility and clear any selection, or use Copy.")
+        }
+        return (QuickEdit(pid: pid, original: "", token: token, send: link.send), app.localizedName ?? "the selected app")
+    }
+}
+
+struct ConfirmInsertion: View {
     @ObservedObject var edit: QuickEdit
     let text: String
     let appName: String

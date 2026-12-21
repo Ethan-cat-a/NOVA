@@ -711,6 +711,12 @@ struct QuickStartGuideView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                guideSection("Smart Clipboard", icon: "doc.on.clipboard.fill") {
+                    guideStep("1", "Find Smart Clipboard in ⌘K. Click the sliders to enable ⌘⇧V or keep up to 50 recent clips. Both options start off.")
+                    guideStep("2", "Pin a snippet to this Mac’s Keychain or choose Combine and pick clips in order. Review the result before copying or inserting.")
+                    guideStep("Privacy", "Recent clips expire after 24 hours or when you quit. Turn history off before copying secrets. Pins remain until removed.")
+                }
+
                 guideSection("Routines", icon: "square.stack.3d.up") {
                     guideStep("1", "Find Routines in ⌘K or Quick tools. Choose a starter or create one with New routine.")
                     guideStep("2", "Review each step, then click Run routine. You can remember approval for simple launch routines. Edits reset approval.")
