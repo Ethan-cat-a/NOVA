@@ -7,22 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.9.0</title>
-      <pubDate>Mon, 21 Dec 2026 03:45:09 GMT</pubDate>
-      <sparkle:version>97</sparkle:version>
-      <sparkle:shortVersionString>4.9.0</sparkle:shortVersionString>
+      <title>Version 5.0.0</title>
+      <pubDate>Mon, 21 Dec 2026 06:01:25 GMT</pubDate>
+      <sparkle:version>98</sparkle:version>
+      <sparkle:shortVersionString>5.0.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.9.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Highlight a message, press ⌃⇧Space and choose … → Quick Capture to draft a reminder or calendar event. You can also start from ⌘K, Quick tools or the calendar button on a Smart Clipboard preview.
-• Press ⌃⇧M and try “Remind me to call Sam tomorrow at 3 pm” or “Create event team lunch Friday at noon”. Choose Review to check the draft.
-• Caelvyr suggests dates on your Mac without AI credits. Check the title, notes and time. Use Detect date to try again after an edit.
-• Choose a list or calendar and check its account before clicking Add reminder or Add event. Shared destinations may be visible to others. Closing the draft before you add it saves nothing.
+• Drop PDFs, code, screenshots, text or a folder onto the violet handle. Orbit opens in a floating panel. You can also find it with ⌘K. The main drawer keeps its existing controls.
+• Click a source to search the text that will be shared. Auto picks Rapid or Precision. Select Agent yourself when you want tools.
+• Run up to two tasks at once while you keep chatting. Option-click the menu bar icon to review results, approve a desktop action once or resume a paused answer.
+• Switch between personal and project workspaces with separate chats, document folders, memory, instructions, routines and tasks. Existing chats stay in Personal.
+• Type “Every Friday at 9 am, organize Downloads and summarize this week’s documents” in Schedules. Pick the folder and review the plan. Highlights stay on your Mac. File moves need confirmation and can be undone for unchanged files during the session.
+• Privacy lists recent chat and Orbit activity and provider destinations. Background work pauses across restarts. Schedules catch up once when Caelvyr is open in the right workspace.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.9.0/Caelvyr-4.9.0.zip" length="10174787" type="application/octet-stream" sparkle:edSignature="2PI/2YSWYFP6Tt/Hf+fRyMlMdY6gSI4b9/AvsvwipFtTLwGgDKWSyAMpeTNUnSQW0ieF1ToxBA4GDtLpEuJtCw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.0/Caelvyr-5.0.0.zip" length="10825129" type="application/octet-stream" sparkle:edSignature="PeoeOrghJbU5+G/Z9bpw4wCnCpp7UHQUXieVaHnkGpVoEfqMpmKZZYBiXe3DTJU5M54xTZDCnKxvmynnc7MYBw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: QHmAZt8vJSFHlMwxRBHAQualnwZqdUri98JesOw8VaWkA/G9JpBv8ll3mMrhPSxWE38RpeAryB3PWaZhk4fQAQ==
-length: 2077
+edSignature: V8KpSfS26hrNOKSpX4SsqVRiIaZMbS0Ar1BQN368z76BUQB/Cm2URwabrh1HwMFsZxTzOvSnWdErudEK+wQHAw==
+length: 2478
 -->
