@@ -7,23 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 4.6.0</title>
-      <pubDate>Sun, 20 Dec 2026 23:15:50 GMT</pubDate>
-      <sparkle:version>94</sparkle:version>
-      <sparkle:shortVersionString>4.6.0</sparkle:shortVersionString>
+      <title>Version 4.7.0</title>
+      <pubDate>Mon, 21 Dec 2026 00:41:35 GMT</pubDate>
+      <sparkle:version>95</sparkle:version>
+      <sparkle:shortVersionString>4.7.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.6.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v4.7.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Press ⌃⇧M to open Voice Commands. Tap the microphone and speak, or type. Check the transcript and confirm what happens next.
-• Try Open Notes or Go to github dot com. Caelvyr shows the app or website before opening it. These commands use no AI credits.
-• Highlight a passage and say Summarize this, Rewrite this or Reply to this. Read and edit the selected text before sharing it. You can also paste the text yourself.
-• Ask a question, open Ask Screen or say Write a message about Friday’s meeting to start a draft. You decide when to send a request.
-• If speech recognition stalls after you stop recording, the transcript becomes editable again after six seconds.
+• Find Routines in ⌘K or Quick tools. Try five editable starters or create your own sequence of up to ten actions.
+• Search for a routine by name or press ⌃⇧M and say Run meeting prep. Check the action list before running it.
+• Open apps, HTTPS websites and project folders together. Remember approval for simple launch routines on this Mac. Editing a routine clears that approval.
+• Focus mode opens your workspace and hands off to a named Apple shortcut. Set up the shortcut first and review its actions.
+• Clean downloads shows where files will go before moving them. Choose a folder, check the list and confirm the moves. Existing files stay in place.
+• Morning briefing lists remaining events and reminders due today with your permission. Caelvyr prepares the agenda on your Mac without using AI credits.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.6.0/Caelvyr-4.6.0.zip" length="9369498" type="application/octet-stream" sparkle:edSignature="DbLTGMU16QD73a6A+kYSVtQafb/mxQgcqw2KUxhichVfsYXw56/8N7AZfrrEdvLZFMYF7EUV0bswSlDiVv/ICQ=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.7.0/Caelvyr-4.7.0.zip" length="9719561" type="application/octet-stream" sparkle:edSignature="gL+1WmRDKKS24vzOTOscRPo0E4OoOE6bqvek3YBE8ITzZpM9vSU+Go/GEQg3CoYzNmO+GUmWJ4EAvtT+jHmEBA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 2+OeHpmiB1cUDeMmMFutRFIVv43xtJqslDF9Pbxi2QS3Ygy8eo4A2yPjFS0n3pfa3APCBOJWA8VgWhP+cfOzBA==
-length: 2068
+edSignature: opYPCVyYzvTxWm2JaYMdWA3S3CdenhhJrLj0/USVA7/lVY2B6v/V7X+LLIJFl95HCDiDeZn80ovQmrTmjajpCA==
+length: 2212
 -->
