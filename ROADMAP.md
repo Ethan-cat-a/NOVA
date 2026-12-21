@@ -1,10 +1,12 @@
 # Caelvyr Product Ideas
 
-Updated December 20, 2026. Ideas below may change as people try the app.
+Updated December 21, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
 
-[Caelvyr 4.6.0 for Mac](Caelvyr/RELEASE_NOTES_v4.6.0.md) adds Voice Commands for opening apps and websites, asking questions, working with selected text and starting message drafts. Reusable desktop actions with approval are next on the shortlist.
+[Caelvyr 4.7.0 preview](Caelvyr/RELEASE_NOTES_v4.7.0.md) adds editable Routines with action previews, remembered launch approvals, reviewed file sorting and an on-device agenda. An intelligent clipboard is next on the shortlist.
+
+[Caelvyr 4.6.0 for Mac](Caelvyr/RELEASE_NOTES_v4.6.0.md) adds Voice Commands for opening apps and websites, asking questions, working with selected text and starting message drafts.
 
 [Caelvyr 4.5.0 for Mac](Caelvyr/RELEASE_NOTES_v4.5.0.md) adds Ask Screen with local text recognition, reviewed questions and optional image sharing for direct vision models.
 

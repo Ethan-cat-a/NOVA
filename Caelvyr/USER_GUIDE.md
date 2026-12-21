@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.6.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.7.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,26 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Routines
+
+Press **⌘K** in Caelvyr and search for **Routines**, or open **Quick tools → Routines**. Try **Meeting prep** to see the steps before opening any apps.
+
+1. Choose **New routine** or use **… → Edit** on a starter. Give it a unique name and use **Add action** to add up to ten steps. The arrows change their order.
+2. Use **Save & review**. Check the destinations and select **Run routine**. You can also search for the name in **⌘K** or press **⌃⇧M** and say **Run meeting prep**. Confirm the recognized command.
+3. **Stop** prevents further steps. Apps already opened stay open and completed moves remain in place. If an action fails, edit the routine before retrying. Use **… → Delete** to remove a saved routine.
+
+### Five ways to start
+
+| Starter | How to use it |
+| --- | --- |
+| Start coding | Opens Visual Studio Code and GitHub, then asks for a folder. Edit the app name to match your editor. Use **Choose…** to remember a project folder. |
+| Meeting prep | Opens Calendar, Notes and FaceTime. Replace FaceTime with your meeting app. It does not join a call. |
+| Focus mode | In Apple Shortcuts, create a shortcut named **Caelvyr Focus** with the **Set Focus** action. Choose your preferred Focus and duration. Check the shortcut before running the routine. Caelvyr opens Notes and asks Shortcuts to run the named shortcut. Verify the result in Control Center. |
+| Clean downloads | Choose Downloads or another regular folder. Preview up to 100 moves into Images, Documents, Media and Archives. Confirm with **Move**. Hidden items, subfolders, links, apps and unsupported types stay put. Changed files and existing destinations are skipped. Sort files must be the final action. |
+| Morning briefing | Allow Calendar and Reminders access when prompted. The local agenda shows up to 12 ongoing or upcoming events and 12 unfinished reminders due today. If one permission is unavailable, the other list can still appear. Caelvyr does not change calendar or reminder entries. |
+
+**Approval and privacy.** Caelvyr stores routines on this Mac. You can skip the review screen for explicitly launched routines containing only installed apps, saved folders and HTTPS homepages. Editing the routine clears this choice. To turn review back on, use **… → Review every time**. Folder selection, URL paths, Shortcuts, file sorting and briefings always require review. Routines use no Caelvyr credits. Websites, launched apps and Apple shortcuts may use their own network services.
 
 ## Voice Commands
 

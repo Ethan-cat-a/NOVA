@@ -2,13 +2,14 @@ import SwiftUI
 
 // Parse only the user's editable command. Never parse assistant replies or selected text.
 enum VoiceCommand: Equatable {
+    case routine(DesktopRoutine)
     case launch(QuickLaunch)
     case screen
     case selection(QuickAction)
     case ask(String)
     case write(String)
 
-    static func parse(_ input: String) -> Self? {
+    static func parse(_ input: String, routines: [DesktopRoutine] = []) -> Self? {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.count <= 2000,
               !text.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else { return nil }
@@ -16,6 +17,9 @@ enum VoiceCommand: Equatable {
         if let last = command.last, ".?!".contains(last) { command.removeLast() }
         command = command.trimmingCharacters(in: .whitespaces)
         let lower = command.lowercased()
+        if lower.hasPrefix("run "), let item = routines.first(where: {
+            DesktopRoutine.key($0.name) == DesktopRoutine.key(String(command.dropFirst(4)))
+        }) { return .routine(item) }
         switch lower {
         case "ask screen", "ask about my screen", "ask about the screen", "capture screen": return .screen
         case "summarize this", "summarise this", "summarize selection", "summarize the selection": return .selection(.summarize)
@@ -36,7 +40,12 @@ enum VoiceCommand: Equatable {
             return .ask(text)
         }
         let normalized = command.replacingOccurrences(of: " dot ", with: ".", options: .caseInsensitive)
-        guard let target = QuickLaunch.parse(normalized) else { return nil }
+        guard let target = QuickLaunch.parse(normalized) else {
+            if let item = routines.first(where: { DesktopRoutine.key($0.name) == DesktopRoutine.key(command) }) {
+                return .routine(item)
+            }
+            return nil
+        }
         switch target {
         case .application(let name):
             guard !name.lowercased().contains(" and ") else { return nil }
@@ -57,6 +66,7 @@ enum VoiceCommand: Equatable {
 
     var title: String {
         switch self {
+        case .routine(let item): return item.name
         case .screen: return "Ask Screen"
         case .launch(let target): return target.title
         case .selection(let action): return action.title + " selected text"
@@ -67,6 +77,7 @@ enum VoiceCommand: Equatable {
 
     var button: String {
         switch self {
+        case .routine(let item): return item.skipReview ? "Run" : "Review"
         case .launch: return "Open"
         case .screen: return "Choose region"
         case .selection: return "Review text"
@@ -91,11 +102,12 @@ struct VoiceCommandsView: View {
     @State private var selectedText = ""
     @State private var issue: String?
     @State private var pending: VoiceCommand?
+    @ObservedObject private var routines = RoutineLibrary.shared
     @StateObject private var model = SelectionAnswerModel()
     @FocusState private var focused: Bool
 
     private var listening: Bool { speech.isStarting || speech.isRecording || speech.isFinishing }
-    private var command: VoiceCommand? { VoiceCommand.parse(transcript) }
+    private var command: VoiceCommand? { VoiceCommand.parse(transcript, routines: routines.items) }
     private var eligibleSource: NSRunningApplication? {
         guard let source, ComputerUse.eligible(source) else { return nil }
         return source
@@ -184,7 +196,7 @@ struct VoiceCommandsView: View {
                 Text(transcript.isEmpty ? "Try a command" : "Try one of these or start with “Ask…”")
                     .font(.callout.bold())
                 HStack { example("Open Notes"); example("Summarize this"); example("Ask Screen") }
-                HStack { example("Write a message"); example("Ask why the sky is blue") }
+                HStack { example("Write a message"); example(routines.items.first.map { "Run " + $0.name } ?? "Ask why the sky is blue") }
             }
             Spacer(minLength: 0)
             HStack {
@@ -207,11 +219,13 @@ struct VoiceCommandsView: View {
     }
 
     private func example(_ text: String) -> some View {
-        Button(text) { transcript = text; focused = true }.controlSize(.small)
+        Button(text) { transcript = text; focused = true }.controlSize(.small).lineLimit(1).help(text)
     }
 
     private func detail(_ command: VoiceCommand) -> String {
         switch command {
+        case .routine(let item):
+            return item.skipReview ? "Trusted routine · " + item.steps.map(\.title).joined(separator: " → ") : "Review the actions before they run."
         case .launch(.site): return "Opens this website in your default browser."
         case .launch: return "Opens the app on your Mac."
         case .screen: return "Choose what to capture and review before asking."
@@ -255,6 +269,7 @@ struct VoiceCommandsView: View {
         defer { pending = nil }
         guard !Task.isCancelled, !listening, command == action else { return }
         switch action {
+        case .routine(let item): dismiss(); RoutineSession.shared.open(item)
         case .screen: openScreen()
         case .write(let notes): stage = .compose("", notes)
         case .ask(let text):

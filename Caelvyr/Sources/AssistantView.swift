@@ -81,6 +81,7 @@ struct AssistantView: View {
     @State private var showsCommandPalette = false
     @State private var showsChatHistory = false
     @State private var everydayTool: EverydayTool?
+    @ObservedObject private var routineLibrary = RoutineLibrary.shared
     @ObservedObject private var shelf = TaskShelf.shared
     @State private var showsMemory = false
     @State private var showsFlashcards = false
@@ -374,6 +375,15 @@ struct AssistantView: View {
         }
     }
 
+    private var routineCommands: [AssistantPaletteCommand] {
+        routineLibrary.items.map { item in
+            AssistantPaletteCommand(id: "routine-" + item.id.uuidString, title: item.name,
+                                    subtitle: item.skipReview ? "Run trusted routine" : "Review routine",
+                                    symbol: "square.stack.3d.up", searchTerms: "routines run " + item.name,
+                                    action: { RoutineSession.shared.open(item) })
+        }
+    }
+
     private var commandPaletteCommands: [AssistantPaletteCommand] {
         let commands = [
             AssistantPaletteCommand(
@@ -387,6 +397,9 @@ struct AssistantView: View {
                     inputFocused = true
                 }
             ),
+            AssistantPaletteCommand(id: "routines", title: "Routines", subtitle: "Create or review a sequence of actions",
+                                    symbol: "square.stack.3d.up", searchTerms: "automation workspace shortcuts",
+                                    action: { RoutineSession.shared.open() }),
             AssistantPaletteCommand(id: "voice-commands", title: "Voice Commands", subtitle: "Speak or type an action · ⌃⇧M",
                                     symbol: "waveform", searchTerms: "talk microphone dictate speech launch", action: onVoiceCommands),
             AssistantPaletteCommand(id: "ask-screen", title: "Ask Screen", subtitle: "Crop a screenshot and ask about it · ⌃⇧S",
@@ -525,7 +538,12 @@ struct AssistantView: View {
                 action: { showsDocumentLibrary = true }
             )
         ]
-        return Array(commands.prefix(1)) + everydayCommands + Array(commands.dropFirst()) + taskCommands
+        var result = Array(commands.prefix(1))
+        result.append(contentsOf: everydayCommands)
+        result.append(contentsOf: commands.dropFirst())
+        result.append(contentsOf: routineCommands)
+        result.append(contentsOf: taskCommands)
+        return result
     }
 
     private func startStudyNotesFromPalette() {
@@ -671,6 +689,7 @@ struct AssistantView: View {
                 .padding(.horizontal, 4)
 
             Menu {
+                Button { RoutineSession.shared.open() } label: { Label("Routines", systemImage: "square.stack.3d.up") }
                 Button(action: onVoiceCommands) { Label("Voice Commands", systemImage: "waveform") }
                 Button(action: onAskScreen) { Label("Ask Screen", systemImage: "viewfinder") }
                 Button(action: onWrite) { Label("Write a message", systemImage: "square.and.pencil") }
@@ -2779,7 +2798,7 @@ private struct AssistantCommandPalette: View {
     private var filteredCommands: [AssistantPaletteCommand] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
-            return commands.filter { !["study","study-guide","flashcards","reply-demo"].contains($0.id) && !$0.id.hasPrefix("prompt-") }
+            return commands.filter { !["study","study-guide","flashcards","reply-demo"].contains($0.id) && !$0.id.hasPrefix("prompt-") && !$0.id.hasPrefix("routine-") }
         }
         var matches = commands.filter { $0.searchableText.localizedCaseInsensitiveContains(query) }
         if let request = QuickLaunch.parse(query) {

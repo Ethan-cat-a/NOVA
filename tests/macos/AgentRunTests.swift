@@ -245,6 +245,7 @@ enum AgentRunTests {
         try await quickReply(client: client, reply: reply)
         try await askScreen(client: client, reply: reply)
         try await voiceCommands(client: client, reply: reply)
+        try await routines()
         try await everydayTools(client: client, reply: reply)
         try await examReady(client: client, reply: reply)
         try await studyRegression(client: client)
@@ -442,6 +443,120 @@ enum AgentRunTests {
             }
         }
         print("Study destination labels, PDF limits, mixed exams, case-sensitive units and long tutor history passed.")
+    }
+
+    private static func routines() async throws {
+        let key = "test.routines." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: key)!
+        defer { defaults.removePersistentDomain(forName: key) }
+        let library = RoutineLibrary(defaults: defaults)
+        precondition(library.items.count == 5)
+        for routine in library.items {
+            try routine.validate()
+            precondition(!routine.skipReview)
+            precondition(VoiceCommand.parse("Run \(routine.name).", routines: library.items) == .routine(routine))
+        }
+        precondition(VoiceCommand.parse("start coding", routines: library.items) == .routine(library.items[0]))
+        precondition(VoiceCommand.parse("Run Meeting", routines: library.items) == nil)
+        precondition(VoiceCommand.parse("Ask run meeting prep", routines: library.items) == .ask("run meeting prep"))
+        precondition(VoiceCommand.parse("Run Meeting Prep and delete", routines: library.items) == nil)
+        for step in [RoutineStep(.app, "/tmp/demo.app"), .init(.app, "Notes; ls"), .init(.site,"file:///a/b"),
+                     .init(.site,"http://example.com"), .init(.site, "https://a@b.com"), .init(.site,"site.com?query=1"),
+                     .init(.site, "shortcuts://run-shortcut?name=a"), .init(.folder, "/private"), .init(.focus,"")] {
+            precondition((try? step.validate()) == nil)
+        }
+        let shortcut = RoutineStep(.focus, "Focus & rest")
+        let parts = URLComponents(url: shortcut.shortcutURL!, resolvingAgainstBaseURL: false)
+        precondition(parts?.queryItems == [URLQueryItem(name: "name", value: shortcut.value)])
+        for step in [shortcut, .init(.organize), .init(.briefing), .init(.folder), .init(.site,"github.com/project")] {
+            let item = DesktopRoutine(name: "Always review", steps: [step], trusted: true)
+            precondition(!item.skipReview)
+        }
+        let invalid = DesktopRoutine(name: "Bad order", steps: [.init(.organize), .init(.app,"Notes")])
+        precondition((try? library.save(invalid)) == nil)
+        let custom = try library.save(.init(name: "  Sprint  ", steps: [.init(.app, "Notes"), .init(.site, "github.com")], trusted: true))
+        precondition(!custom.trusted && custom.name == "Sprint")
+        precondition((try? library.save(.init(name: "sprint", steps: custom.steps))) == nil)
+        var calls: [String] = []
+        let session = RoutineSession(library: library) { step in
+            calls.append(step.title)
+            return step.title
+        }
+        session.review(custom, allowTrustedRun: true)
+        precondition(session.page == .review && calls.isEmpty)
+        session.remember = true
+        session.run()
+        try await wait { session.current == nil }
+        precondition(calls == custom.steps.map(\.title) && session.results == calls)
+        let trusted = library.matching("Sprint")!
+        precondition(trusted.skipReview && RoutineLibrary(defaults: defaults).matching("sprint") == trusted)
+        calls = []
+        session.review(trusted, allowTrustedRun: true)
+        try await wait { session.current == nil }
+        precondition(calls == custom.steps.map(\.title))
+        var revised = trusted
+        revised.steps.reverse()
+        let updated = try library.save(revised)
+        precondition(!updated.trusted)
+        calls = []
+        session.review(trusted, allowTrustedRun: true)
+        precondition(session.issue != nil && calls.isEmpty)
+        let failure = RoutineSession(library: library) { step in
+            calls.append(step.title)
+            throw ToolIssue("Unavailable")
+        }
+        failure.review(updated)
+        failure.run()
+        try await wait { failure.current == nil }
+        precondition(calls.count == 1 && failure.issue != nil)
+        calls = []
+        session.review(updated)
+        session.run()
+        session.stop()
+        await Task.yield()
+        precondition(calls.isEmpty && session.current == nil)
+        try library.remove(updated)
+        precondition(RoutineLibrary(defaults: defaults).matching("sprint") == nil)
+        print("Routine voice matching, storage, approval, stale edits, ordering, cancellation and failure handling passed.")
+
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        func url(_ name: String) -> URL { root.appendingPathComponent(name) }
+        for name in ["photo.JPG", "notes.txt", "new.txt", "exists.pdf", "song.mp3", ".hidden.txt", "keep.command", "test.zip"] {
+            try Data(name.utf8).write(to: url(name))
+        }
+        try fm.createDirectory(at: url("Documents"), withIntermediateDirectories: false)
+        try Data("old".utf8).write(to: url("Documents/exists.pdf"))
+        try fm.createSymbolicLink(at: url("link.txt"), withDestinationURL: url("notes.txt"))
+        try fm.createSymbolicLink(at: url("Media"), withDestinationURL: url("Documents"))
+        let sort = try RoutineSort(root)
+        precondition(Set(sort.moves.map { $0.file.url.lastPathComponent }) == ["photo.JPG", "notes.txt", "new.txt", "test.zip"])
+        precondition(!fm.fileExists(atPath: url("Images").path))
+        try Data("new contents".utf8).write(to: url("notes.txt"))
+        try Data("preserve".utf8).write(to: url("Documents/new.txt"))
+        try fm.createSymbolicLink(at: url("Archives"), withDestinationURL: url("Documents"))
+        let report = sort.apply()
+        precondition(report.moved == 1 && Set(report.failures) == ["notes.txt", "new.txt", "test.zip"])
+        precondition(fm.fileExists(atPath: url("Images/photo.JPG").path))
+        precondition((try? Data(contentsOf: url("Documents/new.txt"))) == Data("preserve".utf8))
+        precondition((try? Data(contentsOf: url("Documents/exists.pdf"))) == Data("old".utf8))
+        precondition(fm.fileExists(atPath: url("notes.txt").path) && !fm.fileExists(atPath: url("Documents/test.zip").path))
+        print("Reviewed sorting, stale source files, links and destination collision checks passed.")
+
+        let now = Date()
+        let summary = RoutineAgenda.summary(now: now, events: [
+            .init(start: now.addingTimeInterval(600), end: now.addingTimeInterval(900), allDay: false, title: "Later"),
+            .init(start: now.addingTimeInterval(-60), end: now, allDay: false, title: "Finished"),
+            .init(start: now.addingTimeInterval(-600), end: now.addingTimeInterval(120), allDay: false, title: "In progress")
+        ], reminders: ["Prepare notes"])
+        precondition(!summary.contains("Finished") && summary.contains("2 remaining events") && summary.contains("Now · "))
+        precondition(summary.range(of: "In progress")!.lowerBound < summary.range(of: "Later")!.lowerBound)
+        precondition(summary.contains("1 reminder due today") && summary.contains("Prepare notes"))
+        let partial = RoutineAgenda.summary(now: now, events: nil, reminders: [])
+        precondition(partial.contains("Calendar unavailable") && partial.contains("0 reminders due today"))
+        print("Local briefing order, active events and partial permission handling passed.")
     }
 
     private static func voiceCommands(client: NovaAPIClient, reply: String) async throws {

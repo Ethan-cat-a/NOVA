@@ -3,7 +3,8 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.6.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-4.7.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p><a href="RELEASE_NOTES_v4.7.0.md">4.7.0 source preview</a> · Find <a href="USER_GUIDE.md#routines">Routines</a> in ⌘K, or press ⌃⇧M and say “Run meeting prep”.</p>
   <p>Caelvyr 4.6.0 · Press ⌃⇧M for Voice Commands. Speak or type, review the transcript and confirm the action.</p>
   <p><a href="RELEASE_NOTES_v4.6.0.md">Read the 4.6.0 release notes</a> · <a href="USER_GUIDE.md#voice-commands">Voice Commands guide</a> · <a href="USER_GUIDE.md#ask-screen">Ask Screen guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v4.6.0/Caelvyr-4.6.0.dmg"><strong>↓ Download Caelvyr for Mac · 4.6.0 DMG</strong></a></p>

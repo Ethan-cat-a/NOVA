@@ -711,6 +711,11 @@ struct QuickStartGuideView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                guideSection("Routines", icon: "square.stack.3d.up") {
+                    guideStep("1", "Find Routines in ⌘K or Quick tools. Choose a starter or create one with New routine.")
+                    guideStep("2", "Review each step, then click Run routine. You can remember approval for simple launch routines. Edits reset approval.")
+                    guideStep("3", "Search by name in ⌘K or open ⌃⇧M and say “Run meeting prep”. Review file moves separately.")
+                }
                 guideSection("Voice Commands", icon: "waveform") {
                     guideStep("1", "Press ⌃⇧M. Tap the mic, say “Open Notes” or “Summarize this”, then tap Stop. You can also type.")
                     guideStep("2", "Check the transcript and the action. Nothing runs until you confirm. To use a selection, review its text before sending.")
