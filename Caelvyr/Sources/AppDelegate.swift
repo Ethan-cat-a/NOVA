@@ -583,6 +583,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
             },
             write: { [weak self] in self?.showQuickReply("", at: pointer) },
             actions: settings.actions,
+            capture: { [weak self] in
+                guard let self, self.selectionGeneration == generation else { return }
+                self.dismissSelectionAnswerBubble()
+                CaptureSession.shared.open(limited)
+            },
             practice: { [weak self] in
                 guard let self, self.selectionGeneration == generation else { return }
                 self.dismissSelectionAnswerBubble()

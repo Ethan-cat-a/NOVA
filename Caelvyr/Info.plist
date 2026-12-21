@@ -74,13 +74,13 @@
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Caelvyr can search in Google Chrome or read the visible text and address of the active Chrome tab only after you approve an Agent tool request. The returned text is sent to your selected AI provider.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Caelvyr reads today’s events for the local briefing when you run a routine. It does not change your entries.</string>
+	<string>Caelvyr shows your calendars and adds events you confirm in Quick Capture. Morning briefing reads today’s events when you run it.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Caelvyr reads today’s events for the local briefing when you run a routine. It does not change your entries.</string>
+	<string>Caelvyr shows your calendars and adds events you confirm in Quick Capture. Morning briefing reads today’s events when you run it.</string>
 	<key>NSRemindersUsageDescription</key>
-	<string>Caelvyr reads reminders due today for the local briefing when you run a routine. It does not change your entries.</string>
+	<string>Caelvyr shows your reminder lists and adds reminders you confirm in Quick Capture. Morning briefing reads reminders due today when you run it.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Caelvyr reads reminders due today for the local briefing when you run a routine. It does not change your entries.</string>
+	<string>Caelvyr shows your reminder lists and adds reminders you confirm in Quick Capture. Morning briefing reads reminders due today when you run it.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Caelvyr uses the microphone when you tap the mic to dictate a command or a follow-up question.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

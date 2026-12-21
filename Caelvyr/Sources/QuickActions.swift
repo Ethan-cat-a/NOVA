@@ -135,6 +135,7 @@ struct QuickActionBar: View {
     var write: (() -> Void)?
     var isReading = false
     var actions = QuickAction.builtIns
+    var capture: (() -> Void)?
     var practice: (() -> Void)?
     var customize: (() -> Void)?
     static let size = NSSize(width: 410, height: 102)
@@ -185,6 +186,10 @@ struct QuickActionBar: View {
                     Menu {
                         ForEach(actions.filter { !suggestions.contains($0) }) { action in
                             Button { onChoose(action) } label: { Label(action.title, systemImage: action.icon) }
+                        }
+                        if let capture {
+                            Divider()
+                            Button(action: capture) { Label("Quick Capture…", systemImage: "calendar.badge.plus") }
                         }
                         if let practice {
                             Divider()

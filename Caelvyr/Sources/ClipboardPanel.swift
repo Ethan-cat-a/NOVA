@@ -245,6 +245,12 @@ struct ClipboardPanel: View {
                             Text(chosen.count > 1 ? "\(chosen.count) clips" : "Plain text").font(.caption)
                         }
                         Spacer()
+                        Button {
+                            session.close()
+                            CaptureSession.shared.open(result)
+                        } label: { Image(systemName: "calendar.badge.plus").frame(width: 22, height: 24) }
+                            .buttonStyle(.plain).foregroundStyle(CaelvyrTheme.deepViolet)
+                            .help("Quick Capture").accessibilityLabel("Quick Capture").disabled(picking)
                         if result.utf16.count <= 30000 {
                             Button(picking ? "Checking…" : "Insert…") {
                                 library.issue = nil

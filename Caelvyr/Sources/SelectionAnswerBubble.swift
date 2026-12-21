@@ -711,6 +711,12 @@ struct QuickStartGuideView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
+                guideSection("Quick Capture", icon: "calendar.badge.plus") {
+                    guideStep("1", "Select text, press ⌃⇧Space and choose … → Quick Capture. Or find it in ⌘K and type a title.")
+                    guideStep("2", "Choose Reminder or Event. Check the suggested time, title and notes. Use Detect date after editing.")
+                    guideStep("3", "Choose a list or calendar, check the account, then click Add. Shared destinations may be visible to others.")
+                }
+
                 guideSection("Smart Clipboard", icon: "doc.on.clipboard.fill") {
                     guideStep("1", "Find Smart Clipboard in ⌘K. Click the sliders to enable ⌘⇧V or keep up to 50 recent clips. Both options start off.")
                     guideStep("2", "Pin a snippet to this Mac’s Keychain or choose Combine and pick clips in order. Review the result before copying or inserting.")

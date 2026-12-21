@@ -2,6 +2,7 @@ import SwiftUI
 
 // Parse only the user's editable command. Never parse assistant replies or selected text.
 enum VoiceCommand: Equatable {
+    case capture(CaptureKind, String)
     case routine(DesktopRoutine)
     case launch(QuickLaunch)
     case screen
@@ -30,6 +31,12 @@ enum VoiceCommand: Equatable {
         case "reply to this", "reply to selection": return .selection(.reply)
         case "write a message", "draft a message": return .write("")
         default: break
+        }
+        for (prefix, kind) in [("remind me to ", CaptureKind.reminder), ("create reminder ", .reminder),
+                               ("create event ", .event), ("schedule event ", .event)] where lower.hasPrefix(prefix) {
+            let body = command.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
+            guard !body.isEmpty else { return nil }
+            return .capture(kind, body)
         }
         for prefix in ["write a message ", "draft a message ", "ask "] where lower.hasPrefix(prefix) {
             let body = text.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
@@ -66,6 +73,7 @@ enum VoiceCommand: Equatable {
 
     var title: String {
         switch self {
+        case .capture(let kind, _): return "Quick Capture · " + kind.rawValue
         case .routine(let item): return item.name
         case .screen: return "Ask Screen"
         case .launch(let target): return target.title
@@ -77,6 +85,7 @@ enum VoiceCommand: Equatable {
 
     var button: String {
         switch self {
+        case .capture: return "Review"
         case .routine(let item): return item.skipReview ? "Run" : "Review"
         case .launch: return "Open"
         case .screen: return "Choose region"
@@ -224,6 +233,7 @@ struct VoiceCommandsView: View {
 
     private func detail(_ command: VoiceCommand) -> String {
         switch command {
+        case .capture(_, let text): return text
         case .routine(let item):
             return item.skipReview ? "Trusted routine · " + item.steps.map(\.title).joined(separator: " → ") : "Review the actions before they run."
         case .launch(.site): return "Opens this website in your default browser."
@@ -269,6 +279,9 @@ struct VoiceCommandsView: View {
         defer { pending = nil }
         guard !Task.isCancelled, !listening, command == action else { return }
         switch action {
+        case .capture(let kind, let text):
+            dismiss()
+            CaptureSession.shared.open(text, kind: kind)
         case .routine(let item): dismiss(); RoutineSession.shared.open(item)
         case .screen: openScreen()
         case .write(let notes): stage = .compose("", notes)

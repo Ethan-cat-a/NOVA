@@ -18,6 +18,6 @@ for file in Caelvyr/Sources/*.swift; do
     [[ "$file" == */CaelvyrMain.swift ]] || sources+=("$file")
 done
 xcrun swiftc -j 4 -swift-version 5 -sdk "$sdk" -target "$(uname -m)-apple-macosx13.0" -parse-as-library \
-    -F "$sparkle" -Xlinker -rpath -Xlinker "$sparkle" "${sources[@]}" tests/macos/Reliability.swift tests/macos/AgentRunTests.swift tests/macos/ClipboardTests.swift \
+    -F "$sparkle" -Xlinker -rpath -Xlinker "$sparkle" "${sources[@]}" tests/macos/Reliability.swift tests/macos/AgentRunTests.swift tests/macos/ClipboardTests.swift tests/macos/CaptureTests.swift \
     -o "$work/reliability"
 "$work/reliability"

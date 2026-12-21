@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 4.8.0 by Cometbound · macOS 13 or later**
+**Caelvyr 4.9.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,17 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Quick Capture
+
+Highlight a message and press **⌃⇧Space → … → Quick Capture**. You can also open **Quick tools → Quick Capture**, find it with **⌘K**, or choose the calendar button after previewing text in **Smart Clipboard**. To dictate a draft, press **⌃⇧M**, say “Remind me to call Sam tomorrow at 3 pm” and choose **Review**.
+
+1. Choose **Reminder** or **Event**. The first line becomes the title and the remaining lines become notes. Edit both before adding. Titles can have up to 240 characters and notes up to 10,000.
+2. Check the suggested date and time. Use **Detect date** after changing the text. If several dates appear or the suggestion looks wrong, set the time yourself. Date recognition depends on your Mac’s language and region. For an undated task, turn **Remind me** off. Scheduled reminders include an alert. Events start with a one-hour duration unless a time range is detected.
+3. Click **Choose list…** or **Choose calendar…**. Allow access if prompted, then select a writable destination. Check the account and who can see it. Use the refresh arrow if the list changes.
+4. Click **Add reminder** or **Add event** once. A confirmation shows where it was saved. Escape closes an unfinished draft without saving it. Only one draft can be open at a time.
+
+Quick Capture uses macOS date recognition and no AI credits. It requests Calendar or Reminders access to list destinations and create the item you approve. Your chosen account may sync the item across devices or share it with other people. Dictation follows the Voice Commands speech settings.
 
 ## Smart Clipboard
 
@@ -45,7 +56,7 @@ Press **⌘K** in Caelvyr and search for **Routines**, or open **Quick tools →
 | Meeting prep | Opens Calendar, Notes and FaceTime. Replace FaceTime with your meeting app. It does not join a call. |
 | Focus mode | In Apple Shortcuts, create a shortcut named **Caelvyr Focus** with the **Set Focus** action. Choose your preferred Focus and duration. Check the shortcut before running the routine. Caelvyr opens Notes and asks Shortcuts to run the named shortcut. Verify the result in Control Center. |
 | Clean downloads | Choose Downloads or another regular folder. Preview up to 100 moves into Images, Documents, Media and Archives. Confirm with **Move**. Hidden items, subfolders, links, apps and unsupported types stay put. Changed files and existing destinations are skipped. Sort files must be the final action. |
-| Morning briefing | Allow Calendar and Reminders access when prompted. The local agenda shows up to 12 ongoing or upcoming events and 12 unfinished reminders due today. If one permission is unavailable, the other list can still appear. Caelvyr does not change calendar or reminder entries. |
+| Morning briefing | Allow Calendar and Reminders access when prompted. The local agenda shows up to 12 ongoing or upcoming events and 12 unfinished reminders due today. If one permission is unavailable, the other list can still appear. Morning briefing only reads entries. |
 
 **Approval and privacy.** Caelvyr stores routines on this Mac. You can skip the review screen for explicitly launched routines containing only installed apps, saved folders and HTTPS homepages. Editing the routine clears this choice. To turn review back on, use **… → Review every time**. Folder selection, URL paths, Shortcuts, file sorting and briefings always require review. Routines use no Caelvyr credits. Websites, launched apps and Apple shortcuts may use their own network services.
 
@@ -55,6 +66,7 @@ Press **Control–Shift–M** to open the floating bubble. You can also find **V
 
 | Try saying | What happens when you confirm |
 | --- | --- |
+| “Remind me to call Sam tomorrow at 3 pm” or “Create event team lunch Friday at noon” | Review a Quick Capture draft before choosing a destination and adding it. |
 | “Open Notes” or “Launch Chrome” | Open an installed app on this Mac. |
 | “Go to github dot com” | Open the displayed HTTPS website in your default browser. Use a domain without a path or query. |
 | “Ask Screen” | Choose a window, display or screenshot and review the region before asking. |

@@ -397,6 +397,9 @@ struct AssistantView: View {
                     inputFocused = true
                 }
             ),
+            AssistantPaletteCommand(id: "quick-capture", title: "Quick Capture", subtitle: "Create a reminder or calendar event",
+                                    symbol: "calendar.badge.plus", searchTerms: "reminders calendar appointment event task schedule deadline",
+                                    action: { CaptureSession.shared.open() }),
             AssistantPaletteCommand(id: "smart-clipboard", title: "Smart Clipboard", subtitle: "Find, pin or combine copied text",
                                     symbol: "doc.on.clipboard.fill", searchTerms: "smart paste history snippets pins combine",
                                     action: { ClipboardSession.shared.open() }),
@@ -692,6 +695,7 @@ struct AssistantView: View {
                 .padding(.horizontal, 4)
 
             Menu {
+                Button { CaptureSession.shared.open() } label: { Label("Quick Capture", systemImage: "calendar.badge.plus") }
                 Button { ClipboardSession.shared.open() } label: { Label("Smart Clipboard", systemImage: "doc.on.clipboard.fill") }
                 Button { RoutineSession.shared.open() } label: { Label("Routines", systemImage: "square.stack.3d.up") }
                 Button(action: onVoiceCommands) { Label("Voice Commands", systemImage: "waveform") }
