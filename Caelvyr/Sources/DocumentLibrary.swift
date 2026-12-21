@@ -220,7 +220,7 @@ private enum DocumentLibrarySearch {
             let gitDirectory = url.appendingPathComponent(".git", isDirectory: true)
             guard FileManager.default.fileExists(atPath: gitDirectory.path) else { continue }
 
-            let status = try runGit(in: url, arguments: ["status", "--short", "--branch", "--no-optional-locks"])
+            let status = try runGit(in: url, arguments: ["--no-optional-locks", "status", "--short", "--branch"])
             let changeSummary = try runGit(in: url, arguments: ["diff", "--stat", "--no-ext-diff"])
             let latestCommit = try runGit(in: url, arguments: ["log", "-1", "--oneline", "--no-decorate"])
             return [

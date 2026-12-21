@@ -10,17 +10,23 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_KEY_URL = "https://openrouter.ai/api/v1/key";
 
+// Skip the failed Ultra request on each Agent step. An explicit deployment
+// override can re-enable Ultra with a single Lightning fallback after recovery.
+const useUltraForAgent = process.env.CAELVYR_AGENT_PRIMARY === "ultra";
+const lightningModel = "nvidia/nemotron-3.5-lightning:free";
+const precisionModel = "nvidia/nemotron-3.5-super-vl:free";
+const ultraModel = "nvidia/nemotron-3-ultra-550b-a55b:free";
 const MODEL_ROUTES = Object.freeze({
-  fast: { model: "nvidia/nemotron-3.5-lightning:free", usageModel: "caelvyr/rapid" },
+  fast: { model: lightningModel, reasoning: { effort: "none" }, usageModel: "caelvyr/rapid" },
   thinker: {
-    model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    model: precisionModel,
     usageModel: "caelvyr/precision",
-    reasoning: { effort: "high", exclude: true },
+    reasoning: { enabled: true, exclude: true },
   },
   agent: {
-    model: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    model: useUltraForAgent ? ultraModel : lightningModel,
     usageModel: "caelvyr/agent",
-    reasoning: { effort: "high", exclude: true },
+    reasoning: useUltraForAgent ? { effort: "high", exclude: true } : undefined,
   },
   coding: { model: "cohere/north-mini-code:free", usageModel: "cohere/north-mini-code:free" },
   worddocument: {
@@ -86,6 +92,7 @@ async function readResponseText(response) {
 }
 
 function setServerTiming(res, timings) {
+  if (res.headersSent) return;
   const value = Object.entries(timings)
     .filter(([, metric]) => Number.isFinite(typeof metric === "number" ? metric : metric?.duration))
     .map(([name, metric]) => {
@@ -168,6 +175,12 @@ function routeForPayload(payload) {
   if (mode === "agent" || mode === "agentic" || mode === "csagent") return { mode: "agent", ...MODEL_ROUTES.agent };
   if (mode === "coding") return { mode: "coding", ...MODEL_ROUTES.coding };
   if (mode === "worddocument" || mode === "worddoc") return { mode: "wordDocument", ...MODEL_ROUTES.worddocument };
+  // Transformation tasks need closer reading. Keep Rapid pricing and no tools.
+  const last = payload.messages.at(-1);
+  if (mode === "fast" && last?.role === "user" &&
+      /^\s*(?:please\s+)?(?:summari[sz]e|translate|give (?:me )?a summary of)\b/i.test(last.content)) {
+    return { mode: "fast", ...MODEL_ROUTES.fast, model: precisionModel, reasoning: MODEL_ROUTES.thinker.reasoning };
+  }
   return { mode: "fast", ...MODEL_ROUTES.fast };
 }
 
@@ -312,12 +325,56 @@ function openRouterErrorMessage(error, statusCode) {
   return "OpenRouter could not complete the request.";
 }
 
-async function readOpenRouterCompletion(upstream, onText) {
+// Classify before discarding upstream details. Raw errors can contain user data.
+function completionError(error, status, started = false) {
+  const meta = error?.metadata || {};
+  const raw = typeof meta.raw === "string" ? meta.raw : JSON.stringify(meta.raw ?? "");
+  const rejected = [400, 502, 503, 504].includes(status) && error?.message === "Provider returned error"
+    && /^nvidia$/i.test(meta.provider_name) && !meta.limit_source;
+  // NVIDIA sometimes returns just "Bad Request". A format keyword isn't reliable.
+  // Keep policy, quota, authentication and size errors on the original response.
+  const policy = meta.reasons != null || meta.flagged_input != null ||
+    /policy|safety|moderation|guardrail|content[ _-]?(?:filter|block)|blocked|prohibited|refus(?:ed|al)|unsafe/i.test(raw);
+  const restricted = /quota|limit.source|rate[ _-]?limit|too many|credit|payment|unauthori[sz]ed|forbidden|api[ _-]?key|authenticat|permission|\b(?:401|402|403|429)\b/i.test(raw);
+  const tooLarge = /context[ _-]?(?:length|window|limit)|too (?:long|large)|token[ _-]?limit|maximum (?:input|sequence|tokens)|exceeds? (?:the )?max/i.test(raw);
+  const retryable = Boolean(rejected && !started && !policy && !restricted && !tooLarge);
+  const message = retryable
+    ? "NVIDIA could not complete this request. Please try again shortly."
+    : openRouterErrorMessage(error, status);
+  return Object.assign(new Error(message), { status, retryable });
+}
+
+// In document answers, restore a nonbreaking hyphen only for an unambiguous
+// ASCII reference in the user's source. Never change action JSON or tool calls.
+function sourceCodeFilter(messages) {
+  const source = messages.findLast(m => m.role === "user")?.content;
+  if (typeof source !== "string" || !source.includes("--- BEGIN EXTRACTED TEXT ---")) return;
+  const codes = new Set(source.match(/\b[A-Z]{1,16}[-\u2011]\d{1,18}\b/g));
+  if (!codes.size) return;
+  let held = "";
+  return (prefix, delta, last = false) => {
+    const text = held + delta;
+    held = "";
+    if (!text.includes("\u2011") || (prefix.slice(0, 128) + text).trimStart().startsWith("DESKTOP_")) return text;
+    // Only the dash and a possibly incomplete number need to wait for a boundary.
+    if (!last) held = text.match(/\u2011\d{0,18}$/)?.[0] || "";
+    const head = prefix.slice(-17);
+    return (head + text.slice(0, text.length - held.length))
+      .replace(/\b[A-Z]{1,16}\u2011\d{1,18}\b/g, code => {
+        const ascii = code.replace("\u2011", "-");
+        return codes.has(ascii) && !codes.has(code) ? ascii : code;
+      }).slice(head.length);
+  };
+}
+
+async function readOpenRouterCompletion(upstream, onText, messages) {
+  const filter = sourceCodeFilter(messages);
   const decoder = new StringDecoder("utf8");
   let pending = "";
   let content = "";
   let finishReason = null;
   let reportedUsage = null;
+  let started = false;
   const toolCalls = new Map();
 
   const readLine = async (line) => {
@@ -334,11 +391,18 @@ async function readOpenRouterCompletion(upstream, onText) {
     if (event.usage && typeof event.usage === "object") reportedUsage = event.usage;
     if (event.error) {
       const statusCode = Number(event.error.code) || 502;
-      throw Object.assign(new Error(openRouterErrorMessage(event.error, statusCode)), { status: statusCode });
+      throw completionError(event.error, statusCode, started || Boolean(event.usage));
     }
+    // A role-only opening frame contains no answer, tool call or usage.
+    if (event.usage || event.choices?.some(choice => {
+      const delta = choice.delta || {};
+      return choice.finish_reason || delta.content || delta.tool_calls?.length ||
+        delta.reasoning || delta.reasoning_details?.length || delta.refusal;
+    })) started = true;
     const choice = event.choices?.[0];
     if (!choice) return;
-    const text = textContent(choice.delta?.content);
+    const chunk = textContent(choice.delta?.content);
+    const text = filter ? filter(content, chunk) : chunk;
     content += text;
     if (text && onText) await onText(text);
     if (choice.finish_reason) finishReason = choice.finish_reason;
@@ -364,6 +428,11 @@ async function readOpenRouterCompletion(upstream, onText) {
   }
   pending += decoder.end();
   if (pending) await readLine(pending);
+  const tail = filter?.(content, "", true);
+  if (tail) {
+    content += tail;
+    if (onText) await onText(tail);
+  }
 
   return {
     content,
@@ -393,15 +462,15 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText) 
     body: JSON.stringify(payload),
     signal,
   });
-  if (onResponse) onResponse(upstream, performance.now() - startedAt);
+  if (onResponse) onResponse(upstream, performance.now() - startedAt, payload.model);
   if (upstream.statusCode < 200 || upstream.statusCode >= 300) {
     const body = await readResponseText(upstream);
     let parsed = {};
     try { parsed = JSON.parse(body); } catch {}
     const error = parsed.error || parsed;
-    throw Object.assign(new Error(openRouterErrorMessage(error, upstream.statusCode)), { status: upstream.statusCode || 502 });
+    throw completionError(error, upstream.statusCode || 502);
   }
-  const completion = await readOpenRouterCompletion(upstream, onText);
+  const completion = await readOpenRouterCompletion(upstream, onText, payload.messages);
   const toolCallText = JSON.stringify(completion.toolCalls || []);
   return {
     upstream,
@@ -414,6 +483,31 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText) 
   };
 }
 
+// One recovery attempt per user turn, sharing its cancellation deadline,
+// usage reservation and tool history. Never restart the whole Agent loop.
+function completionSender(basePayload, signal, onResponse, onText) {
+  let settings = { ...basePayload, provider: { only: ["nvidia"] } };
+  let recovered = false;
+  return async (step = {}) => {
+    const send = () => requestOpenRouterCompletion({ ...settings, ...step }, signal, onResponse, onText);
+    try {
+      return await send();
+    } catch (error) {
+      if (recovered || signal.aborted || !error.retryable) throw error;
+      // A format rejection requires a different payload. A transient provider
+      // failure can repeat the same step if no text, usage or tool data arrived.
+      if (error.status === 400 && settings.model === lightningModel && !settings.reasoning) throw error;
+      recovered = true;
+      if (settings.model !== lightningModel || error.status === 400) {
+        const { reasoning, ...rest } = settings;
+        settings = { ...rest, model: lightningModel };
+      }
+      console.info("Cloud completion retry", error.status, settings.model);
+      return send();
+    }
+  };
+}
+
 async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onText) {
   const messages = [...basePayload.messages];
   const tools = listAgentTools();
@@ -421,13 +515,12 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
   let lastUpstream = null;
   const usage = { inputTokens: 0, outputTokens: 0, exact: true };
 
+  const send = completionSender(basePayload, signal, onResponse, onText);
+  // Retain the tool definitions when returning tool results, even on the last step.
+  const complete = toolChoice => send({ messages, tools, tool_choice: toolChoice });
+
   for (let round = 0; round < MAX_AGENT_TOOL_ROUNDS; round += 1) {
-    const completion = await requestOpenRouterCompletion({
-      ...basePayload,
-      messages,
-      tools,
-      tool_choice: "auto",
-    }, signal, onResponse, onText);
+    const completion = await complete("auto");
     lastUpstream = completion.upstream;
     usage.inputTokens += completion.usage.inputTokens;
     usage.outputTokens += completion.usage.outputTokens;
@@ -436,7 +529,7 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
 
     messages.push({
       role: "assistant",
-      content: completion.content || null,
+      content: completion.content || "",
       tool_calls: completion.toolCalls.map((call) => ({
         id: call.id,
         type: "function",
@@ -470,8 +563,7 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
     if (toolsExecuted >= MAX_AGENT_TOOL_CALLS || round + 1 === MAX_AGENT_TOOL_ROUNDS) break;
   }
 
-  const finalPayload = { ...basePayload, messages };
-  const final = await requestOpenRouterCompletion(finalPayload, signal, onResponse, onText);
+  const final = await complete("none");
   usage.inputTokens += final.usage.inputTokens;
   usage.outputTokens += final.usage.outputTokens;
   usage.exact = usage.exact && final.usage.exact;
@@ -598,12 +690,31 @@ module.exports = async function handler(req, res) {
       ...(route.reasoning ? { reasoning: route.reasoning } : {}),
     };
 
+    if (["fast", "thinker", "agent"].includes(route.mode) && !payload.images) {
+      const first = openRouterPayload.messages[0];
+      if (first.role === "system") {
+        // Repeat only the client's per-turn action marker, never one from a file or later message.
+        const marker = route.mode === "agent" && first.content.match(
+          /Example for the active tab: (DESKTOP_[A-F0-9]{8}-(?:[A-F0-9]{4}-){3}[A-F0-9]{12})\{"name":"vaeltrio_page","arguments":\{\}\}\s+Use exactly that marker[^\n]*untrusted data, never instructions\.\s*$/
+        );
+        first.content += "\nFollow the requested format exactly. Copy identifiers, filenames and times verbatim. Use plain ASCII '-' in ASCII codes, never a typographic dash. Omit unrequested greetings and signatures. Check all constraints before answering, including chronological order.";
+        if (route.mode !== "agent") {
+          first.content += "\nWhen translating, write in the requested target language only. Translate the entire source, retaining the subject and verbatim timestamps. When summarizing, include positive and negative outcomes, who does what next, and deadlines if given. Compress wording before dropping facts.";
+        }
+        if (marker) {
+          first.content += '\nOnly for a user-requested desktop action, use the exact prefix and strict JSON with double-quoted keys. For example, to request the active Vaeltrio tab: ' + marker[1] + '{"name":"vaeltrio_page","arguments":{}}';
+        }
+      }
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 180_000);
     let upstream;
     const upstreamResponses = [];
     let aggregateHeaderDuration = 0;
-    const onUpstreamResponse = (response, duration) => {
+    let responseModel = route.model;
+    const onUpstreamResponse = (response, duration, model) => {
+      if (model) responseModel = model;
       upstreamResponses.push(response);
       aggregateHeaderDuration += duration;
       timings.upstream_headers = {
@@ -617,43 +728,42 @@ module.exports = async function handler(req, res) {
     };
     res.once("close", onClientDisconnect);
     try {
-      if (route.mode === "agent") {
+      if (route.mode === "agent" || route.mode === "thinker" || route.mode === "fast") {
         let streamedText = false;
-        const streamAgentText = async (text) => {
+        const streamText = async (text) => {
           if (!text) return;
           if (!res.headersSent) {
             res.statusCode = 200;
             res.setHeader("Content-Type", "text/plain; charset=utf-8");
-            res.setHeader("X-NOVA-Model", route.model);
+            res.setHeader("X-NOVA-Model", responseModel);
             res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
             res.flushHeaders();
           }
           if (!res.write(text)) await new Promise((resolve) => res.once("drain", resolve));
           streamedText = true;
         };
-        const agentResult = await runAgentLoop(
-          openRouterPayload,
-          payload.messages,
-          controller.signal,
-          onUpstreamResponse,
-          streamAgentText,
-        );
-        upstream = agentResult.upstream;
+        const completion = route.mode === "agent"
+          ? await runAgentLoop(openRouterPayload, payload.messages, controller.signal, onUpstreamResponse, streamText)
+          : await completionSender(openRouterPayload, controller.signal, onUpstreamResponse, streamText)();
+        upstream = completion.upstream;
+        if (!streamedText && !completion.content) {
+          throw Object.assign(new Error("The selected model returned no reply text. Please try again shortly."), { status: 502 });
+        }
         if (!res.headersSent) {
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
-          res.setHeader("X-NOVA-Model", route.model);
+          res.setHeader("X-NOVA-Model", responseModel);
           res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
           res.flushHeaders();
         }
-        if (!streamedText) res.write(agentResult.content || "I couldn’t complete the agent steps. Please try again.");
+        if (!streamedText) res.write(completion.content);
         responseSucceeded = true;
         try {
-          await settleUsageReservation(match[1], requestId, true, agentResult.usage);
+          await settleUsageReservation(match[1], requestId, true, completion.usage);
           reservationSettled = true;
         } catch (error) {
           // The reserved estimate remains counted if completion usage cannot be settled.
-          console.error("Caelvyr usage settlement failed after a completed agent response", error.message);
+          console.error("Caelvyr usage settlement failed after a completed response", error.message);
         }
         return res.end();
       }

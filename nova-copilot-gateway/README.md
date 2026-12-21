@@ -8,9 +8,15 @@ The gateway reads the active mode from the first conversation instruction sent b
 
 | Caelvyr mode | OpenRouter model | Settings |
 | --- | --- | --- |
-| Fast | `nvidia/nemotron-3.5-lightning:free` | Default inference settings |
-| Hard Thinker | `nvidia/nemotron-3-ultra-550b-a55b:free` | High reasoning; reasoning text is excluded from the user-visible stream |
-| CS Agent | `nvidia/nemotron-3-ultra-550b-a55b:free` | High reasoning with allowlisted server tools; local app context is opt-in |
+| Rapid (Fast) | `nvidia/nemotron-3.5-lightning:free` | Reasoning effort set to none for quick replies |
+| Precision (Hard Thinker) | `nvidia/nemotron-3.5-super-vl:free` | Reasoning is enabled and excluded from the user-visible stream |
+| CS Agent | `nvidia/nemotron-3.5-lightning:free` | Direct routing to NVIDIA with allowlisted tools and opt-in desktop context |
+
+Rapid uses the free Super VL reasoning route for direct requests starting with “summarize”, “summarise”, “translate” or “give me a summary of”. These calls retain the Rapid usage category and have no tools. The streamed document filter restores ASCII hyphens in uppercase letter-and-number references only when the source supports a single spelling.
+
+Set `CAELVYR_AGENT_PRIMARY=ultra` to opt into Ultra with high reasoning for Agent. These text routes allow one recovery attempt per turn on eligible NVIDIA errors before the current step returns content, tool data, reasoning or usage. A generic HTTP 400 can switch to free Lightning without reasoning options. A transient 502, 503 or 504 can also retry a Lightning step. Prior tool results, the tool budget and the original usage reservation stay intact. Rate limits, policy errors, context limits and authentication failures are excluded.
+
+Run `node --test tests/gateway/agent.test.js` from the repository root to exercise simulated provider responses, document search and quota handling.
 
 The first app instruction is converted to a `system` message for OpenRouter. Older app builds that omit a recognizable mode use Fast mode.
 
@@ -24,7 +30,7 @@ CS Agent is the only mode that receives server tool definitions. The server-side
 - `search_selected_documents`: searches excerpts from files attached or selected for the current chat. It cannot enumerate or read other files or folders.
 - `github_public_read`: searches public repositories and reads public repository metadata, files, issues and pull requests. It cannot access private repositories or write to GitHub.
 
-The gateway runs at most two tool rounds and four tool executions per chat request, then asks the model for a final answer without tools. Tool results are treated as source material. To add another server-deployed plugin, add a validated schema and executor to the registry and document the data it can access. Plugins are not dynamically downloaded or installed by users. Google Search is a free, explicit handoff to Chrome; the gateway does not call a hosted web-search service. The Mac app provides separate opt-in local integrations for a selected project folder, read-only Git summary, reviewed Chrome page text and app handoffs to Xcode and Microsoft Word. Those local integrations do not run through this gateway.
+The gateway runs at most two tool rounds and four tool executions per chat request, then asks the model for a final answer with the same tool definitions and `tool_choice` set to `none`. Tool results are treated as source material. To add another server-deployed plugin, add a validated schema and executor to the registry and document the data it can access. Plugins are not dynamically downloaded or installed by users. Google Search is a free, explicit handoff to Chrome; the gateway does not call a hosted web-search service. The Mac app provides separate opt-in local integrations for a selected project folder, read-only Git summary, reviewed Chrome page text and app handoffs to Xcode and Microsoft Word. Those local integrations do not run through this gateway.
 
 ## Deployment
 

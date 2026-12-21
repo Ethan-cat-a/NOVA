@@ -5,7 +5,37 @@ import Sparkle
 @main
 struct Reliability {
     @MainActor
+    static func testGitSummary() async throws {
+        let scope = UUID().uuidString
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(scope, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let library = DocumentLibraryStore.shared
+        library.selectSpace(scope)
+        defer {
+            library.selectSpace(OrbitSpace.active(.standard).scope)
+            UserDefaults.standard.removeObject(forKey: "com.novatech.NOVACompanion.documentFolders.v1" + scope)
+            try? FileManager.default.removeItem(at: root)
+        }
+        for arguments in [["init", "-q"], ["commit", "--allow-empty", "-qm", "Git summary fixture"]] {
+            let git = Process()
+            git.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+            git.environment = ["HOME": root.path, "GIT_CONFIG_NOSYSTEM": "1", "PATH": "/usr/bin:/bin"]
+            git.arguments = ["-C", root.path, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                             "-c", "core.hooksPath=/dev/null"] + arguments
+            try git.run()
+            git.waitUntilExit()
+            precondition(git.terminationStatus == 0)
+        }
+        try Data("fixture".utf8).write(to: root.appendingPathComponent("Pending.swift"))
+        try library.addFolders(at: [root])
+        let summary = try await library.retrieveGitSummary()
+        precondition(summary.contains("?? Pending.swift") && summary.contains("Git summary fixture"))
+        print("Read-only Git summary with an untracked file and latest commit passed.")
+    }
+
+    @MainActor
     static func main() async throws {
+        try await testGitSummary()
         try await ClipboardTests.run()
         try await OrbitTests.run()
         try await CaptureTests.run()

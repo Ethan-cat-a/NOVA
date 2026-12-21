@@ -69,7 +69,7 @@ enum QuickAction: Hashable, Identifiable {
     }
 
     var prompt: String {
-        let edit = " Keep facts, names, numbers and paragraph breaks. Return only the replacement text, without commentary, quotation wrappers or added Markdown."
+        let edit = " Keep facts, names, numbers and paragraph breaks. Copy codes and identifiers character for character, including punctuation. Return only the replacement text, without commentary, quotation wrappers or added Markdown."
         switch self {
         case .custom(let item): return item.instruction
         case .explain: return "Explain this selected text in plain language. Define important terms and give one short example if useful."
@@ -82,7 +82,7 @@ enum QuickAction: Hashable, Identifiable {
         case .translate:
             let language = Locale.preferredLanguages.first ?? "en"
             let name = Locale(identifier: "en").localizedString(forIdentifier: language) ?? language
-            return "Translate into " + name + "." + edit
+            return "Translate naturally into " + name + ". Use complete sentences for complete sentences in the original. Copy identifiers and times exactly." + edit
         case .formula:
             return "Explain the selected formula step by step. Define each symbol, show the reasoning, give a small worked example and check units where applicable. Identify ambiguous notation instead of guessing."
         case .flashcards:

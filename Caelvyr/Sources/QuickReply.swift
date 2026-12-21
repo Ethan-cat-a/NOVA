@@ -53,7 +53,7 @@ struct ReplyRequest {
         var text = message.isEmpty
             ? "Turn my rough notes into a polished message in the same language."
             : "Reply to the incoming message in its language unless I specify another."
-        text += " \(tone.instruction) Return only the ready-to-use plain text. Preserve names, dates and facts. Never invent details or agree to commitments on my behalf."
+        text += " \(tone.instruction) Return only the ready-to-use plain text. Preserve names, dates and facts. Never invent details or agree to commitments on my behalf. Do not add a greeting or signature unless requested. Never sign as the assistant."
         if !notes.isEmpty { text += "\nMy instructions or notes\n" + notes }
         func fenced(_ label: String, _ content: String) -> String {
             let boundary = label + "_" + UUID().uuidString

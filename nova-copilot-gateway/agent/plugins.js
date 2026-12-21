@@ -117,11 +117,20 @@ function suppliedDocumentSources(messages) {
   const sources = [];
   for (const message of messages) {
     if (message?.role !== "user" || typeof message.content !== "string") continue;
-    const expression = /FILE \d+ — ([^\n]+)\n[\s\S]*?--- BEGIN EXTRACTED TEXT ---\n([\s\S]*?)\n--- END EXTRACTED TEXT ---/g;
-    let match;
-    while ((match = expression.exec(message.content)) && sources.length < MAX_SOURCE_COUNT) {
-      const text = match[2].slice(0, MAX_SOURCE_CHARACTERS);
-      sources.push({ name: match[1].trim().slice(0, 140), text });
+    // Chat adds a numbered header and optional instruction. Orbit puts
+    // just the filename directly above the text. Never span source boundaries.
+    const lines = message.content.split(/\r?\n/);
+    for (let i = 1; i < lines.length && sources.length < MAX_SOURCE_COUNT; i++) {
+      if (lines[i] !== "--- BEGIN EXTRACTED TEXT ---") continue;
+      const numbered = /^FILE \d+ — (.+)$/;
+      const name = (numbered.exec(lines[i - 1])?.[1] ||
+        numbered.exec(lines[i - 2] || "")?.[1] || lines[i - 1]).trim().slice(0, 140);
+      const start = ++i;
+      while (i < lines.length && lines[i] !== "--- END EXTRACTED TEXT ---") i++;
+      if (i === lines.length) break;
+      if (name && i > start) {
+        sources.push({ name, text: lines.slice(start, i).join("\n").slice(0, MAX_SOURCE_CHARACTERS) });
+      }
     }
   }
   return sources;
