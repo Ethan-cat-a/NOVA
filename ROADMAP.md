@@ -4,6 +4,8 @@ Updated December 21, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
 
+[Caelvyr 5.0.1 for Mac](Caelvyr/RELEASE_NOTES_v5.0.1.md) speeds up short Rapid replies, restores Precision replies and fixes Git summaries. Agent can search Orbit attachments and retry a temporary provider error without repeating completed tool calls.
+
 [Caelvyr 5.0.0 for Mac](Caelvyr/RELEASE_NOTES_v5.0.0.md) introduces [Orbit](Caelvyr/USER_GUIDE.md#orbit) with mixed sources, background tasks, workspaces, local schedules and reviewed folder moves.
 
 [Caelvyr 4.9.0 for Mac](Caelvyr/RELEASE_NOTES_v4.9.0.md) adds [Quick Capture](Caelvyr/USER_GUIDE.md#quick-capture) for reviewed reminders and events from selections, Smart Clipboard, typed text and Voice Commands.

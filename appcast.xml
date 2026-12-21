@@ -7,24 +7,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.0.0</title>
-      <pubDate>Mon, 21 Dec 2026 06:01:25 GMT</pubDate>
-      <sparkle:version>98</sparkle:version>
-      <sparkle:shortVersionString>5.0.0</sparkle:shortVersionString>
+      <title>Version 5.0.1</title>
+      <pubDate>Mon, 21 Dec 2026 10:04:42 GMT</pubDate>
+      <sparkle:version>99</sparkle:version>
+      <sparkle:shortVersionString>5.0.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.0.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.1.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Drop PDFs, code, screenshots, text or a folder onto the violet handle. Orbit opens in a floating panel. You can also find it with ⌘K. The main drawer keeps its existing controls.
-• Click a source to search the text that will be shared. Auto picks Rapid or Precision. Select Agent yourself when you want tools.
-• Run up to two tasks at once while you keep chatting. Option-click the menu bar icon to review results, approve a desktop action once or resume a paused answer.
-• Switch between personal and project workspaces with separate chats, document folders, memory, instructions, routines and tasks. Existing chats stay in Personal.
-• Type “Every Friday at 9 am, organize Downloads and summarize this week’s documents” in Schedules. Pick the folder and review the plan. Highlights stay on your Mac. File moves need confirmation and can be undone for unchanged files during the session.
-• Privacy lists recent chat and Orbit activity and provider destinations. Background work pauses across restarts. Schedules catch up once when Caelvyr is open in the right workspace.
+• Rapid starts short replies sooner. Direct summary and translation requests use a reasoning model at the Rapid credit rate. Precision uses a different reasoning model to resolve the NVIDIA errors that stopped replies.
+• Agent can retry a temporary provider failure once before a step produces output. It keeps completed tool results and the original usage reservation.
+• Orbit can search attachments by filename in cloud Agent mode. The document search also understands numbered chat attachments.
+• Git summaries work again for a selected repository. Caelvyr can show pending files and the latest commit without changing them.
+• Quick Reply asks for drafts without extra greetings or signatures. Translation and rewrite instructions emphasize preserving times and identifiers.
+
+The cloud changes apply automatically. Install 5.0.1 for the Git fix and updated Mac instructions.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.0/Caelvyr-5.0.0.zip" length="10825129" type="application/octet-stream" sparkle:edSignature="PeoeOrghJbU5+G/Z9bpw4wCnCpp7UHQUXieVaHnkGpVoEfqMpmKZZYBiXe3DTJU5M54xTZDCnKxvmynnc7MYBw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.1/Caelvyr-5.0.1.zip" length="10825296" type="application/octet-stream" sparkle:edSignature="9y5HNkXuUFLaYMwOnrGF8Qn5DTAbiqf7VEQgaLPjt0fccj2nBHp15H25nJPQuT6lx6329YiqhN1tU89H016yDA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: V8KpSfS26hrNOKSpX4SsqVRiIaZMbS0Ar1BQN368z76BUQB/Cm2URwabrh1HwMFsZxTzOvSnWdErudEK+wQHAw==
-length: 2478
+edSignature: adlUxjEoxraWR43Gr6cBPsPUkXzO3jeVZ/YJBa0NtVglj4xUewWw9K+ZMyex1f5Kf2gJFcud4G787XRzPpJkAg==
+length: 2273
 -->
