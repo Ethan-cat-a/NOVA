@@ -365,6 +365,7 @@ final class NovaAPIClient {
         messages: [NovaAPIMessage],
         accessToken: String,
         planOnly: Bool = false,
+        replyStyle: AgentReplyStyle? = nil,
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
         var request = URLRequest(url: apiURL)
@@ -376,7 +377,7 @@ final class NovaAPIClient {
         request.setValue("no-transform", forHTTPHeaderField: "Cache-Control")
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 180
-        request.httpBody = try JSONEncoder().encode(NovaChatRequest(messages: messages, planOnly: planOnly ? true : nil))
+        request.httpBody = try JSONEncoder().encode(NovaChatRequest(messages: messages, planOnly: planOnly ? true : nil, agentReply: replyStyle))
 
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else {
@@ -429,6 +430,31 @@ final class NovaAPIClient {
         let direct = composerQuestion.flatMap {
             DesktopAgent.explicitRequest($0, web: computer?.webEnabled == true, allApps: computer?.allApps == true,
                                          selectedApp: computer?.pointerEnabled == true && computer?.allApps == false)
+        }
+        // Only a fresh, self-contained request can omit the desktop protocol.
+        // Preserve history, user preferences, and the original mode for billing.
+        if let question = composerQuestion, let style = AgentReplyStyle.select(question),
+           style == .plain || direct == nil {
+            var compact = messages
+            let toolInstructions = DesktopAgent.instructions + AgentPlanReader.instruction
+                + (computer.map { " " + $0.instructions } ?? "")
+            let base = first.content.replacingOccurrences(of: toolInstructions, with: "")
+            compact[0] = .init(role: first.role, content: base + "\n" + style.instruction)
+            var reply = CloudDesktopReply()
+            var amount = ""
+            let output: @MainActor (String) -> Void = { text in
+                if style == .dollars { amount += text } else { emit(text) }
+            }
+            try await streamV8(messages: compact, accessToken: token, replyStyle: style) { chunk in
+                if let text = reply.consume(chunk) { output(text) }
+            }
+            try Task.checkCancellation()
+            if reply.finish(output) != nil {
+                emit("No action ran. Please request the action directly.")
+            } else if style == .dollars {
+                emit(AgentReplyStyle.dollarAmount(amount))
+            }
+            return
         }
         let planOnly = direct == nil && composerQuestion.map(AgentPlanReader.isSelfContained) == true
         var history = Array(messages.dropFirst())
@@ -994,9 +1020,57 @@ struct CloudTextBuffer {
     }
 }
 
+// Restrict the compact route to explicit output constraints. Never infer
+// permission from a prior message, tool result, or attached document.
+enum AgentReplyStyle: String, Encodable {
+    case plain, dollars, pythonRepair
+
+    static func select(_ question: String) -> Self? {
+        var text = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.utf8.count <= 4096, !text.contains(where: \.isNewline) else { return nil }
+        func matches(_ pattern: String) -> Bool {
+            text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        let suffix = text.range(of: #"(?:^|[.!?]\s+)(?:no tools|do not use (?:any )?tools)[.!]?$"#,
+                                options: [.regularExpression, .caseInsensitive])
+        let fallback: Self? = suffix == nil ? nil : .plain
+        if let suffix { text.removeSubrange(suffix) }
+        guard !matches(#"\b(?:github|git|search|online|web|browse|vaeltrio|chrome|latest|current|live|today|open|launch|click|share|send|read|terminal|app|folder|files?|attachments?|documents?|calendar|tools?|calculator|use calculate|look up|plugins?)\b|https?://|\b(?:github|computer|terminal|vaeltrio|web|search)_[a-z_]+\b"#) else { return fallback }
+        if matches(#"\b(?:reply|respond|return|answer|give)(?: me)?(?: with)? only (?:a |the )?dollar amount[.!]?$"#),
+           !matches(#"\b(?:without|omit|exclude|no|digits only|numbers only)\b"#) { return .dollars }
+        if matches(#"\b(?:fix|repair|correct|corrected|debug)\b"#),
+           matches(#"\bone[ -]line\b"#),
+           matches(#"\bdef\s+[a-z_]\w*\s*\([^()\n]*\)\s*:\s*return\s+"#) { return .pythonRepair }
+        return fallback
+    }
+
+    var instruction: String {
+        let base = "Answer from this conversation only. No tools, actions, plans or preamble. "
+        switch self {
+        case .plain: return base + "Follow the requested format exactly."
+        case .dollars: return base + "Use the earlier amounts and units. Return a single dollar amount including the $ sign."
+        case .pythonRepair:
+            return base + "Output the complete corrected Python function on one line, with its def header. Preserve the signature. Change the faulty expression itself. Check the original failing case and boundary inputs, including empty and single-element sequences. A guard around an unchanged faulty calculation does not fix it."
+        }
+    }
+
+    // Only decorate an unambiguous bare amount. Do not extract a number from
+    // prose, round, convert currencies, or replace an existing currency sign.
+    static func dollarAmount(_ response: String) -> String {
+        let value = response.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value.range(of: #"^[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?$"#,
+                          options: .regularExpression) != nil else { return response }
+        if value.hasPrefix("-") || value.hasPrefix("+") {
+            return String(value.prefix(1)) + "$" + value.dropFirst()
+        }
+        return "$" + value
+    }
+}
+
 private struct NovaChatRequest: Encodable {
     let messages: [NovaAPIMessage]
     let planOnly: Bool?
+    let agentReply: AgentReplyStyle?
 }
 
 private struct OpenAICompatibleChatRequest: Encodable {

@@ -329,17 +329,19 @@ function openRouterErrorMessage(error, statusCode) {
 function completionError(error, status, started = false) {
   const meta = error?.metadata || {};
   const raw = typeof meta.raw === "string" ? meta.raw : JSON.stringify(meta.raw ?? "");
-  const rejected = [400, 502, 503, 504].includes(status) && error?.message === "Provider returned error"
-    && /^nvidia$/i.test(meta.provider_name) && !meta.limit_source;
+  const transient = [502, 503, 504].includes(status);
+  const rejected = !meta.limit_source && (transient || (status === 400 &&
+    error?.message === "Provider returned error" && /^nvidia$/i.test(meta.provider_name)));
+  const detail = [raw, typeof error === "string" ? error : error?.message, error?.code, error?.type].join(" ");
   // NVIDIA sometimes returns just "Bad Request". A format keyword isn't reliable.
   // Keep policy, quota, authentication and size errors on the original response.
   const policy = meta.reasons != null || meta.flagged_input != null ||
-    /policy|safety|moderation|guardrail|content[ _-]?(?:filter|block)|blocked|prohibited|refus(?:ed|al)|unsafe/i.test(raw);
-  const restricted = /quota|limit.source|rate[ _-]?limit|too many|credit|payment|unauthori[sz]ed|forbidden|api[ _-]?key|authenticat|permission|\b(?:401|402|403|429)\b/i.test(raw);
-  const tooLarge = /context[ _-]?(?:length|window|limit)|too (?:long|large)|token[ _-]?limit|maximum (?:input|sequence|tokens)|exceeds? (?:the )?max/i.test(raw);
+    /policy|safety|moderation|guardrail|content[ _-]?(?:filter|block)|blocked|prohibited|refus(?:ed|al)|unsafe/i.test(detail);
+  const restricted = /quota|limit.source|rate[ _-]?limit|too many|credit|payment|unauthori[sz]ed|forbidden|api[ _-]?key|authenticat|permission|\b(?:401|402|403|429)\b/i.test(detail);
+  const tooLarge = /context[ _-]?(?:length|window|limit)|too (?:long|large)|token[ _-]?limit|maximum (?:input|sequence|tokens)|exceeds? (?:the )?max/i.test(detail);
   const retryable = Boolean(rejected && !started && !policy && !restricted && !tooLarge);
   const message = retryable
-    ? "NVIDIA could not complete this request. Please try again shortly."
+    ? "The model provider could not complete this request. Please try again shortly."
     : openRouterErrorMessage(error, status);
   return Object.assign(new Error(message), { status, retryable });
 }
@@ -389,16 +391,15 @@ async function readOpenRouterCompletion(upstream, onText, messages) {
       return;
     }
     if (event.usage && typeof event.usage === "object") reportedUsage = event.usage;
-    if (event.error) {
-      const statusCode = Number(event.error.code) || 502;
-      throw completionError(event.error, statusCode, started || Boolean(event.usage));
-    }
     // A role-only opening frame contains no answer, tool call or usage.
     if (event.usage || event.choices?.some(choice => {
       const delta = choice.delta || {};
       return choice.finish_reason || delta.content || delta.tool_calls?.length ||
         delta.reasoning || delta.reasoning_details?.length || delta.refusal;
     })) started = true;
+    if (event.error) {
+      throw completionError(event.error, Number(event.error.code) || 502, started);
+    }
     const choice = event.choices?.[0];
     if (!choice) return;
     const chunk = textContent(choice.delta?.content);
@@ -428,6 +429,7 @@ async function readOpenRouterCompletion(upstream, onText, messages) {
   }
   pending += decoder.end();
   if (pending) await readLine(pending);
+  if (!started) throw completionError({ message: "Empty provider stream" }, 502);
   const tail = filter?.(content, "", true);
   if (tail) {
     content += tail;
@@ -466,9 +468,14 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText) 
   if (upstream.statusCode < 200 || upstream.statusCode >= 300) {
     const body = await readResponseText(upstream);
     let parsed = {};
-    try { parsed = JSON.parse(body); } catch {}
-    const error = parsed.error || parsed;
-    throw completionError(error, upstream.statusCode || 502);
+    try { parsed = JSON.parse(body); } catch {
+      // Classify a proxy's plain-text response without exposing it to the client.
+      parsed = { metadata: { raw: body } };
+    }
+    const error = parsed?.error || parsed || {};
+    const failure = completionError(error, upstream.statusCode || 502);
+    if (upstream.headers?.["retry-after"]) failure.retryable = false;
+    throw failure;
   }
   const completion = await readOpenRouterCompletion(upstream, onText, payload.messages);
   const toolCallText = JSON.stringify(completion.toolCalls || []);
@@ -506,6 +513,42 @@ function completionSender(basePayload, signal, onResponse, onText) {
       return send();
     }
   };
+}
+
+// Only inline, one-line repairs opt in. A model can return valid-looking
+// code while copying the entire faulty expression into a new conditional.
+// Compare text only. Never run generated code or treat it as a tool request.
+async function runPythonRepair(payload, signal, onResponse) {
+  const send = completionSender(payload, signal, onResponse);
+  const first = await send();
+  const prompt = payload.messages.at(-1).content.split("\n").at(-1);
+  if (prompt.length > 4096) return first;
+  const original = /\bdef\s+([A-Za-z_]\w*)\s*\([^()\n]*\)\s*:\s*return\s+([^\n`]+?)(?=\.(?:\s|$)|\n|`|$)/.exec(prompt);
+  if (!original) return first;
+  const needsRevision = text => {
+    const line = text.trim();
+    const candidate = /^def\s+([A-Za-z_]\w*)\s*\([^()\n]*\)\s*:\s*return\s+(.+)$/.exec(line);
+    if (!candidate || candidate[1] !== original[1]) return true;
+    const before = original[2].trim();
+    const after = candidate[2].trim();
+    // An added guard may itself be a legitimate repair for empty inputs.
+    return after === before || (after.startsWith(before + " if ") &&
+      /\b(?:skip\w*|miss\w*|exclud\w*|includ\w*)\b.{0,40}\b(?:first|last|every)\b/i.test(prompt));
+  };
+  if (first.toolCalls.length || !/^\s*(?:def\s|return\s)/.test(first.content) ||
+      (first.finishReason && first.finishReason !== "stop") || !needsRevision(first.content)) return first;
+  const messages = [
+    ...payload.messages,
+    { role: "assistant", content: first.content },
+    { role: "user", content: "The previous answer missed the requested repair or format. Trace the failing input and fix the expression itself. Return only the complete corrected one-line function with the original name." },
+  ];
+  const revision = await send({ messages });
+  for (const key of ["inputTokens", "outputTokens"]) revision.usage[key] += first.usage[key];
+  revision.usage.exact = revision.usage.exact && first.usage.exact;
+  if (needsRevision(revision.content)) {
+    revision.content = "I couldn't verify a corrected one-line function. Please share a failing input and the expected output.";
+  }
+  return revision;
 }
 
 async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onText) {
@@ -637,12 +680,18 @@ module.exports = async function handler(req, res) {
     // A self-contained plan needs one reasoning response, not repeated tool
     // rounds. Keep the Agent reservation, accounting and recovery machinery.
     const planOnly = route.mode === "agent" && payload.planOnly === true && !payload.images;
+    const replyStyle = route.mode === "agent" && !planOnly && !payload.images &&
+      payload.messages.at(-1).role === "user" && ["plain", "dollars", "pythonRepair"].includes(payload.agentReply)
+      ? payload.agentReply : null;
     if (planOnly) {
       route.model = precisionModel;
       route.reasoning = MODEL_ROUTES.thinker.reasoning;
+    } else if (replyStyle && replyStyle !== "pythonRepair" && route.model === lightningModel) {
+      route.reasoning = MODEL_ROUTES.fast.reasoning;
     }
     requestId = randomUUID();
-    const estimatedTokens = estimateReservationTokens(payload.messages, planOnly ? "thinker" : route.mode);
+    const singleResponse = planOnly || replyStyle === "dollars" || replyStyle === "plain";
+    const estimatedTokens = estimateReservationTokens(payload.messages, singleResponse ? "thinker" : route.mode);
     if (estimatedTokens > 250_000) {
       return sendJSON(res, 413, { error: "This request is too large to reserve its maximum usage safely. Shorten the conversation or selected files." });
     }
@@ -751,9 +800,14 @@ module.exports = async function handler(req, res) {
           if (!res.write(text)) await new Promise((resolve) => res.once("drain", resolve));
           streamedText = true;
         };
-        const completion = route.mode === "agent" && !planOnly
-          ? await runAgentLoop(openRouterPayload, payload.messages, controller.signal, onUpstreamResponse, streamText)
-          : await completionSender(openRouterPayload, controller.signal, onUpstreamResponse, streamText)();
+        let completion;
+        if (replyStyle === "pythonRepair") {
+          completion = await runPythonRepair(openRouterPayload, controller.signal, onUpstreamResponse);
+        } else if (route.mode === "agent" && !singleResponse) {
+          completion = await runAgentLoop(openRouterPayload, payload.messages, controller.signal, onUpstreamResponse, streamText);
+        } else {
+          completion = await completionSender(openRouterPayload, controller.signal, onUpstreamResponse, streamText)();
+        }
         upstream = completion.upstream;
         if (!streamedText && !completion.content) {
           throw Object.assign(new Error("The selected model returned no reply text. Please try again shortly."), { status: 502 });

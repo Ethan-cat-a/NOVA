@@ -137,8 +137,46 @@ enum AgentRunTests {
                                     onToolApproval:{ _ in fatalError("Invalid action reached approval") }) { text += $0 }
             precondition(!text.contains("DESKTOP_") && text.contains("Nothing ran"))
         }
+        let amountPrompt = "What is the balance? Reply with only a dollar amount."
+        let repair = "Fix this Python function that skips an entry: def add_up(x): return sum(x[1:]). Return only one line."
+        precondition(AgentReplyStyle.select(repair) == .pythonRepair)
+        precondition(AgentReplyStyle.select(amountPrompt) == .dollars)
+        precondition(AgentReplyStyle.select(amountPrompt + " No tools.") == .dollars)
+        precondition(AgentReplyStyle.select(repair + " No tools.") == .pythonRepair)
+        for other in ["Search the web. " + amountPrompt, "Use calculate. " + amountPrompt,
+                      "Read a file and " + repair, "Source\n" + amountPrompt,
+                      "Reply with only a dollar amount without a currency symbol.", "Write a Python module."] {
+            precondition(AgentReplyStyle.select(other) == nil, other)
+        }
+        for (raw, formatted) in [("134", "$134"), (" -1,204.50\n", "-$1,204.50"), ("+0.25", "+$0.25"),
+                                 ("$8","$8"), ("12,34","12,34"), ("5 or 6","5 or 6"), ("€45","€45"),
+                                 ("USD 200","USD 200"), ("4%","4%")] {
+            precondition(AgentReplyStyle.dollarAmount(raw) == formatted)
+        }
+        let system = "Active response mode (csAgent): test " + DesktopAgent.instructions + AgentPlanReader.instruction + " Keep filenames."
+        for (question, style, response, expected) in [
+            (amountPrompt, "dollars", "134", "$134"),
+            (repair, "pythonRepair", "def add_up(x): return sum(x)", "def add_up(x): return sum(x)"),
+            ("Say OK. No tools.", "plain", "OK", "OK"),
+            ("Open Calculator. No tools.", "plain", "DESKTOP_invalid{}", "No action ran.")
+        ] {
+            AgentFixture.set(response)
+            text = ""
+            let inputs = [NovaAPIMessage(role:"assistant", content:system), NovaAPIMessage(role:"user",content:"Original budget $300"),
+                          NovaAPIMessage(role:"assistant",content:"OK"), NovaAPIMessage(role:"user",content:question)]
+            try await client.stream(messages:inputs,accessToken:"fixture",configuration:.init(),mode:.csAgent,
+                                    composerQuestion:question,onToolApproval:{ _ in fatalError("Text-only response attempted a tool") }) { text += $0 }
+            precondition(text.hasPrefix(expected) && !text.contains("DESKTOP_"))
+            precondition(AgentFixture.requests.count == 1)
+            let body = AgentFixture.requests[0]
+            precondition(body.contains("\"agentReply\":\"" + style + "\"") && !body.contains("terminal_inspect"))
+            precondition(body.contains("Original budget") && body.contains("Keep filenames."))
+        }
+        print("Compact replies, dollar formatting, repair routing and blocked desktop actions passed.")
+
         let splitPlan = plan.replacingOccurrences(of:"CAELVYR_PLAN ", with:"CAELVYR_PLAN\n")
-        for value in [plan,splitPlan] {
+        let flatPlan = #"CAELVYR_PLAN ["reply","Make checklist","reply","Solve task"]"# + "\n"
+        for value in [plan,splitPlan,flatPlan] {
             AgentFixture.set(value + "Cloud answer")
             var cloudPlan = [AgentRun.TaskItem]()
             text = ""
@@ -209,7 +247,9 @@ enum AgentRunTests {
             let body = reader.consume(String(plan.dropFirst(split)) + "Answer 👋") { plans.append($0) }
             precondition(head + body == "Answer 👋" && plans.count == 1 && plans[0].count == 2)
         }
-        for text in ["CAELVYR", "CAELVYR_PLAN invalid\nKeep this", String(repeating: "a", count: 3000), "好"] {
+        for text in ["CAELVYR", "CAELVYR_PLAN invalid\nKeep this",
+                     #"CAELVYR_PLAN ["reply","one","reply"]"#,
+                     #"CAELVYR_PLAN ["bad tool","one","reply","two"]"#, String(repeating: "a", count: 3000), "好"] {
             var reader = AgentPlanReader()
             precondition(reader.consume(text, final: true) { _ in fatalError("Invalid plan") } == text)
         }

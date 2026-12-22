@@ -183,9 +183,20 @@ struct AgentPlanReader {
         if !final, candidate, newline == nil, pending.utf8.count <= 2048 { return "" }
         decided = true
         defer { pending = "" }
-        guard candidate, line.utf8.count <= 2048,
-              let rows = try? JSONDecoder().decode([[String]].self, from: Data(line.utf8)),
-              (2...6).contains(rows.count) else { return pending }
+        guard candidate, line.utf8.count <= 2048 else { return pending }
+        let data = Data(line.utf8)
+        let rows: [[String]]
+        if let nested = try? JSONDecoder().decode([[String]].self, from: data) {
+            rows = nested
+        } else if let flat = try? JSONDecoder().decode([String].self, from: data),
+                  flat.count.isMultiple(of: 2), (4...12).contains(flat.count) {
+            // Some providers flatten pairs. Apply exactly the same validation
+            // to the recovered display labels. This never dispatches a tool.
+            rows = stride(from: 0, to: flat.count, by: 2).map { [flat[$0], flat[$0 + 1]] }
+        } else {
+            return pending
+        }
+        guard (2...6).contains(rows.count) else { return pending }
         var items: [AgentRun.TaskItem] = []
         for row in rows {
             guard row.count == 2, row[0].range(of: #"^[a-z_]{1,48}$"#, options: .regularExpression) != nil else { return pending }

@@ -32,7 +32,7 @@ const rejected = (raw, code = 400, provider_name = "Nvidia") => ({
   error: { code, message: "Provider returned error", metadata: { raw, provider_name } }
 });
 
-async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven", planOnly) {
+async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven", planOnly, agentReply) {
   executions = 0;
   const calls = [], reservations = [], settlements = [];
   t.mock.method(https, "request", (url, options, callback) => {
@@ -58,12 +58,12 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
       }
       const stream = Readable.from([Buffer.from(typeof result === "string" ? result : JSON.stringify(result))]);
       stream.statusCode = result.error?.code ?? 200;
-      stream.headers = {};
+      stream.headers = result.headers ?? {};
       callback(stream);
     };
     return r;
   });
-  const req = Readable.from([Buffer.from(JSON.stringify({ planOnly, messages: [
+  const req = Readable.from([Buffer.from(JSON.stringify({ planOnly, agentReply, messages: [
     { role: "assistant", content: "Active response mode (" + mode + "): " + instruction },
     { role: "user", content: prompt }
   ] }))]);
@@ -328,4 +328,108 @@ test("planning cannot override another mode", async t => {
   const {calls} = await chat(t, [answer], "fast", primaryHandler, "plan", "Make a plan", true);
   assert.match(calls[0].model, /lightning:free$/);
   assert.equal(calls[0].tools, undefined);
+});
+
+for (const style of ["plain", "dollars"]) {
+  test("Agent skips tool setup for " + style + " and keeps Agent billing", async t => {
+    const {calls, reservation, res} = await chat(t, [answer], "csAgent", primaryHandler, "test", "Reply only.", false, style);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].tools, undefined);
+    assert.deepEqual(calls[0].reasoning, {effort:"none"});
+    assert.equal(reservation.p_model_id, "caelvyr/agent");
+    assert.equal(res.output, "42");
+  });
+}
+test("unknown response styles cannot disable the usual tools", async t => {
+  const {calls} = await chat(t, [answer], "csAgent", primaryHandler, "test", "Read the repo", false, "other");
+  assert.ok(calls[0].tools.length > 0);
+});
+const repair = "Fix the function that misses the last element: def count_items(seq): return len(seq[:-1]). One line.";
+const line = content => delta({content}) + done;
+const correct = "def count_items(seq): return len(seq)";
+for (const wrong of ["def count_items(seq): return len(seq[:-1]) if seq else 0",
+                     "def count_items(seq): return len(seq[:-1])", "return len(seq)"]) {
+  test("revise an incomplete repair before displaying it — " + wrong, async t => {
+    const {calls,res,settlement} = await chat(t, [line(wrong),line(correct)], "csAgent", primaryHandler, "test", repair, false, "pythonRepair");
+    assert.equal(calls.length,2);
+    assert.ok(calls.every(c=>!c.tools));
+    assert.equal(res.output,correct);
+    assert.equal(settlement.p_input_tokens + settlement.p_output_tokens,16);
+  });
+}
+test("correct Python repairs need only one completion", async t => {
+  const {res,calls} = await chat(t,[line(correct)],"csAgent",primaryHandler,"test",repair,false,"pythonRepair");
+  assert.equal(calls.length,1);
+  assert.equal(res.output,correct);
+});
+test("do not present another unchanged answer as corrected", async t => {
+  const wrong = line("def count_items(seq): return len(seq[:-1])");
+  const {res,calls} = await chat(t,[wrong,wrong],"csAgent",primaryHandler,"test",repair,false,"pythonRepair");
+  assert.equal(calls.length,2);
+  assert.match(res.output,/couldn't verify/);
+  assert.doesNotMatch(res.output,/def count_items/);
+});
+for (const failure of [502,503,504]) {
+  test("recover unlabelled upstream HTTP " + failure + " after a completed tool", async t => {
+    const {calls,res}=await chat(t,[calc("once"),{error:{code:failure,message:"Temporary interruption"}},answer],"csAgent",primaryHandler);
+    assert.deepEqual(calls[1],calls[2]);
+    assert.equal(executions,1);
+    assert.equal(res.output,"42");
+  });
+}
+test("recover a stream that ended after only an assistant role", async t => {
+  const {calls,res}=await chat(t,[delta({role:"assistant"}),answer],"csAgent",primaryHandler);
+  assert.equal(calls.length,2);
+  assert.equal(res.output,"42");
+});
+for (const message of ["Rate limit", "Restricted by policy", "Invalid API key", "Context length exceeded"]) {
+  test("no generic 503 retry for " + message, async t => {
+    const {calls,res}=await chat(t,[{error:{message,code:503}}],"csAgent",primaryHandler);
+    assert.equal(calls.length,1);
+    assert.equal(res.statusCode,503);
+  });
+}
+for (const status of [503,429,404]) {
+  test("public GitHub file read handles HTTP " + status,async t=>{
+    let calls=0;
+    t.mock.method(https,"request",(url,opts,callback)=>{
+      assert.equal(new URL(url).hostname,"api.github.com");
+      const req=new EventEmitter();
+      req.setTimeout=()=>{};
+      req.end=()=>{
+        const data={type:"file",encoding:"base64",content:Buffer.from("First heading").toString("base64"),path:"notes.md"};
+        const stream=Readable.from([JSON.stringify(data)]);
+        stream.statusCode=++calls===1?status:200;
+        stream.headers={};
+        callback(stream);
+      };
+      return req;
+    });
+    const result=execute("github_public_read",{action:"read_file",owner:"example",repo:"public-"+status,path:"notes.md"},{});
+    if(status===503) assert.match(await result,/First heading/);
+    else assert.match(await result,status===429?/rate limit/:/not found/);
+    assert.equal(calls,status===503?2:1);
+  });
+}
+
+test("honor Retry-After even for a transient error", async t => {
+  const pause = {error:{code:503,message:"Unavailable"},headers:{"retry-after":"30"}};
+  const {calls,res}=await chat(t,[pause],"csAgent",primaryHandler);
+  assert.equal(calls.length,1);
+  assert.equal(res.statusCode,503);
+});
+
+test("never retry a generic failure after the first text or tool data",async t=>{
+  const failure=event({error:{code:502,message:"Unavailable"}});
+  const {calls,res}=await chat(t,[delta({content:"Started"})+failure],"csAgent",primaryHandler);
+  assert.equal(calls.length,1);
+  assert.match(res.output,/^Started/);
+});
+
+test("keep a legitimate empty-input guard in a function repair", async t=>{
+  const prompt="Fix empty input in def last(seq): return seq[-1]. Return one line.";
+  const value="def last(seq): return seq[-1] if seq else None";
+  const {calls,res}=await chat(t,[line(value)],"csAgent",primaryHandler,"test",prompt,false,"pythonRepair");
+  assert.equal(calls.length,1);
+  assert.equal(res.output,value);
 });

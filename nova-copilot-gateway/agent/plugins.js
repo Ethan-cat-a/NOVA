@@ -228,7 +228,7 @@ function githubPathComponent(value, label) {
   return encodeURIComponent(value);
 }
 
-function githubAPI(path) {
+function githubAPI(path, retry = true) {
   const cached = githubCache.get(path);
   if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.value);
   if (cached) githubCache.delete(path);
@@ -254,6 +254,11 @@ function githubAPI(path) {
         chunks.push(Buffer.from(chunk));
       });
       response.on("end", () => {
+        // Only the public GET is repeated. Never repeat a model turn, a
+        // completed tool, or a rate-limited / unauthorized request.
+        if (retry && [502, 503, 504].includes(response.statusCode) && !response.headers?.["retry-after"]) {
+          return resolve(githubAPI(path, false));
+        }
         if (response.statusCode < 200 || response.statusCode >= 300) {
           if (response.statusCode === 404) return reject(new Error("That public GitHub repository or item was not found."));
           if (response.statusCode === 403 || response.statusCode === 429) {

@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.0.2 by Cometbound · macOS 13 or later**
+**Caelvyr 5.0.3 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -305,6 +305,14 @@ The selected model can receive up to 44 control labels at a time. Labels may inc
 Select **Unrestricted** and try “Search the web for solar eclipse and cite the sources.” The paperclip menu also has **Agent tools and permissions → Search the web**. You can choose **Pointer → Off** to use web search without Accessibility. No browser tab or Vaeltrio installation is needed.
 
 Queries go to Vaeltrio Search even if you use Ollama. Agent receives up to five titles, links and available snippets. Searches using terms from an explicit search prompt can run automatically. Review other queries before sending them. Keep sensitive details out of search prompts. Reading a specific open Chrome or Vaeltrio tab uses the separate approval flow below.
+
+## Ask for a short Agent reply
+
+For a self-contained, single-line question in Cloud Agent, end the prompt with “No tools.” to skip tool setup. For example, ask “Rewrite this sentence in plain English. No tools.” Earlier messages in the chat still provide context.
+
+For totals, try “Add two more at the same price. Reply with only a dollar amount.” Caelvyr adds a missing dollar sign to a bare number. It never converts currencies.
+
+For a short Python repair, paste a one-line function with its return statement, describe the bug and ask for the corrected function on one line. Cloud Agent can request one revision when it detects an unchanged expression or missing declaration. The check compares text. Test the answer with your own inputs before using it.
 
 ## Follow a plan and steer Agent
 
