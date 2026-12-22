@@ -4,6 +4,8 @@ Updated December 22, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
 
+[Caelvyr 5.0.3 for Mac](Caelvyr/RELEASE_NOTES_v5.0.3.md) checks short Python repairs, restores missing dollar signs and handles more checklist formats. Agent can skip tool setup for simple replies and recover from more temporary cloud and GitHub errors.
+
 [Caelvyr 5.0.2 for Mac](Caelvyr/RELEASE_NOTES_v5.0.2.md) gets common Agent actions to the approval prompt sooner and stops them locally when you decline. Short replies start streaming sooner, and simple checklists and budgets take one planning request.
 
 [Caelvyr 5.0.1 for Mac](Caelvyr/RELEASE_NOTES_v5.0.1.md) speeds up short Rapid replies, restores Precision replies and fixes Git summaries. Agent can search Orbit attachments and retry a temporary provider error without repeating completed tool calls.
