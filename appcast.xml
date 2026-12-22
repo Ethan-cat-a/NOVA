@@ -7,25 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.0.1</title>
-      <pubDate>Mon, 21 Dec 2026 10:04:42 GMT</pubDate>
-      <sparkle:version>99</sparkle:version>
-      <sparkle:shortVersionString>5.0.1</sparkle:shortVersionString>
+      <title>Version 5.0.2</title>
+      <pubDate>Tue, 22 Dec 2026 04:20:54 GMT</pubDate>
+      <sparkle:version>100</sparkle:version>
+      <sparkle:shortVersionString>5.0.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.1.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.2.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Rapid starts short replies sooner. Direct summary and translation requests use a reasoning model at the Rapid credit rate. Precision uses a different reasoning model to resolve the NVIDIA errors that stopped replies.
-• Agent can retry a temporary provider failure once before a step produces output. It keeps completed tool results and the original usage reservation.
-• Orbit can search attachments by filename in cloud Agent mode. The document search also understands numbered chat attachments.
-• Git summaries work again for a selected repository. Caelvyr can show pending files and the latest commit without changing them.
-• Quick Reply asks for drafts without extra greetings or signatures. Translation and rewrite instructions emphasize preserving times and identifiers.
-
-The cloud changes apply automatically. Install 5.0.1 for the Git fix and updated Mac instructions.
+• Desktop actions reach the permission check sooner. Try “List the files in a folder” or “Ask me to share text from Notes”. Caelvyr recognizes common requests on your Mac and keeps the selected access level.
+• Search handles direct Vaeltrio queries and public web searches. In Unrestricted mode, try “Search the web for Swift programming language”.
+• Approvals stop a declined or cancelled cloud action locally. If a desktop request has an invalid identifier, Caelvyr rejects it and explains what happened.
+• Streaming shows cloud replies as text arrives. Short answers no longer have to wait for macOS to inspect a full block of text.
+• Planning uses one reasoning request for self-contained checklists and budgets. Plans involving outside tools keep the usual approval flow.
+• Code and quotations get clearer instructions to include the full function and preserve exact wording.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.1/Caelvyr-5.0.1.zip" length="10825296" type="application/octet-stream" sparkle:edSignature="9y5HNkXuUFLaYMwOnrGF8Qn5DTAbiqf7VEQgaLPjt0fccj2nBHp15H25nJPQuT6lx6329YiqhN1tU89H016yDA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.2/Caelvyr-5.0.2.zip" length="10859008" type="application/octet-stream" sparkle:edSignature="m5i5AtwQ5JCZCV/gh2LwgElex2NnPUli3Mo9Z1ugkV4k2FZpONDJX1qeg5JKAYv8F6Pqalo0nNnsiH16NcPmBQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: adlUxjEoxraWR43Gr6cBPsPUkXzO3jeVZ/YJBa0NtVglj4xUewWw9K+ZMyex1f5Kf2gJFcud4G787XRzPpJkAg==
-length: 2273
+edSignature: mGjN1bcl8c2evfYLFJfjnB17qw7H/eY+4YsP4PFqvdFHBA5+Nr5sAoWjpfazQhMCGr3XzG+lWUd1bK3HF0MLAA==
+length: 2291
 -->
