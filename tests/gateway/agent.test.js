@@ -359,13 +359,13 @@ const repair = "Fix the function that misses the last element: def count_items(s
 const line = content => delta({content}) + done;
 const correct = "def count_items(seq): return len(seq)";
 for (const wrong of ["def count_items(seq): return len(seq[:-1]) if seq else 0",
-                     "def count_items(seq): return len(seq[:-1])", "return len(seq[:-1])",
+                     "def count_items(seq): return len(seq[:-1])", "def count_items(seq): return len(seq[-1:])", "return len(seq[:-1])",
                      "def count_items(seq): return len( seq[ : -1 ] )", "def count_items(items): return len(items)"]) {
   test("revise an incomplete repair before displaying it — " + wrong, async t => {
     const {calls,res,settlement} = await chat(t, [line(wrong),line(correct)], "csAgent", primaryHandler, "test", repair, false, "pythonRepair");
     assert.equal(calls.length,2);
     assert.ok(calls.every(c=>!c.tools));
-    assert.deepEqual(calls[0].reasoning,{effort:"none"});
+    assert.equal(calls[0].reasoning,undefined);
     assert.equal(calls[1].reasoning,undefined);
     assert.equal(res.output,correct);
     assert.equal(settlement.p_input_tokens + settlement.p_output_tokens,16);
@@ -452,7 +452,7 @@ for (const response of ["return len(seq)", "```python\n" + correct + "\n```"]) {
   test("complete a one-line code reply without another inference — " + response.slice(0,12), async t => {
     const {res,calls} = await chat(t,[line(response)],"csAgent",primaryHandler,"test",repair,false,"pythonRepair");
     assert.equal(calls.length,1);
-    assert.deepEqual(calls[0].reasoning,{effort:"none"});
+    assert.equal(calls[0].reasoning,undefined);
     assert.equal(res.output,correct);
     assert.match(res.headers["Server-Timing"], /first_text;dur=/);
   });
@@ -475,22 +475,33 @@ for (const [file, question, expected] of [
   });
 }
 
-test("quick tool selection preserves tools and restores reasoning on follow-up", async t => {
+test("explicit calculator requests retain normal reasoning throughout", async t => {
   const {calls,res} = await chat(t,[calc("once"),answer],"csAgent",primaryHandler,"test","Use calculate to multiply six by seven.");
-  assert.deepEqual(calls[0].reasoning,{effort:"none"});
+  assert.equal(calls[0].reasoning,undefined);
   assert.ok(calls[0].tools.length > 0);
   assert.equal(calls[1].reasoning,undefined);
   assert.equal(executions,1);
   assert.equal(res.output,"42");
 });
 
-test("a rejected quick step drops unsupported options without repeating actions", async t => {
-  const {calls,res} = await chat(t,[rejected("Bad Request"),calc("once"),answer],"csAgent",primaryHandler,"test","Call calculate with 6*7.");
+test("a simple repair drops the quick option after a provider rejection", async t => {
+  const prompt = "Fix def product(x,y): return x+y. Multiply the inputs. One line.";
+  const {calls,res} = await chat(t,[rejected("Bad Request"),line("def product(x,y): return x*y")],"csAgent",primaryHandler,"test",prompt,false,"pythonRepair");
   assert.deepEqual(calls[0].reasoning,{effort:"none"});
   assert.equal(calls[1].reasoning,undefined);
-  assert.deepEqual(calls[1].tools,calls[0].tools);
-  assert.equal(executions,1);
-  assert.equal(res.output,"42");
+  assert.equal(res.output,"def product(x,y): return x*y");
+});
+
+test("quote the only top-level heading without a second model call", async t => {
+  const {calls,res} = await chat(t,[readFile("notes.md")],"csAgent",primaryHandler,"test","Use github_public_read to read notes.md. Return the exact heading including the Markdown hash sign, nothing else.");
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].reasoning,undefined);
+  assert.equal(res.output,"# Test 2");
+});
+
+test("restore heading markup only when it matches the source", async t => {
+  const {res}=await chat(t,[readFile("notes.md"),line("**Test 2**\nOther")],"csAgent",primaryHandler,"test","Return the exact heading and summarize.");
+  assert.equal(res.output,"# Test 2\nOther");
 });
 
 test("reject the guarded slice observed during the fast Python trial", async t => {

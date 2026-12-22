@@ -376,7 +376,7 @@ function headingFilter(messages) {
   if (typeof prompt !== "string" || !/\b(?:exact|verbatim|literal)\b/i.test(prompt) ||
       !/\bheadings?\b/i.test(prompt)) return;
   const headings = new Map();
-  const key = line => line.trimEnd().replace(/[\u00a0\u202f]/g, " ");
+  const key = line => line.trimEnd().replace(/^#{1,6}\s+/, "").replace(/^\*\*(.+)\*\*$/, "$1").replace(/[\u00a0\u202f]/g, " ");
   for (const m of messages) {
     if (m.role !== "tool" || m.name !== "github_public_read") continue;
     for (const line of m.content.split(/\r?\n/)) {
@@ -393,7 +393,7 @@ function headingFilter(messages) {
     held = "";
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      if ((!i && prefix && !prefix.endsWith("\n")) || !line.startsWith("#") || line.length > 512) continue;
+      if ((!i && prefix && !prefix.endsWith("\n")) || !(line.startsWith("#") || line.startsWith("*")) || line.length > 512) continue;
       if (!final && i === lines.length - 1) {
         held = line;
         lines[i] = "";
@@ -564,8 +564,9 @@ async function runPythonRepair(payload, signal, onResponse) {
   // Start small. Restore the model's normal reasoning for a second attempt
   // only if the first answer fails validation. Keep the same retry budget.
   const send = completionSender(payload, signal, onResponse);
-  const first = await send({}, true);
   const prompt = payload.messages.at(-1).content.split("\n").at(-1);
+  // Indexing and slicing fixes need boundary reasoning even for a one-line answer.
+  const first = await send({}, !prompt.includes("["));
   if (prompt.length > 4096) return first;
   const original = /\bdef\s+([A-Za-z_]\w*)\s*\([^()\n]*\)\s*:\s*return\s+([^\n`]+?)(?=\.(?:\s|$)|\n|`|$)/.exec(prompt);
   if (!original) return first;
@@ -588,9 +589,17 @@ async function runPythonRepair(payload, signal, onResponse) {
     if (normalize(header) !== normalize(signature)) return true;
     const before = original[2].trim();
     const after = candidate[2].trim();
+    // Moving an off-by-one slice to the other end still omits elements.
+    const fullSequence = /\b(?:skip\w*|miss\w*|exclud\w*|includ\w*)\b.{0,40}\b(?:first|last|every)\b/i.test(prompt);
+    const reduction = /^(sum|len|min|max)\((\w+)\[(?::-1|1:)\]\)$/.exec(normalize(before));
+    if (fullSequence && reduction && !/\b(?:except|ignore|omit|only the|all but)\b/i.test(prompt)) {
+      const expr = normalize(after.split(/\s+if\s+/)[0]);
+      const source = reduction[1] + "(" + reduction[2];
+      if ([":-1","1:","-1:",":1"].some(slice => expr === source + "[" + slice + "])")) return true;
+    }
     // An added guard may itself be a legitimate repair for empty inputs.
-    return normalize(after) === normalize(before) || (normalize(after.split(/\s+if\s+/)[0]) === normalize(before) &&
-      /\b(?:skip\w*|miss\w*|exclud\w*|includ\w*)\b.{0,40}\b(?:first|last|every)\b/i.test(prompt));
+    return normalize(after) === normalize(before) ||
+      (fullSequence && normalize(after.split(/\s+if\s+/)[0]) === normalize(before));
   };
   if (first.toolCalls.length || (first.finishReason && first.finishReason !== "stop")) return first;
   first.content = unpack(first.content);
@@ -619,12 +628,7 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
 
   const send = completionSender(basePayload, signal, onResponse, onText);
   // Retain the tool definitions when returning tool results, even on the last step.
-  const prompt = sourceMessages.at(-1);
-  // The user has already named a read-only plugin. Skip extended reasoning
-  // for the initial selection only. No tool is forced or executed here.
-  const namedTool = prompt.role === "user" &&
-    /^(?:please )?(?:use|call|invoke) (?:the )?(?:github_public_read|search_selected_documents|calculate)\b/i.test(prompt.content.trimStart());
-  const complete = toolChoice => send({ messages, tools, tool_choice: toolChoice }, namedTool && !lastUpstream);
+  const complete = toolChoice => send({ messages, tools, tool_choice: toolChoice });
 
   for (let round = 0; round < MAX_AGENT_TOOL_ROUNDS; round += 1) {
     const completion = await complete("auto");
@@ -655,6 +659,20 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
           if (call.function.arguments.length > 4_096) throw new Error("Tool arguments are too large.");
           args = JSON.parse(call.function.arguments || "{}");
           result = await executeAgentTool(call.function.name, args, { messages: sourceMessages });
+          // When only the literal heading is requested, a unique H1 in the
+          // fetched file is the answer. No second model rewrite is needed.
+          const question = sourceMessages.at(-1)?.content;
+          if (call.function.name === "github_public_read" && args.action === "read_file" &&
+              completion.toolCalls.length === 1 && !completion.content.trim() && round === 0 &&
+              /^\s*(?:please )?(?:use|call) github_public_read\b/i.test(question) &&
+              /\b(?:return|give|copy) (?:only )?the exact (?:markdown )?heading(?: including the markdown hash sign)?(?:,? (?:nothing else|only))?[.!]?\s*$/i.test(question)) {
+            const titles = result.split(/\r?\n/).filter(line => /^# [^#]/.test(line));
+            if (titles.length === 1 && titles[0].length <= 512 &&
+                !/[<>\[\]\x00-\x1f]/.test(titles[0]) && !result.includes("[File excerpt truncated.]")) {
+              await onText(titles[0]);
+              return { content: titles[0], upstream: lastUpstream, usage };
+            }
+          }
         } catch (error) {
           result = `Tool error: ${error.message || "Invalid tool arguments."}`.slice(0, 500);
         }
