@@ -528,16 +528,35 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText) 
 
 // One recovery attempt per user turn, sharing its cancellation deadline,
 // usage reservation and tool history. Never restart the whole Agent loop.
-function completionSender(basePayload, signal, onResponse, onText) {
+function completionSender(basePayload, signal, onResponse, onText, agent = false) {
   let settings = { ...basePayload, provider: { only: ["nvidia"] } };
   let recovered = false;
   return async (step = {}, quick = false) => {
     // Quick selection is per step. Restore normal reasoning for follow-up
     // calculations and corrections, and drop unsupported options on a 400.
     let quickStep = quick && !recovered && settings.model === lightningModel;
-    const send = () => requestOpenRouterCompletion({
-      ...settings, ...step, ...(quickStep ? { reasoning: MODEL_ROUTES.fast.reasoning } : {}),
-    }, signal, onResponse, onText);
+    const send = async () => {
+      const payload = { ...settings, ...step, ...(quickStep ? { reasoning: MODEL_ROUTES.fast.reasoning } : {}) };
+      if (!agent || recovered) return requestOpenRouterCompletion(payload, signal, onResponse, onText);
+      // Bound only a silent connection. After ANY headers, even an error
+      // response, defer to normal streaming, policy and usage handling.
+      const deadline = new AbortController();
+      const timer = setTimeout(() => deadline.abort(), 15_000);
+      const attempt = AbortSignal.any([signal, deadline.signal]);
+      try {
+        return await requestOpenRouterCompletion(payload, attempt, (...args) => {
+          clearTimeout(timer);
+          onResponse?.(...args);
+        }, onText);
+      } catch (error) {
+        if (!signal.aborted && deadline.signal.aborted && error.name === "AbortError") {
+          throw completionError({ message: "No provider headers received" }, 504);
+        }
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
     try {
       return await send();
     } catch (error) {
@@ -563,13 +582,25 @@ function completionSender(basePayload, signal, onResponse, onText) {
 async function runPythonRepair(payload, signal, onResponse) {
   // Start small. Restore the model's normal reasoning for a second attempt
   // only if the first answer fails validation. Keep the same retry budget.
-  const send = completionSender(payload, signal, onResponse);
+  const send = completionSender(payload, signal, onResponse, undefined, true);
   const prompt = payload.messages.at(-1).content.split("\n").at(-1);
-  // Indexing and slicing fixes need boundary reasoning even for a one-line answer.
-  const first = await send({}, !prompt.includes("["));
-  if (prompt.length > 4096) return first;
-  const original = /\bdef\s+([A-Za-z_]\w*)\s*\([^()\n]*\)\s*:\s*return\s+([^\n`]+?)(?=\.(?:\s|$)|\n|`|$)/.exec(prompt);
-  if (!original) return first;
+  const original = prompt.length <= 4096 &&
+    /\bdef\s+([A-Za-z_]\w*)\s*\([^()\n]*\)\s*:\s*return\s+([^\n`]+?)(?=\.(?:\s|$)|\n|`|$)/.exec(prompt);
+  if (!original) return send({}, !prompt.includes("["));
+  // For an explicit whole-sequence reduction we can validate the fast
+  // answer against the original operation and argument. Other indexed
+  // code still gets the full reasoning pass from the start.
+  const reduction = /^def\s+\w+\s*\(\s*(\w+)\s*\)\s*:\s*return\s+(sum|len)\(\s*\1\s*\[\s*(:\s*-1|1\s*:)\s*\]\s*\)$/.exec(original[0]);
+  const whole = reduction && payload.messages.length === 2 && payload.messages[0].role === "system" &&
+    !/[\r\n]/.test(payload.messages.at(-1).content) &&
+    !/\b(?:except|ignore|omit|exclude\w*|only the|all but|filter|positive|negative|unique|distinct|without|instead|keep|preserve|nonzero|not|none|if|unless)\b/i.test(prompt) &&
+    (/\b(?:all|every) (?:elements?|items?|entries|values?|numbers?)\b/i.test(prompt) ||
+      (reduction[3].startsWith(":") ? /\b(?:skips?|misses|missing) (?:the )?last\b/i : /\b(?:skips?|misses|missing) (?:the )?first\b/i).test(prompt));
+  const firstStep = whole ? { messages: [
+    { role: "system", content: payload.messages[0].content + "\nFor a full-sequence sum or length, pass the original parameter directly to the same built-in. A slice can drop an endpoint. Keep the complete def header." },
+    payload.messages.at(-1),
+  ] } : {};
+  const first = await send(firstStep, whole || !prompt.includes("["));
   const signature = original[0].slice(0, original[0].length - original[2].length);
   const unpack = text => {
     const line = text.trim().replace(/^```(?:python|py)?\s*\n([^\n]+)\n```$/i, "$1").trim();
@@ -589,12 +620,20 @@ async function runPythonRepair(payload, signal, onResponse) {
     if (normalize(header) !== normalize(signature)) return true;
     const before = original[2].trim();
     const after = candidate[2].trim();
+    if (whole) {
+      // Accept a full slice too. Avoid a second generation just to remove
+      // a redundant copy, while rejecting partial slices and changed operations.
+      const [, arg, op] = reduction;
+      return !["", "[:]", "[0:]", "[:len(" + arg + ")]", "[0:len(" + arg + ")]"].some(
+        suffix => normalize(after) === op + "(" + arg + suffix + ")"
+      );
+    }
     // Moving an off-by-one slice to the other end still omits elements.
     const fullSequence = /\b(?:skip\w*|miss\w*|exclud\w*|includ\w*)\b.{0,40}\b(?:first|last|every)\b/i.test(prompt);
-    const reduction = /^(sum|len|min|max)\((\w+)\[(?::-1|1:)\]\)$/.exec(normalize(before));
-    if (fullSequence && reduction && !/\b(?:except|ignore|omit|only the|all but)\b/i.test(prompt)) {
+    const sliced = /^(sum|len|min|max)\((\w+)\[(?::-1|1:)\]\)$/.exec(normalize(before));
+    if (fullSequence && sliced && !/\b(?:except|ignore|omit|only the|all but)\b/i.test(prompt)) {
       const expr = normalize(after.split(/\s+if\s+/)[0]);
-      const source = reduction[1] + "(" + reduction[2];
+      const source = sliced[1] + "(" + sliced[2];
       if ([":-1","1:","-1:",":1"].some(slice => expr === source + "[" + slice + "])")) return true;
     }
     // An added guard may itself be a legitimate repair for empty inputs.
@@ -603,7 +642,7 @@ async function runPythonRepair(payload, signal, onResponse) {
   };
   if (first.toolCalls.length || (first.finishReason && first.finishReason !== "stop")) return first;
   first.content = unpack(first.content);
-  if (!/^(?:def\s|return\s)/.test(first.content) || !needsRevision(first.content)) return first;
+  if ((!whole && !/^(?:def\s|return\s)/.test(first.content)) || !needsRevision(first.content)) return first;
   const messages = [
     ...payload.messages,
     { role: "assistant", content: first.content },
@@ -626,9 +665,20 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
   let lastUpstream = null;
   const usage = { inputTokens: 0, outputTokens: 0, exact: true };
 
-  const send = completionSender(basePayload, signal, onResponse, onText);
+  const send = completionSender(basePayload, signal, onResponse, onText, true);
   // Retain the tool definitions when returning tool results, even on the last step.
   const complete = toolChoice => send({ messages, tools, tool_choice: toolChoice });
+
+  // Only copy raw calculator outputs when both the count and order
+  // were requested. Never shortcut a mixed tool run or a partial answer.
+  const prompt = sourceMessages.at(-1);
+  const question = prompt.role === "user" && prompt.content.length <= 512 ? prompt.content.trim() : "";
+  const count = /^(?:please )?(?:use|call) calculate (twice|thrice|[234] times)\b/i.exec(question)?.[1].toLowerCase();
+  const requested = count === "twice" ? 2 : count === "thrice" ? 3 : Number(count?.[0]);
+  const numbers = [];
+  let numbersOnly = Number.isInteger(requested) &&
+    !/\b(?:explain|steps|why|show|sort|reverse|labels?|format|round|json|markdown|table|checklist|plan|then use|also)\b|[\n\r]/i.test(question) &&
+    /[.!] (?:report|return|give|list) (?:only )?(?:both |all |the )?(?:exact )?(?:integers|results|numbers) in (?:call )?order[.!]?(?: no (?:other tools|desktop actions)[.!]?)?$/i.test(question);
 
   for (let round = 0; round < MAX_AGENT_TOOL_ROUNDS; round += 1) {
     const completion = await complete("auto");
@@ -638,6 +688,7 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
     usage.exact = usage.exact && completion.usage.exact;
     if (!completion.toolCalls.length) return { content: completion.content, upstream: lastUpstream, usage };
 
+    if (completion.content) numbersOnly = false;
     messages.push({
       role: "assistant",
       content: completion.content || "",
@@ -677,6 +728,11 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
           result = `Tool error: ${error.message || "Invalid tool arguments."}`.slice(0, 500);
         }
       }
+      if (numbersOnly && call.function.name === "calculate" && /^-?\d{1,15}$/.test(result)) {
+        numbers.push(String(result));
+      } else {
+        numbersOnly = false;
+      }
       messages.push({
         role: "tool",
         tool_call_id: call.id,
@@ -685,6 +741,11 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
       });
     }
 
+    if (numbersOnly && numbers.length === requested && toolsExecuted === requested) {
+      const content = numbers.join(", ");
+      await onText(content);
+      return { content, upstream: lastUpstream, usage };
+    }
     if (toolsExecuted >= MAX_AGENT_TOOL_CALLS || round + 1 === MAX_AGENT_TOOL_ROUNDS) break;
   }
 
@@ -769,7 +830,12 @@ module.exports = async function handler(req, res) {
     // A one-number answer can still require multi-step reasoning over history.
     if (planOnly || replyStyle === "dollars") {
       route.model = precisionModel;
-      route.reasoning = MODEL_ROUTES.thinker.reasoning;
+      // Keep Precision for numeric work. Short standalone plans can ask
+      // for less hidden reasoning without turning it off for calculations.
+      const shortPlan = planOnly && payload.messages.length === 2 &&
+        payload.messages[1].role === "user" && payload.messages[1].content.length <= 600 &&
+        !/[\r\n]/.test(payload.messages[1].content);
+      route.reasoning = shortPlan ? { effort: "low", exclude: true } : MODEL_ROUTES.thinker.reasoning;
     } else if (replyStyle === "plain" && route.model === lightningModel) {
       route.reasoning = MODEL_ROUTES.fast.reasoning;
     }
@@ -895,7 +961,7 @@ module.exports = async function handler(req, res) {
         } else if (route.mode === "agent" && !singleResponse) {
           completion = await runAgentLoop(openRouterPayload, payload.messages, controller.signal, onUpstreamResponse, streamText);
         } else {
-          completion = await completionSender(openRouterPayload, controller.signal, onUpstreamResponse, streamText)();
+          completion = await completionSender(openRouterPayload, controller.signal, onUpstreamResponse, streamText, route.mode === "agent")();
         }
         upstream = completion.upstream;
         if (!streamedText && !completion.content) {

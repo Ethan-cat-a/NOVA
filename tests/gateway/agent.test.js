@@ -50,6 +50,11 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
         calls.push(JSON.parse(body));
         result = replies.shift();
         assert.ok(result, "unexpected upstream call");
+        if (result.stalled) {
+          options.signal.addEventListener("abort", () => r.emit("error", new DOMException("Timed out", "AbortError")), { once: true });
+          result.stalled();
+          return;
+        }
       } else {
         assert.equal(url.hostname, "account.invalid");
         if (url.pathname === "/auth/v1/user") result = { id: "guest", is_anonymous: true };
@@ -325,6 +330,7 @@ test("opt-in Agent planning uses one tool-free call and still meters Agent", asy
   assert.equal(calls.length, 1);
   assert.equal(calls[0].tools, undefined);
   assert.match(calls[0].model, /super-vl:free$/);
+  assert.deepEqual(calls[0].reasoning, {effort:"low",exclude:true});
   assert.equal(reservation.p_model_id ?? reservation.p_mode, reservation.p_model_id ? "caelvyr/agent" : "agent");
   assert.equal(res.output, "42");
 });
@@ -365,7 +371,7 @@ for (const wrong of ["def count_items(seq): return len(seq[:-1]) if seq else 0",
     const {calls,res,settlement} = await chat(t, [line(wrong),line(correct)], "csAgent", primaryHandler, "test", repair, false, "pythonRepair");
     assert.equal(calls.length,2);
     assert.ok(calls.every(c=>!c.tools));
-    assert.equal(calls[0].reasoning,undefined);
+    assert.deepEqual(calls[0].reasoning,{effort:"none"});
     assert.equal(calls[1].reasoning,undefined);
     assert.equal(res.output,correct);
     assert.equal(settlement.p_input_tokens + settlement.p_output_tokens,16);
@@ -452,7 +458,7 @@ for (const response of ["return len(seq)", "```python\n" + correct + "\n```"]) {
   test("complete a one-line code reply without another inference — " + response.slice(0,12), async t => {
     const {res,calls} = await chat(t,[line(response)],"csAgent",primaryHandler,"test",repair,false,"pythonRepair");
     assert.equal(calls.length,1);
-    assert.equal(calls[0].reasoning,undefined);
+    assert.deepEqual(calls[0].reasoning,{effort:"none"});
     assert.equal(res.output,correct);
     assert.match(res.headers["Server-Timing"], /first_text;dur=/);
   });
@@ -512,4 +518,102 @@ test("reject the guarded slice observed during the fast Python trial", async t =
   assert.equal(calls.length,2);
   assert.equal(calls[1].reasoning,undefined);
   assert.equal(res.output,fixed);
+});
+
+test("long plans and supplied context retain full reasoning", async t => {
+  const {calls}=await chat(t,[answer],"csAgent",primaryHandler,"plan","Priorities\nMake a plan",true);
+  assert.deepEqual(calls[0].reasoning,{enabled:true,exclude:true});
+  assert.equal(calls[0].tools,undefined);
+});
+
+test("recover a silent Agent connection once before headers", async t => {
+  t.mock.timers.enable({apis:["setTimeout"]});
+  const stalled = () => t.mock.timers.tick(15001);
+  const {calls,res}=await chat(t,[{stalled},answer],"csAgent",primaryHandler,"plan","Make a plan",true);
+  assert.equal(calls.length,2);
+  assert.equal(res.output,"42");
+  assert.match(calls[1].model,/lightning:free$/);
+  assert.equal(calls[1].tools,undefined);
+});
+
+test("a stalled follow-up reuses existing tool results once", async t => {
+  t.mock.timers.enable({apis:["setTimeout"]});
+  const stalled = () => t.mock.timers.tick(15001);
+  const {calls,res}=await chat(t,[calc("one"),{stalled},answer],"csAgent",primaryHandler);
+  assert.equal(executions,1);
+  assert.deepEqual(calls[1],calls[2]);
+  assert.equal(res.output,"42");
+});
+
+test("fast full-sequence repairs reject a different operation", async t => {
+  const input="Fix this function that skips the first item: def add(items): return sum(items[1:]). One line.";
+  const expected="def add(items): return sum(items)";
+  const {calls,res}=await chat(t,[line("def add(items): return len(items)"),line(expected)],"csAgent",primaryHandler,"test",input,false,"pythonRepair");
+  assert.deepEqual(calls[0].reasoning,{effort:"none"});
+  assert.equal(calls[0].messages.length,2);
+  assert.equal(calls[1].reasoning,undefined);
+  assert.equal(res.output,expected);
+});
+
+for (const question of ["Keep skipping the last item.", "Sum all elements except the first.", "Only sum positive values.", "Fix empty input."]) {
+  test("retain boundary reasoning for " + question, async t => {
+    const input = "Fix def total(xs): return sum(xs[:-1]). " + question;
+    const {calls}=await chat(t,[line("def total(xs): return sum(xs[1:])")],"csAgent",primaryHandler,"test",input,false,"pythonRepair");
+    assert.equal(calls[0].reasoning,undefined);
+  });
+}
+
+const ordered = "Use calculate twice. Multiply 6 by 7, then add 3. Report both exact integers in order.";
+test("raw ordered calculator results need no final rewrite", async t => {
+  const next = calc("two").replace("6*7","42+3");
+  const {calls,res}=await chat(t,[calc("one"),next],"csAgent",primaryHandler,"test",ordered);
+  assert.equal(calls.length,2);
+  assert.equal(executions,2);
+  assert.equal(res.output,"42, 45");
+});
+for (const [name,prompt,step] of [
+  ["fraction",ordered,calc("two").replace("6*7","42/4")],
+  ["invalid",ordered,calc("two").replace("6*7","invalid")],
+  ["explanation",ordered+" Explain why.",calc("two")],
+]) test("retain final synthesis for " + name, async t => {
+  const {calls,res}=await chat(t,[calc("one"),step,answer],"csAgent",primaryHandler,"test",prompt);
+  assert.equal(calls.length,3);
+  assert.equal(res.output,"42");
+});
+
+test("revise a fast answer that still skips the first item", async t => {
+  const input="Fix this function that skips the first item: def add(items): return sum(items[1:]). One line.";
+  const expected="def add(items): return sum(items)";
+  const {calls,res}=await chat(t,[line("def add(items): return sum(items[1:])"),line(expected)],"csAgent",primaryHandler,"test",input,false,"pythonRepair");
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].reasoning,undefined);
+  assert.equal(res.output,expected);
+});
+
+test("accept a full-length slice without a second call", async t => {
+  const fixed="def count_items(seq): return len(seq[:len(seq)])";
+  const {calls,res}=await chat(t,[line(fixed)],"csAgent",primaryHandler,"test",repair,false,"pythonRepair");
+  assert.equal(calls.length,1);
+  assert.equal(res.output,fixed);
+});
+
+test("never stop before the requested number of calculator results", async t => {
+  const prompt="Use calculate 3 times. Multiply pairs of values. Return all results in order.";
+  const {calls,res}=await chat(t,[calc("one"),calc("two"),answer],"csAgent",primaryHandler,"test",prompt);
+  assert.equal(calls.length,3);
+  assert.equal(res.output,"42");
+});
+
+test("a second wrong operation cannot pass as a corrected length", async t => {
+  const wrong = line("def count_items(seq): return sum(seq)");
+  const {calls,res}=await chat(t,[wrong,wrong],"csAgent",primaryHandler,"test",repair,false,"pythonRepair");
+  assert.equal(calls.length,2);
+  assert.match(res.output,/couldn't verify/);
+});
+
+test("a rejected quick slice repair gets one ordinary retry", async t => {
+  const {calls,res}=await chat(t,[rejected("Bad Request"),line(correct)],"csAgent",primaryHandler,"test",repair,false,"pythonRepair");
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].reasoning,undefined);
+  assert.equal(res.output,correct);
 });

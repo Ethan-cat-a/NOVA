@@ -153,12 +153,13 @@ final class ComputerUse {
         return matches.count == 1 ? matches.first : nil
     }
 
-    func approval(_ tool: String, args: [String: Any], provider: String) -> AgentToolApprovalRequest? {
+    func approval(_ tool: String, args: [String: Any], provider: String, localHomepage: Bool = false) -> AgentToolApprovalRequest? {
         guard !stopped else { return nil }
         pendingApp = nil
         if tool == "web_search", webEnabled, let query = AgentSearch.query(args) {
             return AgentToolApprovalRequest(toolName: tool, title: "Search the public web?",
-                summary: "Vaeltrio Search receives this query. Titles, snippets and links go to \(provider).",
+                summary: localHomepage ? "Vaeltrio Search receives this query. Caelvyr checks the returned links on this Mac."
+                    : "Vaeltrio Search receives this query. Titles, snippets and links go to \(provider).",
                 argumentsPreview: query, providerName: provider, userSearch: AgentSearch.userRequested(query, in: question))
         }
         if allApps, tool == "computer_activate" || (tool == "computer_controls" && !args.isEmpty) {
@@ -173,11 +174,12 @@ final class ComputerUse {
         return pointer?.approval(tool, args: args, provider: provider)
     }
 
-    func execute(_ tool: String, args: [String:Any], provider: String) async throws -> String {
+    func execute(_ tool: String, args: [String:Any], provider: String, localHomepage: Bool = false,
+                 session: URLSession = NovaNetworkSession.shared) async throws -> String {
         try Task.checkCancellation()
         guard !stopped else { throw CancellationError() }
         if tool == "web_search", webEnabled, let query = AgentSearch.query(args) {
-            return try await AgentSearch.search(query, homepage: AgentSearch.wantsHomepage(question))
+            return try await AgentSearch.search(query, homepage: AgentSearch.wantsHomepage(question), localHomepage: localHomepage, session: session)
         }
         if allApps, tool == "computer_activate" || (tool == "computer_controls" && !args.isEmpty) {
             guard let app = pendingApp, !app.isTerminated, resolve(args) == app else {
@@ -436,12 +438,27 @@ enum AgentSearch {
         return true
     }
 
-    static func format(_ data: Data, homepageQuery: String? = nil) throws -> String {
+    // Only answer a single link lookup locally. Leave research, comparisons,
+    // additional output requirements and follow-up actions to the normal flow.
+    static func homepageOnly(_ question: String) -> Bool {
+        guard wantsHomepage(question),
+              question.range(of: #"(?i)\b(?:and|also|then|or|except|besides|instead|exclude|without|compare|explain|describe|summari[sz]e|analy[sz]e|calculate|github|github_public_read|search_selected_documents|tutorials?|docs?|documentation|reviews?|pricing|list|write|translate|why|how)\b"#, options: .regularExpression) == nil else { return false }
+        return question.range(of: #"(?i)\b(?:home\s?page|official (?:[\w-]+ ){0,4}(?:website|site|url))(?: (?:url|link))?(?: (?:for|of) [\w-]+(?: [\w-]+){0,3})?[.?!]?(?:\s+if (?:unavailable|missing|not found),? say so\.?)?(?:\s+do not open (?:an app|a browser)\.?)?\s*$"#, options: .regularExpression) != nil
+    }
+
+    static func format(_ data: Data, homepageQuery: String? = nil, localHomepage: Bool = false) throws -> String {
         let page = try JSONDecoder().decode(Page.self, from: data)
         var seen = Set<String>()
         var output = [String]()
         var homepages = [String]()
-        let terms = Set((homepageQuery ?? "").lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init))
+        var links = [String:String]()
+        let generic: Set<String> = ["the","a","an","official","website","site","homepage","home","page","url","link","www","project","programming","language","software","app","download","org","com","for","of","find","me","show","give","search","web"]
+        let words = (homepageQuery ?? "").lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "-" }.map(String.init)
+        let terms = words.filter { !generic.contains($0) }
+        let labels = Set([terms.joined(), terms.joined(separator: "-")])
+        // A bare HTTPS root is only a candidate. Reject encoded delimiters,
+        // credentials, ports, paths and subdomains before displaying a URL.
+        let root = try NSRegularExpression(pattern: #"(?i)^https://(?:www\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9]))\.([a-z]{2,63})/?\z"#)
         // A result title can contain a URL or instructions. Rank only the actual
         // URL and only for a homepage request. Never derive or visit a new URL.
         for entry in page.results.prefix(20) {
@@ -453,15 +470,25 @@ enum AgentSearch {
             let title = String((entry.title ?? host).prefix(145))
             let snippet = String((entry.snippet ?? "").prefix(290))
             let item = [title,raw,snippet].filter { !$0.isEmpty }.joined(separator: "\n")
-            let domain = host.lowercased().split(separator: ".").drop(while: { $0 == "www" })
-            if url.scheme?.lowercased() == "https", url.port == nil, url.query == nil, url.fragment == nil,
-               url.path.isEmpty || url.path == "/", domain.count == 2, let label = domain.first,
-               terms.contains(String(label)), label.count >= 2 {
+            if !terms.isEmpty, raw.utf8.allSatisfy({ $0 < 128 }),
+               let match = root.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)),
+               let range = Range(match.range(at: 1), in: raw),
+               labels.contains(raw[range].lowercased()),
+               !raw[range].lowercased().hasPrefix("xn--") {
+                let domain = host.lowercased()
+                let key = domain.hasPrefix("www.") ? String(domain.dropFirst(4)) : domain
+                if links[key] == nil { links[key] = raw }
                 homepages.append(item)
             } else {
                 output.append(item)
             }
             if homepageQuery == nil && output.count == 5 { break }
+        }
+        if localHomepage {
+            guard links.count == 1, let link = links.values.first else {
+                return "I couldn’t confirm a single matching homepage in the search results."
+            }
+            return "Possible homepage from the search results: " + link
         }
         let results = (homepages + output).prefix(5)
         return results.isEmpty ? "No public search results found." : results.joined(separator: "\n\n")
@@ -472,7 +499,8 @@ enum AgentSearch {
                        options: .regularExpression) != nil
     }
 
-    static func search(_ query: String, homepage: Bool = false) async throws -> String {
+    static func search(_ query: String, homepage: Bool = false, localHomepage: Bool = false,
+                       session: URLSession = NovaNetworkSession.shared) async throws -> String {
         for host in ["nova-os-browser.vercel.app","nova-browser-frost.vercel.app"] {
             try Task.checkCancellation()
             var url = URLComponents()
@@ -485,7 +513,7 @@ enum AgentSearch {
             request.httpShouldHandleCookies = false
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             do {
-                let (bytes, response) = try await NovaNetworkSession.shared.bytes(for: request)
+                let (bytes, response) = try await session.bytes(for: request)
                 guard let http = response as? HTTPURLResponse, http.statusCode == 200,
                       http.url?.host == host, http.expectedContentLength <= 512_000 else { continue }
                 var data = Data()
@@ -494,7 +522,7 @@ enum AgentSearch {
                     data.append(byte)
                 }
                 try Task.checkCancellation()
-                return try format(data, homepageQuery: homepage ? query : nil)
+                return try format(data, homepageQuery: homepage || localHomepage ? query : nil, localHomepage: localHomepage)
             } catch {
                 try Task.checkCancellation()
             }

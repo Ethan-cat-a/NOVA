@@ -154,6 +154,40 @@ enum AgentRunTests {
         precondition(homepage.hasPrefix("Example\nhttps://www.example.org/") && !homepage.contains("@other.host"))
         precondition(AgentSearch.wantsHomepage("Find the official Example project website"))
         precondition(!AgentSearch.wantsHomepage("Find an Example tutorial"))
+        let lookup = "Use web_search with the exact query Example programming language. From the returned sources give the URL of the official Example language website. If unavailable, say so. Do not open an app."
+        precondition(AgentSearch.homepageOnly(lookup))
+        precondition(AgentSearch.homepageOnly("Search the web for Example. Give me the official project homepage."))
+        for other in ["Compare Example with its official website", "Search the web for Example. Summarize its homepage.",
+                      "Find the official site and its docs", "Search the web for Example. Give the homepage in JSON."] {
+            precondition(!AgentSearch.homepageOnly(other))
+        }
+        let missing = #"{"results":[{"title":"Example homepage https://example.org/","url":"https://docs.example.org/"},{"url":"https://example.org/tutorial"},{"url":"https://language.org/"},{"url":"https://example.org@other.org/"},{"url":"https://example.org/?fake"},{"url":"http://example.org/"},{"url":"https://example.org:443/"},{"url":"https://%65xample.org/"},{"url":"https://example.org/#foo"}]}"#
+        let ambiguous = #"{"results":[{"url":"https://example.com"},{"url":"https://example.org/"}]}"#
+        let unique = String(decoding:resultsPage, as:UTF8.self)
+        let computer = ComputerUse(target:nil, allApps:false, access:.unrestricted, question:lookup, stop:{})
+        let searchMessages = [messages[0],NovaAPIMessage(role:"user",content:lookup)]
+        for page in [missing, ambiguous, unique, "denied"] {
+            if page == "denied" { AgentFixture.set() } else { AgentFixture.set(page) }
+            text = ""
+            results = []
+            try await client.stream(messages:searchMessages, accessToken:"fixture", configuration:.init(), mode:.csAgent,
+                                    computer:computer, composerQuestion:lookup, onToolApproval:{ card in
+                precondition(card.argumentsPreview == "Example programming language" && card.summary.contains("on this Mac"))
+                return page == "denied" ? .deny : .allowOnce
+            },onToolActivity:{ results.append($0) }) { text += $0 }
+            precondition(results.count == 1 && !results[0].wasSentToProvider)
+            if page == "denied" {
+                precondition(text.contains("declined") && AgentFixture.requests.isEmpty)
+            } else {
+                precondition(AgentFixture.requests == [""])
+                if page == unique {
+                    precondition(text.hasSuffix("https://www.example.org/") && !text.contains("vendor"))
+                } else {
+                    precondition(text.contains("couldn’t confirm") && !text.contains("http"))
+                }
+            }
+        }
+        print("Approved homepage evidence, missing roots, ambiguity and local denial passed.")
         for query in ["Rewrite this: Hello!", "Please translate into German: Thanks.",
                       "Return the names in alphabetical order."] {
             precondition(AgentReplyStyle.select(query) == .plain)
