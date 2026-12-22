@@ -24,6 +24,8 @@ Rapid is weighted at 1×, Precision at 1.5×, and CS Agent at 2×. The gateway r
 
 ## Agent plugins
 
+Mac 5.0.2 can send `planOnly: true` for a self-contained Agent task. This selects a single Super VL reasoning response with no tool definitions and retains Agent metering. Other modes ignore this flag. The chat handler sends `X-Content-Type-Options: nosniff` and `Cache-Control: no-store, no-transform` so the Mac client can start displaying a plain-text response before the stream closes.
+
 CS Agent is the only mode that receives server tool definitions. The server-side plugin registry is in `agent/plugins.js`; each plugin declares OpenRouter function schemas and an executor. The current allowlist contains:
 
 - `calculate`: evaluates bounded arithmetic without using `eval` or executing code.

@@ -24,6 +24,87 @@ enum DesktopAgent {
     Desktop tools require fresh approval each time. Use terminal_inspect with command exactly 'ls -1p .', 'ls -lhp .', 'pwd' or 'df -h .' in a folder the user picks. For other Terminal output request share_from_app with app 'Terminal'. Use vaeltrio_search with query for a new Vaeltrio search or vaeltrio_page with no arguments for the current selection/article. For any app use open_app with app (the user chooses the installed app), share_from_app with app (user pastes text), or draft_for_app with app and text (user reviews and copies, never auto-sent). Never claim a draft was posted, pasted or saved. No other commands or arbitrary app control.
     """
 
+    // This path only sees a fresh composer submission. Never parse a transcript,
+    // attachment, tool result, saved preference or model response as user intent.
+    struct Request {
+        let name: String
+        let arguments: [String: Any]
+        init(_ name: String, _ arguments: [String: String] = [:]) {
+            self.name = name
+            self.arguments = arguments
+        }
+    }
+
+    static func explicitRequest(_ question: String, web: Bool, allApps: Bool, selectedApp: Bool = false) -> Request? {
+        let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.utf8.count <= 1400, !text.contains(where: \.isNewline) else { return nil }
+        let prefix = #"(?i)^(?:please\s+|can you\s+|could you\s+)?(?:use (?:the )?desktop tool to |request to )?"#
+        func match(_ pattern: String) -> [String]? {
+            guard let regex = try? NSRegularExpression(pattern: prefix + pattern),
+                  let result = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+            return (1..<result.numberOfRanges).map {
+                Range(result.range(at: $0), in: text).map { String(text[$0]) } ?? ""
+            }
+        }
+
+        let end = #"(?:[.?!](?:\s|$)|$)"#
+        let app = #"([\p{L}\p{N}][\p{L}\p{N} +_-]{0,65}?)"#
+        if let m = match(#"(?:open|launch)\s+"# + app + #"(?: on my mac)?(?: with (?:the|your) desktop tool)?"# + end) {
+            return Request("open_app", ["app":m[0]])
+        }
+        if let m = match(#"(?:ask me to )?(?:request|share|read|import) (?:the )?(?:selected )?text from "# + app + #"(?: using (?:the )?desktop app sharing tool)?"# + end) {
+            return Request("share_from_app", ["app":m[0]])
+        }
+        if let m = match(#"(?:use (?:the )?desktop draft tool to )?(?:prepare|create|write) (?:a )?"# + app + #" draft (?:with|containing) (?:the )?(?:exact )?(?:text )?['"“](.+?)['"”](?:[.?!]?(?:\s|$))"#) {
+            return Request("draft_for_app", ["app":m[0], "text":m[1]])
+        }
+        if match(#"use vaeltrio_page to (?:read|summarize|inspect) (?:my |the )?(?:active |current )?(?:tab|page|selection)(?: or selection)?"# + end) != nil {
+            return Request("vaeltrio_page")
+        }
+        if match(#"(?:read|request|summarize|inspect|share|show)(?: me)? (?:the |my )?(?:current |active )?vaeltrio (?:tab|page|selection|article)"# + end) != nil {
+            return Request("vaeltrio_page")
+        }
+
+        // Capture only the query, never the rest of a multi-sentence instruction.
+        let query = #"(?:(?:['"“]([^'"”]+)['"”])|(.+?))(?: now)?"# + end
+        let vaeltrio = #"(?:use (?:the )?vaeltrio search tool to search (?:for )?|search (?:in )?vaeltrio (?:for )?|(?:request|use) vaeltrio_search (?:with )?(?:the )?(?:exact )?query[: ]+)"#
+        let publicSearch = #"(?:search (?:the )?web (?:for )?|look up online |(?:request|use) web_search (?:with )?(?:the )?(?:exact )?query[: ]+)"#
+        for (pattern, name) in [(vaeltrio,"vaeltrio_search"),(publicSearch,web ? "web_search" : "vaeltrio_search")] {
+            if let m = match(pattern + query) {
+                let raw = m[0].isEmpty ? m[1] : m[0]
+                guard let term = AgentSearch.query(["query": raw]),
+                      term.range(of: #"(?i)\b(?:and then|then|unless|instead|do not|don't)\b"#, options:.regularExpression) == nil else { return nil }
+                return Request(name, ["query":term])
+            }
+        }
+        if selectedApp, match(#"(?:use computer_controls to )?show (?:me )?the (?:available )?controls in the selected app"# + end) != nil {
+            return Request("computer_controls")
+        }
+        if allApps, let m = match(#"(?:switch to|activate) "# + app + end) {
+            return Request("computer_activate", ["app":m[0]])
+        }
+        if allApps, let m = match(#"show (?:me )?(?:the )?controls (?:in|for) "# + app + end) {
+            return Request("computer_controls", ["app":m[0]])
+        }
+        if allApps, let m = match(#"(?:use computer_controls to )?(?:request|list|show|inspect) (?:the )?"# + app + #" controls"# + end) {
+            return Request("computer_controls", ["app":m[0]])
+        }
+        if match(#"(?:use (?:the )?(?:read-only )?(?:terminal_inspect|terminal inspection tool)|run |list (?:the )?(?:files|contents)\b|show (?:the )?files\b)"#) != nil,
+           text.range(of: #"[;&|<>$]|\b(?:unless|instead|except|without)\b"#,options:[.regularExpression,.caseInsensitive]) == nil {
+            let commands = Command.allCases.filter { command in
+                let literal = NSRegularExpression.escapedPattern(for: command.rawValue)
+                return text.range(of: #"(?:^|\s|['"\x60])"# + literal + #"(?=['"\x60]?([.?!]?(?:$|\s+(?:in|on|then|and|now)\b)))"#, options:[.regularExpression,.caseInsensitive]) != nil
+            }
+            if commands.count == 1 {
+                return Request("terminal_inspect", ["command":commands[0].rawValue])
+            }
+            if match(#"(?:use terminal_inspect to )?(?:list|show) (?:the )?(?:files|contents)(?: in (?:the |a |my )?(?:current |selected )?folder(?: I choose)?)?(?:,? then |[.?!]?$)"#) != nil {
+                return Request("terminal_inspect", ["command":Command.list.rawValue])
+            }
+        }
+        return nil
+    }
+
     static func approval(_ name: String, _ args: [String: Any], _ provider: String) -> AgentToolApprovalRequest? {
         func field(_ key: String, _ limit: Int) -> String? {
             guard let value = args[key] as? String, value.utf8.count <= limit,

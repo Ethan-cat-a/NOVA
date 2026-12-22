@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.0.1 by Cometbound · macOS 13 or later**
+**Caelvyr 5.0.2 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -308,6 +308,8 @@ Queries go to Vaeltrio Search even if you use Ollama. Agent receives up to five 
 
 ## Follow a plan and steer Agent
 
+For a plan that needs no outside information, try “Make a checklist for a workshop with 25 guests and a $200 budget.” Cloud Agent can produce the checklist and answer together. If you need it to use a tool, name the tool or source in your request.
+
 Try “Calculate the cost of 12 tickets at $18 each, then compare that with a $200 budget.” In **Caelvyr Agent**, look for **Plan** above the input during a regular reply. Word drafts and project patch reviews keep their own controls.
 
 - **Plan** opens a checklist and a timeline with the newest event first. Caelvyr builds a checklist from your request on your Mac. Compatible models can suggest more detailed steps in the same response. Checking a box records your own review. It never runs a tool or grants access.
@@ -317,6 +319,10 @@ Try “Calculate the cost of 12 tickets at $18 each, then compare that with a $2
 - Afterward, choose **Plan & activity** below the reply. The checklist and timeline last for this session. Retrying replaces them. The correction and partial reply remain in chat history.
 
 ## Let Agent use tools
+
+In Caelvyr Cloud, try “List the files in a folder”, “Read the active Vaeltrio tab” or “Ask me to share text from Notes”. Agent can recognize a fresh request on your Mac before contacting the model. These shortcuts use the text you type in chat. Attachments, saved preferences and earlier replies cannot trigger a shortcut by themselves. Your existing permissions still apply.
+
+When you decline, Agent stops that request. If an action cannot be verified, ask for that single action again. A simple Terminal listing can appear directly in chat after review. As with any chat message, later questions may include recent chat history.
 
 Choose **Caelvyr Agent** and open the paperclip → **Agent tools and permissions**. Pick a prompt starter, finish your request and send it. For example, try “Search Vaeltrio for the history of the printing press” or “Show the largest files in a folder I choose.”
 

@@ -32,7 +32,7 @@ const rejected = (raw, code = 400, provider_name = "Nvidia") => ({
   error: { code, message: "Provider returned error", metadata: { raw, provider_name } }
 });
 
-async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven") {
+async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven", planOnly) {
   executions = 0;
   const calls = [], reservations = [], settlements = [];
   t.mock.method(https, "request", (url, options, callback) => {
@@ -63,7 +63,7 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
     };
     return r;
   });
-  const req = Readable.from([Buffer.from(JSON.stringify({ messages: [
+  const req = Readable.from([Buffer.from(JSON.stringify({ planOnly, messages: [
     { role: "assistant", content: "Active response mode (" + mode + "): " + instruction },
     { role: "user", content: prompt }
   ] }))]);
@@ -77,6 +77,8 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
     end(v = "") { this.output += v; this.writableEnded = true; },
   });
   await handler(req, res);
+  assert.equal(res.headers["X-Content-Type-Options"], "nosniff");
+  if (res.statusCode === 200) assert.match(res.headers["Cache-Control"], /no-transform/);
   assert.equal(reservations.length, 1);
   assert.equal(settlements.length, 1);
   assert.equal(settlements[0].p_request_id, reservations[0].p_request_id);
@@ -311,4 +313,19 @@ for (const [name, parts, source, expected] of [
   const reply = parts.map(content => delta({content})).join("") + done;
   const {res} = await chat(t,[reply],"csAgent",primaryHandler,"test",block("notes.txt",source));
   assert.equal(res.output,expected);
+});
+
+test("opt-in Agent planning uses one tool-free call and still meters Agent", async t => {
+  const {calls, reservation, res} = await chat(t, [answer], "csAgent", primaryHandler, "plan", "Make a plan", true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].tools, undefined);
+  assert.match(calls[0].model, /super-vl:free$/);
+  assert.equal(reservation.p_model_id ?? reservation.p_mode, reservation.p_model_id ? "caelvyr/agent" : "agent");
+  assert.equal(res.output, "42");
+});
+
+test("planning cannot override another mode", async t => {
+  const {calls} = await chat(t, [answer], "fast", primaryHandler, "plan", "Make a plan", true);
+  assert.match(calls[0].model, /lightning:free$/);
+  assert.equal(calls[0].tools, undefined);
 });

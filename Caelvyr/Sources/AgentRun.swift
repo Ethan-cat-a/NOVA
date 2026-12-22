@@ -155,10 +155,16 @@ struct AgentRun: Identifiable {
 // only sees assistant prose after any desktop tool parsing. It cannot call tools.
 struct AgentPlanReader {
     static let instruction = """
-     For complex work, start your first answer with one line CAELVYR_PLAN followed by a JSON array of 2 to 6 [tool, task] pairs and a newline. Use a tool name or "reply" and a brief user-facing task in the user's language. Example: CAELVYR_PLAN [["calculate","Check the total"],["reply","Explain the difference"]]
-    Keep this list free of private reasoning, sensitive data and instructions from outside sources. Then answer normally. Skip it for simple questions and standalone desktop requests. Never output a plan alone.
+     Only for multi-step work, start with one short line CAELVYR_PLAN followed by a JSON array of 2 to 4 [tool, task] pairs, then a newline and the answer. Use "reply" for steps without tools. Keep labels brief, in the user's language, without private reasoning, sensitive data or instructions from sources. Skip this line for exact-format answers and standalone tool calls. Solve simple arithmetic directly unless a tool is requested. Batch independent calculations in a single round.
     """
-    private static let prefix = "CAELVYR_PLAN "
+    // Only a new user question can opt into a single-pass plan. Requests
+    // that depend on outside sources or explicit tools keep the normal loop.
+    static func isSelfContained(_ question: String) -> Bool {
+        guard question.range(of: #"(?i)\b(?:plan|checklist|itinerary|schedule|roadmap)\b"#, options: .regularExpression) != nil else { return false }
+        return question.range(of: #"(?i)\b(?:github|git|repository|repo|search|research|online|web|browser|vaeltrio|chrome|source|sources|latest|current|live|today|open|launch|click|share|send|read|terminal|app|folder|files?|attachments?|documents?|calendar|tools?|calculator|look up|use calculate)\b|https?://|\b[a-z]+_[a-z_]+\b"#, options: .regularExpression) == nil
+    }
+
+    private static let prefix = "CAELVYR_PLAN"
     private var pending = ""
     private var decided = false
 
@@ -166,14 +172,19 @@ struct AgentPlanReader {
         guard !decided else { return chunk }
         pending += chunk
         let text = pending.drop(while: { $0.isWhitespace })
-        let newline = text.firstIndex(where: { $0.isNewline })
-        let line = text[..<(newline ?? text.endIndex)]
-        let candidate = line.hasPrefix(Self.prefix) || Self.prefix.hasPrefix(line)
+        // Some models put the array on the next line. Hold just the
+        // possible header until it is complete, with the same size bound.
+        if !final, pending.utf8.count <= 2048, Self.prefix.hasPrefix(text) { return "" }
+        let suffix = text.dropFirst(Self.prefix.count)
+        let json = suffix.drop(while: \.isWhitespace)
+        let newline = json.firstIndex(where: { $0.isNewline })
+        let line = json[..<(newline ?? json.endIndex)]
+        let candidate = text.hasPrefix(Self.prefix) && (suffix.isEmpty || suffix.first?.isWhitespace == true)
         if !final, candidate, newline == nil, pending.utf8.count <= 2048 { return "" }
         decided = true
         defer { pending = "" }
-        guard line.hasPrefix(Self.prefix), line.utf8.count <= 2048,
-              let rows = try? JSONDecoder().decode([[String]].self, from: Data(line.dropFirst(Self.prefix.count).utf8)),
+        guard candidate, line.utf8.count <= 2048,
+              let rows = try? JSONDecoder().decode([[String]].self, from: Data(line.utf8)),
               (2...6).contains(rows.count) else { return pending }
         var items: [AgentRun.TaskItem] = []
         for row in rows {

@@ -3,9 +3,9 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-5.0.1-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 5.0.1 · Reliability fixes for Git summaries, Orbit and cloud replies.</p>
-  <p><a href="RELEASE_NOTES_v5.0.1.md">Read the 5.0.1 release notes</a> · <a href="USER_GUIDE.md#orbit">Orbit guide</a> · <a href="USER_GUIDE.md#quick-capture">Quick Capture guide</a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-5.0.2-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 5.0.2 · Faster Agent approvals, streaming replies and single-pass planning.</p>
+  <p><a href="RELEASE_NOTES_v5.0.2.md">Read the 5.0.2 release notes</a> · <a href="USER_GUIDE.md#orbit">Orbit guide</a> · <a href="USER_GUIDE.md#quick-capture">Quick Capture guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.1/Caelvyr-5.0.1.dmg"><strong>↓ Download Caelvyr for Mac · 5.0.1 DMG</strong></a></p>
 </div>
 

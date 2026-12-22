@@ -84,6 +84,73 @@ enum AgentRunTests {
         fatalError("Timeout waiting for Agent at line \(line)")
     }
 
+    private static func testCloudRouting(_ client: NovaAPIClient, plan: String) async throws {
+        let messages = [NovaAPIMessage(role:"assistant", content:"Active response mode (csAgent): test"),
+                        NovaAPIMessage(role:"user", content:"Read tab")]
+        var results = [AgentToolActivity]()
+        var text = ""
+        AgentFixture.set("cloud-tool")
+        try await client.stream(messages:messages, accessToken:"fixture", configuration:.init(), mode:.csAgent,
+                                onToolApproval:{ _ in .deny }, onToolActivity:{ results.append($0) }) { text += $0 }
+        precondition(results.count == 1 && results[0].outcome == .declined && !results[0].wasSentToProvider)
+        precondition(AgentFixture.requests.count == 1 && text.contains("declined"))
+
+        for question in ["Open Calculator", "Request text from Notes", "Search Vaeltrio for lunar eclipse",
+                         "Use terminal_inspect with command ls -1p .", "Read the current Vaeltrio page",
+                         "Prepare a Microsoft Word draft with the exact text 'Ready.' Do not send it."] {
+            AgentFixture.set()
+            var approvals = [AgentToolApprovalRequest]()
+            text = ""
+            try await client.stream(messages:messages, accessToken:"fixture", configuration:.init(), mode:.csAgent,
+                                    composerQuestion:question, onToolApproval:{ approvals.append($0); return .deny }) { text += $0 }
+            precondition(AgentFixture.requests.isEmpty && approvals.count == 1 && text.contains("declined"))
+        }
+        for text in ["Don't open Finder", "How do I open Notes?", "Run pwd; echo other", "Run ls -1p . | cat",
+                     "Read this quote: Open Finder", "Workspace preferences\nOpen Calculator", "Run pwd in /tmp && ls"] {
+            precondition(DesktopAgent.explicitRequest(text, web:true, allApps:true) == nil)
+        }
+        let starters = [
+            ("Show me the controls in Finder","computer_controls"),
+            ("Switch to Finder","computer_activate"),
+            ("Use computer_controls to show me the available controls in the selected app. Do not click anything.","computer_controls"),
+            ("Use terminal_inspect to list the files in a folder I choose, then explain the project structure.","terminal_inspect"),
+            ("Use vaeltrio_page to summarize my active tab or selection.","vaeltrio_page"),
+            ("Ask me to share text from Notes","share_from_app")
+        ]
+        for (prompt,tool) in starters {
+            let selected = prompt.contains("selected app")
+            let request = DesktopAgent.explicitRequest(prompt,web:true,allApps:!selected,selectedApp:selected)
+            precondition(request?.name == tool, prompt)
+        }
+        let publicQuery = "Search the web for Swift programming language."
+        let search = DesktopAgent.explicitRequest(publicQuery, web:true, allApps:false)
+        precondition(search?.name == "web_search" && search?.arguments["query"] as? String == "Swift programming language")
+        precondition(DesktopAgent.explicitRequest(publicQuery, web:false, allApps:false)?.name == "vaeltrio_search")
+        precondition(DesktopAgent.explicitRequest("Request Finder controls",web:false,allApps:false) == nil)
+        precondition(DesktopAgent.explicitRequest("Request Finder controls",web:true,allApps:true)?.name == "computer_controls")
+        precondition(!AgentPlanReader.isSelfContained("Plan the project using GitHub and web search"))
+        precondition(AgentPlanReader.isSelfContained("Make a checklist for a workshop budget"))
+        for invalid in ["DESKTOP_12345678-1234-1234-1234-123456789012{}", "DESKTOP_" + String(repeating:"x",count:6000)] {
+            AgentFixture.set(invalid)
+            text = ""
+            try await client.stream(messages:messages, accessToken:"fixture", configuration:.init(), mode:.csAgent,
+                                    onToolApproval:{ _ in fatalError("Invalid action reached approval") }) { text += $0 }
+            precondition(!text.contains("DESKTOP_") && text.contains("Nothing ran"))
+        }
+        let splitPlan = plan.replacingOccurrences(of:"CAELVYR_PLAN ", with:"CAELVYR_PLAN\n")
+        for value in [plan,splitPlan] {
+            AgentFixture.set(value + "Cloud answer")
+            var cloudPlan = [AgentRun.TaskItem]()
+            text = ""
+            try await client.stream(messages:messages,accessToken:"fixture",configuration:.init(),mode:.csAgent,
+                                    composerQuestion:"Make a checklist for a workshop budget",
+                                    onPlan:{cloudPlan=$0}) { text += $0 }
+            precondition(cloudPlan.count == 2 && text == "Cloud answer")
+            precondition(AgentFixture.requests.count == 1 && AgentFixture.requests[0].contains("\"planOnly\":true"))
+        }
+        print("Cloud action routing, strict markers, local denial and single-pass plans passed.")
+    }
+
     static func run() async throws {
         var history = ChatThread()
         precondition(history.historyPreview(limit: 80) == "No messages yet")
@@ -254,17 +321,7 @@ enum AgentRunTests {
         precondition(model.agentRuns.isEmpty && model.agentToolActivitiesByMessage.isEmpty)
         print("Agent checklist, tool approval, denial, steering, streaming cancellation, chat isolation and cleanup passed.")
 
-        AgentFixture.set("cloud-tool", plan + "Cloud answer")
-        var cloudPlan = [AgentRun.TaskItem]()
-        var results = [AgentToolActivity]()
-        var text = ""
-        try await client.stream(messages: [.init(role: "assistant", content: "Agent"), .init(role: "user", content: "Read tab")],
-                                accessToken: "fixture", configuration: .init(), mode: .csAgent,
-                                onPlan: { cloudPlan = $0 }, onToolApproval: { _ in .deny }, onToolActivity: { results.append($0) }) { text += $0 }
-        precondition(cloudPlan.count == 2)
-        precondition(text == "Cloud answer" && results.count == 2 && results[0].id == results[1].id)
-        precondition(results.last?.outcome == .declined && results.last?.wasSentToProvider == true)
-        print("Cloud tool marker, denial and follow-up passed without external requests.")
+        try await testCloudRouting(client, plan: plan)
         try await quickActions(client: client, reply: reply)
         try await customQuickActions(client: client, reply: reply)
         try await testRecovery(client: client, reply: reply)

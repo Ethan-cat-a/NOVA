@@ -500,6 +500,7 @@ final class NovaChatModel: ObservableObject {
         startRequest(
             prompt: requestPrompt,
             threadID: activeThreadID,
+            composerQuestion: question,
             existingUserMessageID: nil,
             displayContent: displayWithGit,
             isolateWordSource: isolateWordSource,
@@ -601,6 +602,7 @@ final class NovaChatModel: ObservableObject {
     private func startRequest(
         prompt: String,
         threadID: UUID,
+        composerQuestion: String? = nil,
         existingUserMessageID: UUID?,
         displayContent: String? = nil,
         responseMode: NovaMode? = nil,
@@ -774,6 +776,7 @@ final class NovaChatModel: ObservableObject {
                     mode: makeWordDocument ? .csAgent : requestMode,
                     enableAgentTools: desktopEnabled,
                     computer: computer,
+                    composerQuestion: desktopEnabled && apiPromptOverride == nil ? composerQuestion : nil,
                     onPlan: { [weak self] items in
                         guard !Task.isCancelled else { return }
                         self?.agentRuns[responseID]?.suggest(items)

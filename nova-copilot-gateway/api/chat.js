@@ -571,7 +571,9 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
 }
 
 module.exports = async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store");
+  // CFNetwork otherwise waits to sniff the first block of text/plain, often until EOF.
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Cache-Control", "no-store, no-transform");
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !OPENROUTER_API_KEY) {
     return sendJSON(res, 503, { error: "Caelvyr is not configured yet." });
   }
@@ -632,8 +634,15 @@ module.exports = async function handler(req, res) {
     if (validationError) return sendJSON(res, 400, { error: validationError });
 
     const route = routeForPayload(payload);
+    // A self-contained plan needs one reasoning response, not repeated tool
+    // rounds. Keep the Agent reservation, accounting and recovery machinery.
+    const planOnly = route.mode === "agent" && payload.planOnly === true && !payload.images;
+    if (planOnly) {
+      route.model = precisionModel;
+      route.reasoning = MODEL_ROUTES.thinker.reasoning;
+    }
     requestId = randomUUID();
-    const estimatedTokens = estimateReservationTokens(payload.messages, route.mode);
+    const estimatedTokens = estimateReservationTokens(payload.messages, planOnly ? "thinker" : route.mode);
     if (estimatedTokens > 250_000) {
       return sendJSON(res, 413, { error: "This request is too large to reserve its maximum usage safely. Shorten the conversation or selected files." });
     }
@@ -742,7 +751,7 @@ module.exports = async function handler(req, res) {
           if (!res.write(text)) await new Promise((resolve) => res.once("drain", resolve));
           streamedText = true;
         };
-        const completion = route.mode === "agent"
+        const completion = route.mode === "agent" && !planOnly
           ? await runAgentLoop(openRouterPayload, payload.messages, controller.signal, onUpstreamResponse, streamText)
           : await completionSender(openRouterPayload, controller.signal, onUpstreamResponse, streamText)();
         upstream = completion.upstream;
