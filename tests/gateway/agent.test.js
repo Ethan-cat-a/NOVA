@@ -335,7 +335,13 @@ for (const style of ["plain", "dollars"]) {
     const {calls, reservation, res} = await chat(t, [answer], "csAgent", primaryHandler, "test", "Reply only.", false, style);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].tools, undefined);
-    assert.deepEqual(calls[0].reasoning, {effort:"none"});
+    if (style === "dollars") {
+      assert.match(calls[0].model, /super-vl:free$/);
+      assert.deepEqual(calls[0].reasoning, {enabled:true,exclude:true});
+      assert.match(calls[0].messages[0].content, /check the arithmetic/);
+    } else {
+      assert.deepEqual(calls[0].reasoning, {effort:"none"});
+    }
     assert.equal(reservation.p_model_id, "caelvyr/agent");
     assert.equal(res.output, "42");
   });

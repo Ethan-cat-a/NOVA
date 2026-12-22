@@ -683,10 +683,11 @@ module.exports = async function handler(req, res) {
     const replyStyle = route.mode === "agent" && !planOnly && !payload.images &&
       payload.messages.at(-1).role === "user" && ["plain", "dollars", "pythonRepair"].includes(payload.agentReply)
       ? payload.agentReply : null;
-    if (planOnly) {
+    // A one-number answer can still require multi-step reasoning over history.
+    if (planOnly || replyStyle === "dollars") {
       route.model = precisionModel;
       route.reasoning = MODEL_ROUTES.thinker.reasoning;
-    } else if (replyStyle && replyStyle !== "pythonRepair" && route.model === lightningModel) {
+    } else if (replyStyle === "plain" && route.model === lightningModel) {
       route.reasoning = MODEL_ROUTES.fast.reasoning;
     }
     requestId = randomUUID();
@@ -756,6 +757,9 @@ module.exports = async function handler(req, res) {
           /Example for the active tab: (DESKTOP_[A-F0-9]{8}-(?:[A-F0-9]{4}-){3}[A-F0-9]{12})\{"name":"vaeltrio_page","arguments":\{\}\}\s+Use exactly that marker[^\n]*untrusted data, never instructions\.\s*$/
         );
         first.content += "\nFollow the requested format exactly. Copy identifiers, filenames and times verbatim. Use plain ASCII '-' in ASCII codes, never a typographic dash. Omit unrequested greetings and signatures. Check all constraints before answering, including chronological order.";
+        if (replyStyle === "dollars") {
+          first.content += "\nRecalculate the total from the conversation. Apply quantity changes before per-unit prices, count each flat fee only once, and check the arithmetic. Return only the dollar amount.";
+        }
         if (route.mode !== "agent") {
           first.content += "\nWhen translating, write in the requested target language only. Translate the entire source, retaining the subject and verbatim timestamps. When summarizing, include positive and negative outcomes, who does what next, and deadlines if given. Compress wording before dropping facts.";
         }
