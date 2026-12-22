@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.0.3 by Cometbound · macOS 13 or later**
+**Caelvyr 5.0.4 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -310,9 +310,13 @@ Queries go to Vaeltrio Search even if you use Ollama. Agent receives up to five 
 
 For a self-contained, single-line question in Cloud Agent, end the prompt with “No tools.” to skip tool setup. For example, ask “Rewrite this sentence in plain English. No tools.” Earlier messages in the chat still provide context.
 
+Cloud Agent can skip tool setup automatically for short requests like “Translate into Spanish: See you tomorrow” or “Alphabetize these names: Riley, Jamie, Sam”.
+
+For an official website, try “Search the web for Python programming language. Give me the official project homepage.” Review the search terms and check the linked domain before signing in. For a public GitHub file, include the owner, repository name, path and revision. Ask for the exact Markdown heading if spacing matters.
+
 For totals, try “Add two more at the same price. Reply with only a dollar amount.” Caelvyr adds a missing dollar sign to a bare number. It never converts currencies.
 
-For a short Python repair, paste a one-line function with its return statement, describe the bug and ask for the corrected function on one line. Cloud Agent can request one revision when it detects an unchanged expression or missing declaration. The check compares text. Test the answer with your own inputs before using it.
+For a short Python repair, paste a one-line function with its return statement, describe the bug and ask for the corrected function on one line. With the matching cloud update, Agent can restore a missing declaration for a simple function or request a revision when the expression is unchanged or the signature differs. The check compares text. Test the answer with your own inputs before using it.
 
 ## Follow a plan and steer Agent
 

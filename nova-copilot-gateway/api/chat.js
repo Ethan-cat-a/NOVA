@@ -369,8 +369,44 @@ function sourceCodeFilter(messages) {
   };
 }
 
+// For verbatim Markdown quotes use the actual file, never a guessed
+// replacement. Only hold a possible heading, even with split SSE frames.
+function headingFilter(messages) {
+  const prompt = messages.findLast(m => m.role === "user")?.content;
+  if (typeof prompt !== "string" || !/\b(?:exact|verbatim|literal)\b/i.test(prompt) ||
+      !/\bheadings?\b/i.test(prompt)) return;
+  const headings = new Map();
+  const key = line => line.trimEnd().replace(/[\u00a0\u202f]/g, " ");
+  for (const m of messages) {
+    if (m.role !== "tool" || m.name !== "github_public_read") continue;
+    for (const line of m.content.split(/\r?\n/)) {
+      if (!/^#{1,6}\s/.test(line) || line.length > 512) continue;
+      const k = key(line);
+      headings.set(k, headings.has(k) && headings.get(k) !== line ? null : line);
+    }
+  }
+  if (!headings.size) return;
+  let held = "";
+  return (prefix, chunk, final = false) => {
+    if ((prefix.slice(0, 128) + chunk).trimStart().startsWith("DESKTOP_")) return chunk;
+    const lines = (held + chunk).split("\n");
+    held = "";
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if ((!i && prefix && !prefix.endsWith("\n")) || !line.startsWith("#") || line.length > 512) continue;
+      if (!final && i === lines.length - 1) {
+        held = line;
+        lines[i] = "";
+      } else {
+        lines[i] = headings.get(key(line)) ?? line;
+      }
+    }
+    return lines.join("\n");
+  };
+}
+
 async function readOpenRouterCompletion(upstream, onText, messages) {
-  const filter = sourceCodeFilter(messages);
+  const filter = headingFilter(messages) || sourceCodeFilter(messages);
   const decoder = new StringDecoder("utf8");
   let pending = "";
   let content = "";
@@ -495,15 +531,21 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText) 
 function completionSender(basePayload, signal, onResponse, onText) {
   let settings = { ...basePayload, provider: { only: ["nvidia"] } };
   let recovered = false;
-  return async (step = {}) => {
-    const send = () => requestOpenRouterCompletion({ ...settings, ...step }, signal, onResponse, onText);
+  return async (step = {}, quick = false) => {
+    // Quick selection is per step. Restore normal reasoning for follow-up
+    // calculations and corrections, and drop unsupported options on a 400.
+    let quickStep = quick && !recovered && settings.model === lightningModel;
+    const send = () => requestOpenRouterCompletion({
+      ...settings, ...step, ...(quickStep ? { reasoning: MODEL_ROUTES.fast.reasoning } : {}),
+    }, signal, onResponse, onText);
     try {
       return await send();
     } catch (error) {
       if (recovered || signal.aborted || !error.retryable) throw error;
       // A format rejection requires a different payload. A transient provider
       // failure can repeat the same step if no text, usage or tool data arrived.
-      if (error.status === 400 && settings.model === lightningModel && !settings.reasoning) throw error;
+      if (error.status === 400 && settings.model === lightningModel && !settings.reasoning && !quickStep) throw error;
+      if (error.status === 400) quickStep = false;
       recovered = true;
       if (settings.model !== lightningModel || error.status === 400) {
         const { reasoning, ...rest } = settings;
@@ -519,30 +561,47 @@ function completionSender(basePayload, signal, onResponse, onText) {
 // code while copying the entire faulty expression into a new conditional.
 // Compare text only. Never run generated code or treat it as a tool request.
 async function runPythonRepair(payload, signal, onResponse) {
+  // Start small. Restore the model's normal reasoning for a second attempt
+  // only if the first answer fails validation. Keep the same retry budget.
   const send = completionSender(payload, signal, onResponse);
-  const first = await send();
+  const first = await send({}, true);
   const prompt = payload.messages.at(-1).content.split("\n").at(-1);
   if (prompt.length > 4096) return first;
   const original = /\bdef\s+([A-Za-z_]\w*)\s*\([^()\n]*\)\s*:\s*return\s+([^\n`]+?)(?=\.(?:\s|$)|\n|`|$)/.exec(prompt);
   if (!original) return first;
+  const signature = original[0].slice(0, original[0].length - original[2].length);
+  const unpack = text => {
+    const line = text.trim().replace(/^```(?:python|py)?\s*\n([^\n]+)\n```$/i, "$1").trim();
+    // A bare return can be completed without another inference when it is
+    // unambiguously the same simple function. Still check the expression.
+    if (/^return[ \t]+\S[^\r\n]*$/.test(line) && /^def\s+\w+\s*\(\s*\w+(?:\s*,\s*\w+)*\s*\)\s*:\s*return\s+$/.test(signature) &&
+        !/['"`;#]/.test(line)) {
+      return signature + line.replace(/^return[ \t]+/, "");
+    }
+    return line;
+  };
   const needsRevision = text => {
-    const line = text.trim();
-    const candidate = /^def\s+([A-Za-z_]\w*)\s*\([^()\n]*\)\s*:\s*return\s+(.+)$/.exec(line);
+    const candidate = /^def\s+([A-Za-z_]\w*)\s*\([^()\n]*\)\s*:\s*return\s+(.+)$/.exec(text);
     if (!candidate || candidate[1] !== original[1]) return true;
+    const header = candidate[0].slice(0, candidate[0].length - candidate[2].length);
+    const normalize = value => /['"]/.test(value) ? value.trim() : value.replace(/\s+/g, "");
+    if (normalize(header) !== normalize(signature)) return true;
     const before = original[2].trim();
     const after = candidate[2].trim();
     // An added guard may itself be a legitimate repair for empty inputs.
-    return after === before || (after.startsWith(before + " if ") &&
+    return normalize(after) === normalize(before) || (normalize(after.split(/\s+if\s+/)[0]) === normalize(before) &&
       /\b(?:skip\w*|miss\w*|exclud\w*|includ\w*)\b.{0,40}\b(?:first|last|every)\b/i.test(prompt));
   };
-  if (first.toolCalls.length || !/^\s*(?:def\s|return\s)/.test(first.content) ||
-      (first.finishReason && first.finishReason !== "stop") || !needsRevision(first.content)) return first;
+  if (first.toolCalls.length || (first.finishReason && first.finishReason !== "stop")) return first;
+  first.content = unpack(first.content);
+  if (!/^(?:def\s|return\s)/.test(first.content) || !needsRevision(first.content)) return first;
   const messages = [
     ...payload.messages,
     { role: "assistant", content: first.content },
     { role: "user", content: "The previous answer missed the requested repair or format. Trace the failing input and fix the expression itself. Return only the complete corrected one-line function with the original name." },
   ];
   const revision = await send({ messages });
+  revision.content = unpack(revision.content);
   for (const key of ["inputTokens", "outputTokens"]) revision.usage[key] += first.usage[key];
   revision.usage.exact = revision.usage.exact && first.usage.exact;
   if (needsRevision(revision.content)) {
@@ -560,7 +619,12 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
 
   const send = completionSender(basePayload, signal, onResponse, onText);
   // Retain the tool definitions when returning tool results, even on the last step.
-  const complete = toolChoice => send({ messages, tools, tool_choice: toolChoice });
+  const prompt = sourceMessages.at(-1);
+  // The user has already named a read-only plugin. Skip extended reasoning
+  // for the initial selection only. No tool is forced or executed here.
+  const namedTool = prompt.role === "user" &&
+    /^(?:please )?(?:use|call|invoke) (?:the )?(?:github_public_read|search_selected_documents|calculate)\b/i.test(prompt.content.trimStart());
+  const complete = toolChoice => send({ messages, tools, tool_choice: toolChoice }, namedTool && !lastUpstream);
 
   for (let round = 0; round < MAX_AGENT_TOOL_ROUNDS; round += 1) {
     const completion = await complete("auto");
@@ -666,7 +730,8 @@ module.exports = async function handler(req, res) {
   let responseSucceeded = false;
   try {
     const timings = {};
-    let stageStartedAt = performance.now();
+    const requestStartedAt = performance.now();
+    let stageStartedAt = requestStartedAt;
     const authResult = await authenticatedUser(match[1]);
     const user = authResult.user;
     timings.auth = { duration: performance.now() - stageStartedAt, ...authResult.connection };
@@ -792,9 +857,11 @@ module.exports = async function handler(req, res) {
     try {
       if (route.mode === "agent" || route.mode === "thinker" || route.mode === "fast") {
         let streamedText = false;
+        const markFirstText = () => setServerTiming(res, { ...timings, first_text: performance.now() - requestStartedAt });
         const streamText = async (text) => {
           if (!text) return;
           if (!res.headersSent) {
+            markFirstText();
             res.statusCode = 200;
             res.setHeader("Content-Type", "text/plain; charset=utf-8");
             res.setHeader("X-NOVA-Model", responseModel);
@@ -817,6 +884,7 @@ module.exports = async function handler(req, res) {
           throw Object.assign(new Error("The selected model returned no reply text. Please try again shortly."), { status: 502 });
         }
         if (!res.headersSent) {
+          markFirstText();
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
           res.setHeader("X-NOVA-Model", responseModel);

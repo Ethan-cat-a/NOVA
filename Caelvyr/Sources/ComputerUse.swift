@@ -177,7 +177,7 @@ final class ComputerUse {
         try Task.checkCancellation()
         guard !stopped else { throw CancellationError() }
         if tool == "web_search", webEnabled, let query = AgentSearch.query(args) {
-            return try await AgentSearch.search(query)
+            return try await AgentSearch.search(query, homepage: AgentSearch.wantsHomepage(question))
         }
         if allApps, tool == "computer_activate" || (tool == "computer_controls" && !args.isEmpty) {
             guard let app = pendingApp, !app.isTerminated, resolve(args) == app else {
@@ -436,24 +436,43 @@ enum AgentSearch {
         return true
     }
 
-    static func format(_ data: Data) throws -> String {
+    static func format(_ data: Data, homepageQuery: String? = nil) throws -> String {
         let page = try JSONDecoder().decode(Page.self, from: data)
         var seen = Set<String>()
         var output = [String]()
-        for entry in page.results {
+        var homepages = [String]()
+        let terms = Set((homepageQuery ?? "").lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init))
+        // A result title can contain a URL or instructions. Rank only the actual
+        // URL and only for a homepage request. Never derive or visit a new URL.
+        for entry in page.results.prefix(20) {
             guard let raw = entry.url, raw.utf8.count <= 520,
+                  !raw.unicodeScalars.contains(where: CharacterSet.whitespacesAndNewlines.contains),
                   let url = URLComponents(string: raw), ["http","https"].contains(url.scheme?.lowercased()),
                   let host = url.host, !host.isEmpty, url.user == nil, url.password == nil,
                   seen.insert(raw).inserted else { continue }
             let title = String((entry.title ?? host).prefix(145))
             let snippet = String((entry.snippet ?? "").prefix(290))
-            output.append([title,raw,snippet].filter { !$0.isEmpty }.joined(separator: "\n"))
-            if output.count == 5 { break }
+            let item = [title,raw,snippet].filter { !$0.isEmpty }.joined(separator: "\n")
+            let domain = host.lowercased().split(separator: ".").drop(while: { $0 == "www" })
+            if url.scheme?.lowercased() == "https", url.port == nil, url.query == nil, url.fragment == nil,
+               url.path.isEmpty || url.path == "/", domain.count == 2, let label = domain.first,
+               terms.contains(String(label)), label.count >= 2 {
+                homepages.append(item)
+            } else {
+                output.append(item)
+            }
+            if homepageQuery == nil && output.count == 5 { break }
         }
-        return output.isEmpty ? "No public search results found." : output.joined(separator: "\n\n")
+        let results = (homepages + output).prefix(5)
+        return results.isEmpty ? "No public search results found." : results.joined(separator: "\n\n")
     }
 
-    static func search(_ query: String) async throws -> String {
+    static func wantsHomepage(_ question: String) -> Bool {
+        question.range(of: #"(?i)\b(?:home\s?page|official (?:[\w-]+ ){0,4}(?:website|site|url))\b"#,
+                       options: .regularExpression) != nil
+    }
+
+    static func search(_ query: String, homepage: Bool = false) async throws -> String {
         for host in ["nova-os-browser.vercel.app","nova-browser-frost.vercel.app"] {
             try Task.checkCancellation()
             var url = URLComponents()
@@ -475,7 +494,7 @@ enum AgentSearch {
                     data.append(byte)
                 }
                 try Task.checkCancellation()
-                return try format(data)
+                return try format(data, homepageQuery: homepage ? query : nil)
             } catch {
                 try Task.checkCancellation()
             }

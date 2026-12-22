@@ -38,10 +38,15 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
   t.mock.method(https, "request", (url, options, callback) => {
     const r = new EventEmitter();
     let body = "";
+    r.setTimeout = () => {};
     r.write = part => { body += part; };
     r.end = () => {
       let result;
-      if (url.hostname === "openrouter.ai") {
+      if (new URL(url).hostname === "api.github.com") {
+        const file = new URL(url).pathname.split("/").at(-1);
+        const content = file === "ambiguous.md" ? "# Test 2\n# Test\u00a02" : "# Test 2\n## Next\u202fitem";
+        result = { type:"file", path:file, encoding:"base64", content:Buffer.from(content).toString("base64") };
+      } else if (url.hostname === "openrouter.ai") {
         calls.push(JSON.parse(body));
         result = replies.shift();
         assert.ok(result, "unexpected upstream call");
@@ -354,11 +359,14 @@ const repair = "Fix the function that misses the last element: def count_items(s
 const line = content => delta({content}) + done;
 const correct = "def count_items(seq): return len(seq)";
 for (const wrong of ["def count_items(seq): return len(seq[:-1]) if seq else 0",
-                     "def count_items(seq): return len(seq[:-1])", "return len(seq)"]) {
+                     "def count_items(seq): return len(seq[:-1])", "return len(seq[:-1])",
+                     "def count_items(seq): return len( seq[ : -1 ] )", "def count_items(items): return len(items)"]) {
   test("revise an incomplete repair before displaying it — " + wrong, async t => {
     const {calls,res,settlement} = await chat(t, [line(wrong),line(correct)], "csAgent", primaryHandler, "test", repair, false, "pythonRepair");
     assert.equal(calls.length,2);
     assert.ok(calls.every(c=>!c.tools));
+    assert.deepEqual(calls[0].reasoning,{effort:"none"});
+    assert.equal(calls[1].reasoning,undefined);
     assert.equal(res.output,correct);
     assert.equal(settlement.p_input_tokens + settlement.p_output_tokens,16);
   });
@@ -438,4 +446,59 @@ test("keep a legitimate empty-input guard in a function repair", async t=>{
   const {calls,res}=await chat(t,[line(value)],"csAgent",primaryHandler,"test",prompt,false,"pythonRepair");
   assert.equal(calls.length,1);
   assert.equal(res.output,value);
+});
+
+for (const response of ["return len(seq)", "```python\n" + correct + "\n```"]) {
+  test("complete a one-line code reply without another inference — " + response.slice(0,12), async t => {
+    const {res,calls} = await chat(t,[line(response)],"csAgent",primaryHandler,"test",repair,false,"pythonRepair");
+    assert.equal(calls.length,1);
+    assert.deepEqual(calls[0].reasoning,{effort:"none"});
+    assert.equal(res.output,correct);
+    assert.match(res.headers["Server-Timing"], /first_text;dur=/);
+  });
+}
+
+const readFile = file => delta({tool_calls:[{index:0,id:"source",type:"function",function:{
+  name:"github_public_read", arguments:JSON.stringify({action:"read_file",owner:"example",repo:"headings",path:file})
+}}]})+done;
+for (const [file, question, expected] of [
+  ["notes.md","Copy both exact headings", "# Test 2\nbody\u202ftext\n## Next\u202fitem"],
+  ["ambiguous.md","Return the exact heading", "# Test\u202f2\nbody\u202ftext\n## Next item"],
+  ["notes.md","Write a summary", "# Test\u202f2\nbody\u202ftext\n## Next item"]
+]) {
+  test("respect source spaces across streamed heading fragments — " + question, async t => {
+    const reply = ["#"," Test\u202f","2\nbo","dy\u202ftext\n## Next"," item"].map(content=>delta({content})).join("") + done;
+    const {calls,res} = await chat(t,[readFile(file),reply],"csAgent",primaryHandler,"test",question);
+    assert.equal(calls.length,2);
+    assert.equal(res.output,expected);
+    assert.match(res.headers["Server-Timing"], /first_text;dur=/);
+  });
+}
+
+test("quick tool selection preserves tools and restores reasoning on follow-up", async t => {
+  const {calls,res} = await chat(t,[calc("once"),answer],"csAgent",primaryHandler,"test","Use calculate to multiply six by seven.");
+  assert.deepEqual(calls[0].reasoning,{effort:"none"});
+  assert.ok(calls[0].tools.length > 0);
+  assert.equal(calls[1].reasoning,undefined);
+  assert.equal(executions,1);
+  assert.equal(res.output,"42");
+});
+
+test("a rejected quick step drops unsupported options without repeating actions", async t => {
+  const {calls,res} = await chat(t,[rejected("Bad Request"),calc("once"),answer],"csAgent",primaryHandler,"test","Call calculate with 6*7.");
+  assert.deepEqual(calls[0].reasoning,{effort:"none"});
+  assert.equal(calls[1].reasoning,undefined);
+  assert.deepEqual(calls[1].tools,calls[0].tools);
+  assert.equal(executions,1);
+  assert.equal(res.output,"42");
+});
+
+test("reject the guarded slice observed during the fast Python trial", async t => {
+  const prompt = "Repair this Python function that skips the last entry: def total(prices): return sum(prices[:-1]). Return only one line of Python, no Markdown. It must return zero for empty input.";
+  const stale = "def total(prices): return sum(prices[:-1]) if prices else 0";
+  const fixed = "def total(prices): return sum(prices)";
+  const {calls,res} = await chat(t,[line(stale),line(fixed)],"csAgent",primaryHandler,"test",prompt,false,"pythonRepair");
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].reasoning,undefined);
+  assert.equal(res.output,fixed);
 });

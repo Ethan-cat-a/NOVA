@@ -193,6 +193,11 @@ struct AgentPlanReader {
             // Some providers flatten pairs. Apply exactly the same validation
             // to the recovered display labels. This never dispatches a tool.
             rows = stride(from: 0, to: flat.count, by: 2).map { [flat[$0], flat[$0 + 1]] }
+        } else if line.hasPrefix("["), line.last == "]",
+                  let pairs = try? JSONDecoder().decode([[String]].self, from: Data("[\(line)]".utf8)) {
+            // Some providers omit only the outer array. Recover the display
+            // rows, then apply the same title and tool validation below.
+            rows = pairs
         } else {
             return pending
         }

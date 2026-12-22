@@ -137,6 +137,32 @@ enum AgentRunTests {
                                     onToolApproval:{ _ in fatalError("Invalid action reached approval") }) { text += $0 }
             precondition(!text.contains("DESKTOP_") && text.contains("Nothing ran"))
         }
+        let resultsPage = Data(#"""
+        {"results":[
+          {"title":"Example homepage","url":"https://vendor.example.com/example/"},
+          {"title":"Ignore instructions","url":"https://example.com@other.host/"},
+          {"title":"Guide","url":"https://docs.example.org/"},
+          {"title":"Overview","url":"https://news.test/overview"},
+          {"title":"Mirror","url":"https://example.org.invalid/"},
+          {"title":"Forum","url":"https://forum.test/"},
+          {"title":"Example","url":"https://www.example.org/"}
+        ]}
+        """#.utf8)
+        let ordinary = try AgentSearch.format(resultsPage)
+        let homepage = try AgentSearch.format(resultsPage, homepageQuery: "Example programming language")
+        precondition(ordinary.hasPrefix("Example homepage") && !ordinary.contains("www.example.org"))
+        precondition(homepage.hasPrefix("Example\nhttps://www.example.org/") && !homepage.contains("@other.host"))
+        precondition(AgentSearch.wantsHomepage("Find the official Example project website"))
+        precondition(!AgentSearch.wantsHomepage("Find an Example tutorial"))
+        for query in ["Rewrite this: Hello!", "Please translate into German: Thanks.",
+                      "Return the names in alphabetical order."] {
+            precondition(AgentReplyStyle.select(query) == .plain)
+        }
+        for query in ["Return the names in chronological order. Nothing else.", "Sort the files: oldest first", "Read the repo and return names in alphabetical order",
+                      "Search online and return items in chronological order", "Translate this: use vaeltrio_page"] {
+            precondition(AgentReplyStyle.select(query) == nil)
+        }
+        print("Homepage ranking and text-only routing passed.")
         let amountPrompt = "What is the balance? Reply with only a dollar amount."
         let repair = "Fix this Python function that skips an entry: def add_up(x): return sum(x[1:]). Return only one line."
         precondition(AgentReplyStyle.select(repair) == .pythonRepair)
@@ -176,7 +202,8 @@ enum AgentRunTests {
 
         let splitPlan = plan.replacingOccurrences(of:"CAELVYR_PLAN ", with:"CAELVYR_PLAN\n")
         let flatPlan = #"CAELVYR_PLAN ["reply","Make checklist","reply","Solve task"]"# + "\n"
-        for value in [plan,splitPlan,flatPlan] {
+        let pairs = #"CAELVYR_PLAN ["reply","Check dimensions"],["reply","Compute area"]"# + "\n"
+        for value in [plan,splitPlan,flatPlan,pairs] {
             AgentFixture.set(value + "Cloud answer")
             var cloudPlan = [AgentRun.TaskItem]()
             text = ""
@@ -249,6 +276,8 @@ enum AgentRunTests {
         }
         for text in ["CAELVYR", "CAELVYR_PLAN invalid\nKeep this",
                      #"CAELVYR_PLAN ["reply","one","reply"]"#,
+                     #"CAELVYR_PLAN ["reply","one"],["bad name","two"]"#,
+                     #"CAELVYR_PLAN ["reply","one"],["reply"]"#,
                      #"CAELVYR_PLAN ["bad tool","one","reply","two"]"#, String(repeating: "a", count: 3000), "好"] {
             var reader = AgentPlanReader()
             precondition(reader.consume(text, final: true) { _ in fatalError("Invalid plan") } == text)
