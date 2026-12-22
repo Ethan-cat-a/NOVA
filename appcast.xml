@@ -7,23 +7,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.0.3</title>
-      <pubDate>Tue, 22 Dec 2026 05:59:59 GMT</pubDate>
-      <sparkle:version>101</sparkle:version>
-      <sparkle:shortVersionString>5.0.3</sparkle:shortVersionString>
+      <title>Version 5.0.4</title>
+      <pubDate>Tue, 22 Dec 2026 07:43:18 GMT</pubDate>
+      <sparkle:version>102</sparkle:version>
+      <sparkle:shortVersionString>5.0.4</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.3.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.4.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Code repairs get a second check when a one-line Python fix repeats the original expression or drops the function header. Caelvyr checks the text without running your code.
-• Dollar totals keep the dollar sign when you ask for only a dollar amount, even if the model returns a bare number.
-• Short replies skip unnecessary tool instructions for supported requests. End a simple text prompt with “No tools.” to keep it in the conversation.
-• GitHub and cloud requests can recover from more temporary service errors without repeating completed Agent actions.
-• Checklists appear in the Plan view when a model sends the steps as a flat list of pairs.
+• Short requests like “Translate into Italian: See you tomorrow” can skip tool setup. Standalone checklists also send fewer instructions.
+• Web search gives project homepages priority when you ask for the official site. Agent uses URLs from the returned results and keeps the existing approval settings.
+• Checklists stay in the plan view when the model sends a series of task pairs without the outer brackets.
+• Cloud Python repairs start with a quick attempt on simple functions. Indexing and slicing keep normal reasoning. Caelvyr checks the function signature and looks for unchanged expressions before asking for a revision. It never runs the generated code.
+• GitHub quotes preserve the original spacing in matching Markdown headings when you ask for an exact copy.
+
+The cloud update is live. Response times still depend on provider load.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.3/Caelvyr-5.0.3.zip" length="10874277" type="application/octet-stream" sparkle:edSignature="rxuyBpoHDieI85zUt1BvnJs5ui3Ud00egAeFD77mZg+tSAVLRiiz7IGROQYJ8JnvBHWOk3L0qlZeblKeC8M9BA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.4/Caelvyr-5.0.4.zip" length="10885724" type="application/octet-stream" sparkle:edSignature="GY2dP+52PQeGs5VAMuVbcuyFfsqaCLyVUer4nqF4xTi5KJgw2BjuBGSuCB81eddPk91lGAJ8dJQWlrGLk93qCg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: gNKqm7BewWw/jkvYXql0oaz3NiS4zEKLkhCk3Z3D6qeWWrBvpD+Xa6S2bPkibTpgI/TMLWFHQOZAyunTWCGvBQ==
-length: 2049
+edSignature: q+dytrjHTWlGV+iyPCGrgiJM/g07fYL6dVz0HyOVKUOgXn7Ww91DiN9d/yMFBRWgd9inc/Fy0gTxsBUBeZMSDQ==
+length: 2245
 -->
