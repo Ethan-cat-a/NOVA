@@ -4,6 +4,8 @@ Updated December 22, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
 
+[Caelvyr 5.0.5 for Mac](Caelvyr/RELEASE_NOTES_v5.0.5.md) checks homepage links locally. Cloud Agent improves short plans, checks more one-line Python repairs and can recover from a stalled connection without repeating completed tools.
+
 [Caelvyr 5.0.4 for Mac](Caelvyr/RELEASE_NOTES_v5.0.4.md) skips tool setup on short text tasks, prioritizes project homepages and displays more checklist formats. Cloud Agent checks Python repairs and preserves spacing in GitHub headings.
 
 [Caelvyr 5.0.3 for Mac](Caelvyr/RELEASE_NOTES_v5.0.3.md) checks short Python repairs, restores missing dollar signs and handles more checklist formats. Agent can skip tool setup for simple replies and recover from more temporary cloud and GitHub errors.

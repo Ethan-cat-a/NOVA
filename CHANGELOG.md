@@ -6,7 +6,7 @@
 - **Calculator results.** When you explicitly ask for the integer results of several calculator calls in order, the gateway can return them directly.
 - **Connection recovery.** If the provider sends no response headers within 15 seconds, the gateway can use its one retry for that turn. Completed tools stay in the conversation.
 
-Cloud changes require the matching gateway deployment. Response times still vary with provider load.
+The cloud update is live. Response times still vary with provider load.
 
 # Caelvyr 5.0.4 for Mac by Cometbound — Faster Agent requests and more precise answers
 

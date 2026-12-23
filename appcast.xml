@@ -7,25 +7,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.0.4</title>
-      <pubDate>Tue, 22 Dec 2026 07:43:18 GMT</pubDate>
-      <sparkle:version>102</sparkle:version>
-      <sparkle:shortVersionString>5.0.4</sparkle:shortVersionString>
+      <title>Version 5.0.5</title>
+      <pubDate>Wed, 23 Dec 2026 00:10:53 GMT</pubDate>
+      <sparkle:version>103</sparkle:version>
+      <sparkle:shortVersionString>5.0.5</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.4.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.5.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Short requests like “Translate into Italian: See you tomorrow” can skip tool setup. Standalone checklists also send fewer instructions.
-• Web search gives project homepages priority when you ask for the official site. Agent uses URLs from the returned results and keeps the existing approval settings.
-• Checklists stay in the plan view when the model sends a series of task pairs without the outer brackets.
-• Cloud Python repairs start with a quick attempt on simple functions. Indexing and slicing keep normal reasoning. Caelvyr checks the function signature and looks for unchanged expressions before asking for a revision. It never runs the generated code.
-• GitHub quotes preserve the original spacing in matching Markdown headings when you ask for an exact copy.
+• Homepage searches. For a direct request for a project homepage, Cloud Agent can check the returned links on your Mac. It shows a possible match or tells you when it can’t identify one. A documentation page no longer stands in for a missing homepage on these searches.
+• Checklists. Shorter instructions help Agent keep the checklist separate from the answer. The matching gateway update requests less reasoning for short, standalone plans and keeps full reasoning for longer conversations.
+• Python repairs. The gateway can try a quicker answer for simple one-line sums and counts that skip an endpoint. It checks the function signature, operation and input range before accepting the quick fix. Generated code is never executed.
+• Calculator results. When you explicitly ask for the integer results of several calculator calls in order, the gateway can return them directly.
+• Connection recovery. If the provider sends no response headers within 15 seconds, the gateway can use its one retry for that turn. Completed tools stay in the conversation.
 
-The cloud update is live. Response times still depend on provider load.
+The cloud update is live. Response times still vary with provider load.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.4/Caelvyr-5.0.4.zip" length="10885724" type="application/octet-stream" sparkle:edSignature="GY2dP+52PQeGs5VAMuVbcuyFfsqaCLyVUer4nqF4xTi5KJgw2BjuBGSuCB81eddPk91lGAJ8dJQWlrGLk93qCg=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.5/Caelvyr-5.0.5.zip" length="10892470" type="application/octet-stream" sparkle:edSignature="2sfgOkOf+NtXRMGUt+F1YCnYxR7U626+Zl1/Q5ictxbfJ8R9qmICD6KNP0WsiSPWfnKfkbxAI70xnd1V0aaHCA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: q+dytrjHTWlGV+iyPCGrgiJM/g07fYL6dVz0HyOVKUOgXn7Ww91DiN9d/yMFBRWgd9inc/Fy0gTxsBUBeZMSDQ==
-length: 2245
+edSignature: 6ymi0CjA550kQ3JkzZewtpgomtJ1GlyPyqVZHFia6Qv3g8uwXQloXpe2jLOYj3ZuIntbRlpa5oKuSqeHreqpAA==
+length: 2524
 -->
