@@ -7,24 +7,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.0.6</title>
-      <pubDate>Wed, 23 Dec 2026 04:40:00 GMT</pubDate>
-      <sparkle:version>104</sparkle:version>
-      <sparkle:shortVersionString>5.0.6</sparkle:shortVersionString>
+      <title>Version 5.0.7</title>
+      <pubDate>Wed, 23 Dec 2026 10:03:18 GMT</pubDate>
+      <sparkle:version>105</sparkle:version>
+      <sparkle:shortVersionString>5.0.7</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.6.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.7.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Planning. When you list the items in a standalone checklist request, Cloud Agent can show them immediately while it works on the answer. Other plans use a simpler prompt.
-• Exact text. For supported requests to repeat a phrase on numbered lines, Caelvyr generates the lines on your Mac. Accents and emoji stay intact.
-• Homepage searches. Agent recognizes more country domains and language landing pages. When a guide and documentation point to the same domain, it can suggest an unverified homepage and show the source. It still flags ambiguous results.
-• GitHub. Cloud Agent can read an explicitly named public file at a given revision before asking the model to answer. If the provider stays unavailable, Agent can show the source link and a labeled excerpt.
+• Planning. Short checklists can take a faster route once their items appear. Calculations keep reasoning enabled. Agent can retry once if a short plan receives only a connection or keepalives for 10 seconds.
+• Checklist wording. Agent keeps phrases like “room and board” together in comma-separated lists. If you correct or exclude an item, Agent can wait for the full answer before displaying a plan.
+• Numbered lines. Requests for changing values, such as different fruits or the square of each line number, go to the model. Simple fixed labels with accents or emoji can still repeat locally.
+• Homepage searches. Agent recognizes language pages with or without a trailing slash. A redirect path like /go/ no longer counts as a language, and a guide alone on another domain no longer hides a matching homepage.
+• Public GitHub files. You can ask for a file by path, repository and revision in ordinary language. Agent can quote a single top-level heading directly or show a labeled excerpt during a temporary model outage.
 
-The cloud update is live. Response times vary with provider load.
+The cloud update is live. Response times depend on provider load. The 10-second retry applies only before the provider starts work on the reply.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.6/Caelvyr-5.0.6.zip" length="10909332" type="application/octet-stream" sparkle:edSignature="YXqxNSZRzvhcqwz2TXFBEfdSu+8Beve6TG/XBqLVTWWQ/fowfzlmI0qgNj99X2Ks8jKVX6kp14i+C12ItD/pAA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.7/Caelvyr-5.0.7.zip" length="10916210" type="application/octet-stream" sparkle:edSignature="haf4f0jCn5Ub9CQTG4UPwX3UxPEO21Tb+p2BwyVOiPH//wKRri42VFwp2F5El6XzIETKEjocFeoi1Fv0ZrR0BA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: ADn/prKQulZpu54V7NcxFhvCmO355p0gSQCWquuZyAx0XgSUtWHHK9eGG6akBRWOj9w8datWxSARozw/5SlfAA==
-length: 2225
+edSignature: 8G32MCU99IKErsXo0SOEnDuoutshiYB5d5WzDTaYXKDOJ6CLs+UPXtTby/wk/I015eeeVZ7YEqAJlPvFq2VGAQ==
+length: 2572
 -->

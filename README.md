@@ -13,7 +13,7 @@
     <a href="https://caelvyr.cometbound.com/guide">Read the web guide</a>
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.6/Caelvyr-5.0.6.dmg"><strong>Download Caelvyr for macOS · 5.0.6 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.7/Caelvyr-5.0.7.dmg"><strong>Download Caelvyr for macOS · 5.0.7 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.3.0/Caelvyr-Windows-2.3.0.exe"><strong>Download Caelvyr for Windows · 2.3.0 EXE</strong></a>
     &nbsp; · &nbsp;
@@ -87,7 +87,7 @@
         <li>Answer actions appear on hover, with Copy, Try again and DOCX/PDF export for document drafts</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.6/Caelvyr-5.0.6.dmg"><strong>↓ Download Caelvyr for Mac · 5.0.6 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.7/Caelvyr-5.0.7.dmg"><strong>↓ Download Caelvyr for Mac · 5.0.7 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
       <p><a href="Caelvyr/RELEASE_NOTES_v5.0.7.md">Caelvyr 5.0.7 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
@@ -122,9 +122,9 @@
   </tr>
 </table>
 
-> Download Caelvyr 5.0.6 for macOS or 2.3.0 for Windows.
+> Download Caelvyr 5.0.7 for macOS or 2.3.0 for Windows.
 
-> To install on Mac, open the 5.0.6 DMG and drag **Caelvyr.app** into **Applications**. This free build is ad-hoc signed. Apple hasn’t notarized it, so you may need to approve it under **System Settings → Privacy & Security** the first time.
+> To install on Mac, open the 5.0.7 DMG and drag **Caelvyr.app** into **Applications**. This free build is ad-hoc signed. Apple hasn’t notarized it, so you may need to approve it under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
 
