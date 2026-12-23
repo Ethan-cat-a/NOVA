@@ -452,15 +452,19 @@ enum AgentSearch {
         var output = [String]()
         var homepages = [String]()
         var links = [String:String]()
+        var localized = [String:String]()
+        var guides = [String:String]()
+        var documentationHosts = Set<String>()
         let generic: Set<String> = ["the","a","an","official","website","site","homepage","home","page","url","link","www","project","programming","language","software","app","download","org","com","for","of","find","me","show","give","search","web"]
         let words = (homepageQuery ?? "").lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "-" }.map(String.init)
         let terms = words.filter { !generic.contains($0) }
         let labels = Set([terms.joined(), terms.joined(separator: "-")])
-        // A bare HTTPS root is only a candidate. Reject encoded delimiters,
-        // credentials, ports, paths and subdomains before displaying a URL.
-        let root = try NSRegularExpression(pattern: #"(?i)^https://(?:www\.)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9]))\.([a-z]{2,63})/?\z"#)
+        // Parse raw URLs before using them as evidence. Only accept a bare
+        // site, www or docs host. Keep multi-part suffixes on an explicit list.
+        let site = try NSRegularExpression(pattern: #"(?i)^https://(?:(www|docs)\.)?([a-z0-9][a-z0-9-]{0,61}[a-z0-9])\.([a-z]{2,63}|co\.uk|org\.uk|ac\.uk|com\.au|org\.au|co\.nz|co\.jp|com\.sg|com\.br|co\.in)(/[a-z0-9_./-]*)?\z"#)
+        let locale = #"^/[a-z]{2}(?:-[a-zA-Z]{2})?/$"#
         // A result title can contain a URL or instructions. Rank only the actual
-        // URL and only for a homepage request. Never derive or visit a new URL.
+        // URL. Never visit a result or infer a site from a title or snippet.
         for entry in page.results.prefix(20) {
             guard let raw = entry.url, raw.utf8.count <= 520,
                   !raw.unicodeScalars.contains(where: CharacterSet.whitespacesAndNewlines.contains),
@@ -471,24 +475,38 @@ enum AgentSearch {
             let snippet = String((entry.snippet ?? "").prefix(290))
             let item = [title,raw,snippet].filter { !$0.isEmpty }.joined(separator: "\n")
             if !terms.isEmpty, raw.utf8.allSatisfy({ $0 < 128 }),
-               let match = root.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)),
-               let range = Range(match.range(at: 1), in: raw),
+               let match = site.firstMatch(in: raw, range: NSRange(raw.startIndex..., in: raw)),
+               let range = Range(match.range(at: 2), in: raw),
                labels.contains(raw[range].lowercased()),
                !raw[range].lowercased().hasPrefix("xn--") {
                 let domain = host.lowercased()
-                let key = domain.hasPrefix("www.") ? String(domain.dropFirst(4)) : domain
-                if links[key] == nil { links[key] = raw }
-                homepages.append(item)
-            } else {
-                output.append(item)
+                let prefix = Range(match.range(at: 1), in: raw).map { raw[$0].lowercased() }
+                let key = prefix.map { String(domain.dropFirst($0.count + 1)) } ?? domain
+                if prefix == "docs" {
+                    documentationHosts.insert(key)
+                } else if url.path.isEmpty || url.path == "/" {
+                    if links[key] == nil { links[key] = raw }
+                    homepages.append(item)
+                    continue
+                } else if url.path.range(of: locale, options: .regularExpression) != nil {
+                    if localized[key] == nil { localized[key] = raw }
+                } else if prefix == "www", ["/getting-started/", "/learn/", "/docs/", "/about/"].contains(url.path) {
+                    guides[key] = raw
+                }
             }
+            output.append(item)
             if homepageQuery == nil && output.count == 5 { break }
         }
         if localHomepage {
-            guard links.count == 1, let link = links.values.first else {
-                return "I couldn’t confirm a single matching homepage in the search results."
-            }
-            return "Possible homepage from the search results: " + link
+            // Prefer an exact root, then a language landing page. Only suggest
+            // an inferred root if two distinct matching hosts corroborate it.
+            let domains = Set(links.keys).union(localized.keys).union(guides.keys)
+            let missing = "I couldn’t confirm a single matching homepage in the search results."
+            guard domains.count == 1, let domain = domains.first else { return missing }
+            if let link = links[domain] { return "Possible homepage from the search results: " + link }
+            if let link = localized[domain] { return "Possible localized homepage from the search results: " + link }
+            guard documentationHosts.contains(domain), let guide = guides[domain] else { return missing }
+            return "The homepage wasn’t listed. The guide and documentation suggest https://www.\(domain)/ (unverified).\nSource: " + guide
         }
         let results = (homepages + output).prefix(5)
         return results.isEmpty ? "No public search results found." : results.joined(separator: "\n\n")

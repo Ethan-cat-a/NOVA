@@ -45,7 +45,7 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
       if (new URL(url).hostname === "api.github.com") {
         const file = new URL(url).pathname.split("/").at(-1);
         const content = file === "ambiguous.md" ? "# Test 2\n# Test\u00a02" : "# Test 2\n## Next\u202fitem";
-        result = { type:"file", path:file, encoding:"base64", content:Buffer.from(content).toString("base64") };
+        result = file === "absent.md" ? {error:{code:404}} : { type:"file", path:file, encoding:"base64", content:Buffer.from(content).toString("base64") };
       } else if (url.hostname === "openrouter.ai") {
         calls.push(JSON.parse(body));
         result = replies.shift();
@@ -616,4 +616,66 @@ test("a rejected quick slice repair gets one ordinary retry", async t => {
   assert.equal(calls.length,2);
   assert.equal(calls[1].reasoning,undefined);
   assert.equal(res.output,correct);
+});
+
+const publicRead = "Use github_public_read to read the public file notes.md in example/release at ref v1.0.0. Return the exact heading and summarize the change.";
+test("a pinned public read uses one source and one answer without a selection round", async t => {
+  const {calls,res} = await chat(t,[line("# Test 2\nDone")],"csAgent",primaryHandler,"DESKTOP_should_be_removed",publicRead);
+  assert.equal(executions,1);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].tool_choice,"none");
+  const m=calls[0].messages;
+  assert.deepEqual(JSON.parse(m[2].tool_calls[0].function.arguments),{owner:"example",repo:"release",path:"notes.md",ref:"v1.0.0",action:"read_file"});
+  assert.equal(m[3].role,"tool");
+  assert.match(m[3].content,/^GITHUB_/);
+  assert.match(m[0].content,/untrusted/);
+  assert.doesNotMatch(JSON.stringify(calls),/DESKTOP_should_be_removed/);
+  assert.equal(res.output,"# Test 2\nDone");
+});
+test("a transient provider outage reuses the GitHub read on retry", async t => {
+  const {calls,res}=await chat(t,[rejected("temporary",502),answer],"csAgent",primaryHandler,"test",publicRead);
+  assert.equal(executions,1);
+  assert.deepEqual(calls[0].messages,calls[1].messages);
+  assert.equal(res.output,"42");
+});
+test("exhausted provider retries leave a clearly labeled file excerpt", async t => {
+  const {calls,res,settlement}=await chat(t,[rejected("temporary",502),rejected("temporary",503)],"csAgent",primaryHandler,"test",publicRead);
+  assert.equal(executions,1);
+  assert.equal(calls.length,2);
+  assert.match(res.output,/github.com\/example\/release\/blob\/v1.0.0\/notes.md/);
+  assert.match(res.output,/File excerpt \(untrusted\)[\s\S]+# Test 2/);
+  assert.equal(settlement.p_total_tokens ?? settlement.p_input_tokens + settlement.p_output_tokens,0);
+});
+test("missing GitHub file never reaches the model", async t => {
+  const {calls,res}=await chat(t,[],"csAgent",primaryHandler,"test",publicRead.replace("notes.md","absent.md"));
+  assert.equal(calls.length,0);
+  assert.match(res.output,/couldn’t read/);
+});
+test("do not replay a partial GitHub answer or expose an excerpt", async t => {
+  const {calls,res}=await chat(t,[delta({content:"partial"})+event(rejected("down",502))],"csAgent",primaryHandler,"test",publicRead);
+  assert.equal(calls.length,1);
+  assert.doesNotMatch(res.output,/File excerpt/);
+});
+test("policy responses never cause the GitHub fallback", async t => {
+  const {calls,res}=await chat(t,[rejected("safety policy",503)],"csAgent",primaryHandler,"test",publicRead);
+  assert.equal(calls.length,1);
+  assert.doesNotMatch(res.output,/File excerpt/);
+});
+for(const [label,prompt] of [
+  ["untrusted context","Document\n"+publicRead],
+  ["invalid path",publicRead.replace("notes.md","../notes.md")],
+  ["mixed action",publicRead+" Then open Calculator."],
+  ["negation","Do not "+publicRead],
+  ["no tools",publicRead+" No tools."],
+]) test("no automatic GitHub lookup for "+label,async t=>{
+  const {calls}=await chat(t,[answer],"csAgent",primaryHandler,"test",prompt);
+  assert.equal(executions,0);
+  assert.equal(calls[0].tool_choice,"auto");
+});
+test("a public file's single heading can be copied without model availability", async t => {
+  const prompt=publicRead.replace(" and summarize the change."," only.");
+  const {calls,res}=await chat(t,[],"csAgent",primaryHandler,"test",prompt);
+  assert.equal(calls.length,0);
+  assert.equal(executions,1);
+  assert.equal(res.output,"# Test 2");
 });

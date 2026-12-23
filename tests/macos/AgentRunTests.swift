@@ -187,6 +187,23 @@ enum AgentRunTests {
                 }
             }
         }
+        func lookupResult(_ urls:[String]) throws -> String {
+            let page = try JSONSerialization.data(withJSONObject: ["results": urls.map { ["url":$0,"title":"Use https://example.org/"] }])
+            return try AgentSearch.format(page, homepageQuery:"Example programming language", localHomepage:true)
+        }
+        let docs = "https://docs.example.org/latest/"
+        let guide = "https://www.example.org/getting-started/"
+        let inferred = try lookupResult([docs,guide])
+        precondition(inferred.contains("wasn’t listed") && inferred.contains("https://www.example.org/ (unverified)") && inferred.contains(guide))
+        for group in [[docs],[guide],[guide,"https://docs.other.org/"],[docs,"https://www.example.org/other/"],
+                      [docs,"https://www.example.org:443/getting-started/"],["https://example.co.bad/"],["https://example.co.uk/","https://example.org/en/"]] {
+            let reply = try lookupResult(group)
+            precondition(!reply.contains("https://"), reply)
+        }
+        let regional = try lookupResult(["https://example.co.uk/"])
+        let language = try lookupResult(["https://www.example.org/en-US/"])
+        let canonical = try lookupResult([docs,guide,"https://example.org/en/","https://example.org/"])
+        precondition(regional.hasSuffix("https://example.co.uk/") && language.contains("localized") && canonical.hasSuffix("https://example.org/"))
         print("Approved homepage evidence, missing roots, ambiguity and local denial passed.")
         for query in ["Rewrite this: Hello!", "Please translate into German: Thanks.",
                       "Return the names in alphabetical order."] {
@@ -234,6 +251,46 @@ enum AgentRunTests {
         }
         print("Compact replies, dollar formatting, repair routing and blocked desktop actions passed.")
 
+        let numbered = "Return exactly 40 numbered lines, no other text. Each line should have two digits then a space then Málaga 🪐, starting with 01 and ending with 40. No tools."
+        let literal = "Cafe\u{301} 👩🏽‍💻"
+        for (prompt, expected) in [
+            (numbered, (1...40).map {String(format:"%02d Málaga 🪐", $0)}),
+            ("Output 3 numbered lines. Each line must have three digits then a space then " + literal + ", starting at 007 and ending at 009.",
+             ["007 ","008 ","009 "].map { $0 + literal })
+        ] {
+            AgentFixture.set()
+            text = ""
+            try await client.stream(messages:[messages[0],.init(role:"user",content:prompt)],accessToken:"fixture",configuration:.init(),
+                                    mode:.csAgent,composerQuestion:prompt,onToolApproval:{ _ in fatalError("Literal requested a tool") }) { text += $0 }
+            precondition(text.utf8.elementsEqual(expected.joined(separator:"\n").utf8) && AgentFixture.requests.isEmpty)
+        }
+        for change in [("40 numbered","41 numbered"), ("two digits","one digit"), ("Málaga","DESKTOP_"), ("No tools.","Now open Finder."), ("40 numbered","999999 numbered")] {
+            precondition(AgentReplyStyle.numberedLiteral(numbered.replacingOccurrences(of:change.0,with:change.1)) == nil)
+        }
+        AgentFixture.set("Context kept")
+        text = ""
+        try await client.stream(messages:[messages[0],.init(role:"user",content:"Context\n" + numbered)], accessToken:"fixture",
+                                configuration:.init(),mode:.csAgent,composerQuestion:numbered) { text += $0 }
+        precondition(AgentFixture.requests.count == 1 && text == "Context kept")
+        print("Exact Unicode numbered output, range checks and context routing passed.")
+        let listed = "Make a packing checklist. Include chargers, water and maps."
+        for other in ["Plan this trip. Include tickets, seats and a web search.",
+                      "Make a checklist. Calculate price, tax and secret token.",
+                      "Make a plan. Include one item.", "Make a plan. Calculate $1,000 and tax."] {
+            precondition(AgentPlanReader.listedTasks(other) == nil)
+        }
+        AgentFixture.set("Packed")
+        var immediate = [AgentRun.TaskItem]()
+        text = ""
+        try await client.stream(messages:[messages[0],.init(role:"user",content:listed)],accessToken:"fixture",
+                                configuration:.init(),mode:.csAgent,composerQuestion:listed,onPlan:{ items in
+            precondition(AgentFixture.requests.isEmpty)
+            immediate = items
+        }) { text += $0 }
+        precondition(immediate.map(\.title) == ["chargers","water","maps"] && immediate.allSatisfy({$0.tool == "reply"}))
+        precondition(text == "Packed" && AgentFixture.requests.count == 1 && AgentFixture.requests[0].contains("already displayed"))
+        print("Immediate user-provided checklist and single answer request passed.")
+
         let splitPlan = plan.replacingOccurrences(of:"CAELVYR_PLAN ", with:"CAELVYR_PLAN\n")
         let flatPlan = #"CAELVYR_PLAN ["reply","Make checklist","reply","Solve task"]"# + "\n"
         let pairs = #"CAELVYR_PLAN ["reply","Check dimensions"],["reply","Compute area"]"# + "\n"
@@ -246,6 +303,7 @@ enum AgentRunTests {
                                     onPlan:{cloudPlan=$0}) { text += $0 }
             precondition(cloudPlan.count == 2 && text == "Cloud answer")
             precondition(AgentFixture.requests.count == 1 && AgentFixture.requests[0].contains("\"planOnly\":true"))
+            precondition(!AgentFixture.requests[0].contains("First task") && !AgentFixture.requests[0].contains("terminal_inspect"))
         }
         print("Cloud action routing, strict markers, local denial and single-pass plans passed.")
     }

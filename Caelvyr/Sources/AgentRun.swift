@@ -164,6 +164,28 @@ struct AgentPlanReader {
         return question.range(of: #"(?i)\b(?:github|git|repository|repo|search|research|online|web|browser|vaeltrio|chrome|source|sources|latest|current|live|today|open|launch|click|share|send|read|terminal|app|folder|files?|attachments?|documents?|calendar|tools?|calculator|look up|use calculate)\b|https?://|\b[a-z]+_[a-z_]+\b"#, options: .regularExpression) == nil
     }
 
+    // When the user already supplied the checklist, display it while the
+    // answer is in flight. These labels are presentation only, never actions.
+    static func listedTasks(_ question: String) -> [AgentRun.TaskItem]? {
+        guard question.utf8.count <= 1024, !question.contains(where: \.isNewline),
+              isSelfContained(question),
+              question.range(of: #"(?i)\b(?:password|token|secret|passcode|key|private|skip|omit|exclude|except|don't|do not (?:calculate|include|list))\b|[@<>{}\[\]]"#, options: .regularExpression) == nil else { return nil }
+        let pattern = #"(?i)(?:^|[.?!]\s+)(?:please )?(?:calculate|compute|include|cover|estimate|determine)[: ]+([^.!?;]+)(?=[.!?]|$)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let matches = regex.matches(in: question, range: NSRange(question.startIndex..., in: question))
+        guard matches.count == 1, let range = Range(matches[0].range(at: 1), in: question) else { return nil }
+        let list = String(question[range])
+        guard list.contains(","), list.range(of: #"[0-9],[0-9]"#, options: .regularExpression) == nil else { return nil }
+        let items = list.replacingOccurrences(of: #"(?i),?\s+and\s+"#, with: ",", options: .regularExpression)
+            .components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard (2...6).contains(items.count), Set(items).count == items.count,
+              items.allSatisfy({ title in
+                  (2...60).contains(title.count) && title.contains(where: \.isLetter)
+                      && !title.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
+              }) else { return nil }
+        return items.map { AgentRun.TaskItem(title: $0, tool: "reply") }
+    }
+
     private static let prefix = "CAELVYR_PLAN"
     private var pending = ""
     private var decided = false
