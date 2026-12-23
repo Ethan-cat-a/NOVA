@@ -169,15 +169,29 @@ struct AgentPlanReader {
     static func listedTasks(_ question: String) -> [AgentRun.TaskItem]? {
         guard question.utf8.count <= 1024, !question.contains(where: \.isNewline),
               isSelfContained(question),
-              question.range(of: #"(?i)\b(?:password|token|secret|passcode|key|private|skip|omit|exclude|except|don't|do not (?:calculate|include|list))\b|[@<>{}\[\]]"#, options: .regularExpression) == nil else { return nil }
+              question.range(of: #"(?i)\b(?:password|token|secret|passcode|key|private|skip|omit|exclude|except|without|but|instead|remove|ignore|never|don['’]t|not(?! (?:access|use) (?:the )?(?:desktop|computer)\b))\b|[@<>{}\[\]]"#, options: .regularExpression) == nil else { return nil }
         let pattern = #"(?i)(?:^|[.?!]\s+)(?:please )?(?:calculate|compute|include|cover|estimate|determine)[: ]+([^.!?;]+)(?=[.!?]|$)"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
         let matches = regex.matches(in: question, range: NSRange(question.startIndex..., in: question))
         guard matches.count == 1, let range = Range(matches[0].range(at: 1), in: question) else { return nil }
         let list = String(question[range])
         guard list.contains(","), list.range(of: #"[0-9],[0-9]"#, options: .regularExpression) == nil else { return nil }
-        let items = list.replacingOccurrences(of: #"(?i),?\s+and\s+"#, with: ",", options: .regularExpression)
-            .components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        // Commas are explicit boundaries. Only split a final conjunction
+        // when it is the sole separator in the last field. Preserve compound
+        // labels in an Oxford-comma list ("tickets, room and board, and meals").
+        var items = list.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard let last = items.popLast(), !last.isEmpty else { return nil }
+        if last.lowercased().hasPrefix("and ") {
+            items.append(String(last.dropFirst(4)).trimmingCharacters(in: .whitespaces))
+        } else if let split = last.range(of: " and ", options: .caseInsensitive) {
+            // Ambiguous conjunctions need the full question to interpret them.
+            guard last.range(of: #"(?i)\b(?:room and board|food and drink|research and development|time and money|health and safety)\b"#, options: .regularExpression) == nil,
+                  !last[split.upperBound...].localizedCaseInsensitiveContains(" and ") else { return nil }
+            items.append(String(last[..<split.lowerBound]))
+            items.append(String(last[split.upperBound...]))
+        } else {
+            items.append(last)
+        }
         guard (2...6).contains(items.count), Set(items).count == items.count,
               items.allSatisfy({ title in
                   (2...60).contains(title.count) && title.contains(where: \.isLetter)

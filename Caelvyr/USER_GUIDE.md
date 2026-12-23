@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.0.6 by Cometbound · macOS 13 or later**
+**Caelvyr 5.0.7 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -312,13 +312,13 @@ For a self-contained, single-line question in Cloud Agent, end the prompt with �
 
 Cloud Agent can skip tool setup automatically for short requests like “Translate into Spanish: See you tomorrow” or “Alphabetize these names: Riley, Jamie, Sam”.
 
-For an official website, try “Search the web for Python programming language. Give me the official project homepage.” Cloud Agent can check up to 20 returned URLs on your Mac for this type of request. Vaeltrio Search receives the query. If one matching HTTPS domain appears, Caelvyr shows a possible homepage. A match doesn’t verify ownership. If the results include both a guide and documentation on matching hosts, Agent may suggest a homepage marked **unverified**. The source link shows where that suggestion came from. When several domains match, try a more specific project name.
+For an official website, try “Search the web for Python programming language. Give me the official project homepage.” Cloud Agent can check up to 20 returned URLs on your Mac for this type of request. Vaeltrio Search receives the query. If one matching HTTPS domain appears, Caelvyr shows a possible homepage. A match doesn’t verify ownership. If the results include both a guide and documentation on matching hosts, Agent may suggest a homepage marked **unverified**. The source link shows where that suggestion came from. Language landing pages can end in either /en-US or /en-US/. When several domains match, try a more specific project name.
 
-For a public GitHub file, include the owner, repository name, path and revision. Ask for the exact Markdown heading if spacing matters.
+With the matching gateway update, try “Read README.md from apple/swift-collections at ref main. Return only the exact heading.” If the file has a single top-level Markdown heading, Agent can return it directly.
 
 To read a public GitHub file, try “Use github_public_read to read the public file README.md in apple/swift-collections at ref main. Summarize the introduction.” Start a fresh chat and include the file path, owner, repository and revision. With the matching gateway update, if the model can’t answer after a temporary outage, you may see a labeled excerpt. Treat it as untrusted file content.
 
-To repeat exact text locally, start a new Cloud Agent chat without attachments or extra context. Try “Return exactly 10 numbered lines. Each line should have two digits then a space then Málaga 🪐, starting with 01 and ending with 10.” The local formatter supports up to 500 lines within its size limit. Other formats can still go to the model.
+To repeat exact text locally, start a new Cloud Agent chat without attachments or extra context. Try “Return exactly 10 numbered lines. Each line should have two digits then a space then Málaga 🪐, starting with 01 and ending with 10.” The local formatter supports up to 500 lines within its size limit. Use one fixed label, optionally with emoji. Multiword phrases and instructions to change each line go to the model, so they require a connection.
 
 For totals, try “Add two more at the same price. Reply with only a dollar amount.” Caelvyr adds a missing dollar sign to a bare number. It never converts currencies.
 
@@ -328,7 +328,7 @@ For raw calculator results, try “Use calculate twice. Multiply 6 by 7, then ad
 
 ## Follow a plan and steer Agent
 
-Try “Make a packing checklist. Include chargers, water and maps.” Cloud Agent can show two to six explicitly listed items before the answer arrives. These labels are for tracking progress and cannot run actions.
+Try “Make a packing checklist. Include chargers, water and maps.” Cloud Agent can show two to six explicitly listed items before the answer arrives. These labels are for tracking progress and cannot run actions. Separate items with commas to keep phrases like “room and board” together. If you exclude or correct an item, Agent may wait to show the list. Simple lists can use a faster reply, while numeric tasks keep reasoning enabled.
 
 For a plan that needs no outside information, try “Make a checklist for a workshop with 25 guests and a $200 budget.” Cloud Agent can produce the checklist and answer together. If you need it to use a tool, name the tool or source in your request.
 

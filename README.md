@@ -20,7 +20,7 @@
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-5.0.6-7C3AED?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-5.0.7-7C3AED?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -46,7 +46,7 @@
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
       <p>Drop files onto the violet handle to open <a href="Caelvyr/USER_GUIDE.md#orbit">Orbit</a>. Option-click the menu bar icon to review background tasks.</p>
-      <p><strong>Version 5.0.6 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 5.0.7 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -89,7 +89,7 @@
       </ul>
       <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.6/Caelvyr-5.0.6.dmg"><strong>↓ Download Caelvyr for Mac · 5.0.6 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v5.0.6.md">Caelvyr 5.0.6 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v5.0.7.md">Caelvyr 5.0.7 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -127,6 +127,8 @@
 > To install on Mac, open the 5.0.6 DMG and drag **Caelvyr.app** into **Applications**. This free build is ad-hoc signed. Apple hasn’t notarized it, so you may need to approve it under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
+
+[Caelvyr 5.0.7 for Mac](Caelvyr/RELEASE_NOTES_v5.0.7.md) improves checklist handling, numbered replies and homepage matching. The matching gateway update supports natural-language GitHub file requests and recovers from silent planning connections.
 
 [Caelvyr 5.0.6 for Mac](Caelvyr/RELEASE_NOTES_v5.0.6.md) can display checklist items as soon as you ask, preserve repeated text locally and distinguish inferred homepages from search results. The matching gateway update improves GitHub file reads.
 

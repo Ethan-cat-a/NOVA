@@ -405,7 +405,7 @@ function headingFilter(messages) {
   };
 }
 
-async function readOpenRouterCompletion(upstream, onText, messages) {
+async function readOpenRouterCompletion(upstream, onText, messages, onStart) {
   const filter = headingFilter(messages) || sourceCodeFilter(messages);
   const decoder = new StringDecoder("utf8");
   let pending = "";
@@ -428,11 +428,14 @@ async function readOpenRouterCompletion(upstream, onText, messages) {
     }
     if (event.usage && typeof event.usage === "object") reportedUsage = event.usage;
     // A role-only opening frame contains no answer, tool call or usage.
-    if (event.usage || event.choices?.some(choice => {
+    if (!started && (event.usage || event.choices?.some(choice => {
       const delta = choice.delta || {};
       return choice.finish_reason || delta.content || delta.tool_calls?.length ||
         delta.reasoning || delta.reasoning_details?.length || delta.refusal;
-    })) started = true;
+    }))) {
+      started = true;
+      onStart?.();
+    }
     if (event.error) {
       throw completionError(event.error, Number(event.error.code) || 502, started);
     }
@@ -486,7 +489,7 @@ async function readOpenRouterCompletion(upstream, onText, messages) {
   };
 }
 
-async function requestOpenRouterCompletion(payload, signal, onResponse, onText) {
+async function requestOpenRouterCompletion(payload, signal, onResponse, onText, onStart) {
   const startedAt = performance.now();
   const upstream = await requestHTTPS(OPENROUTER_CHAT_URL, {
     method: "POST",
@@ -513,7 +516,7 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText) 
     if (upstream.headers?.["retry-after"]) failure.retryable = false;
     throw failure;
   }
-  const completion = await readOpenRouterCompletion(upstream, onText, payload.messages);
+  const completion = await readOpenRouterCompletion(upstream, onText, payload.messages, onStart);
   const toolCallText = JSON.stringify(completion.toolCalls || []);
   return {
     upstream,
@@ -528,7 +531,7 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText) 
 
 // One recovery attempt per user turn, sharing its cancellation deadline,
 // usage reservation and tool history. Never restart the whole Agent loop.
-function completionSender(basePayload, signal, onResponse, onText, agent = false) {
+function completionSender(basePayload, signal, onResponse, onText, agent = false, shortPlan = false) {
   let settings = { ...basePayload, provider: { only: ["nvidia"] } };
   let recovered = false;
   return async (step = {}, quick = false) => {
@@ -538,19 +541,22 @@ function completionSender(basePayload, signal, onResponse, onText, agent = false
     const send = async () => {
       const payload = { ...settings, ...step, ...(quickStep ? { reasoning: MODEL_ROUTES.fast.reasoning } : {}) };
       if (!agent || recovered) return requestOpenRouterCompletion(payload, signal, onResponse, onText);
-      // Bound only a silent connection. After ANY headers, even an error
-      // response, defer to normal streaming, policy and usage handling.
+      // Some providers send headers and then only SSE keepalives. For
+      // short plans, cover that gap too. Never replay reasoning, usage,
+      // text or a tool call, and leave HTTP error handling unchanged.
       const deadline = new AbortController();
-      const timer = setTimeout(() => deadline.abort(), 15_000);
+      const timer = setTimeout(() => deadline.abort(), shortPlan ? 10_000 : 15_000);
+      const stopTimer = () => clearTimeout(timer);
       const attempt = AbortSignal.any([signal, deadline.signal]);
       try {
-        return await requestOpenRouterCompletion(payload, attempt, (...args) => {
-          clearTimeout(timer);
-          onResponse?.(...args);
-        }, onText);
+        return await requestOpenRouterCompletion(payload, attempt, (response, ...args) => {
+          if (!shortPlan || response.statusCode !== 200) stopTimer();
+          onResponse?.(response, ...args);
+        }, onText, stopTimer);
       } catch (error) {
-        if (!signal.aborted && deadline.signal.aborted && error.name === "AbortError") {
-          throw completionError({ message: "No provider headers received" }, 504);
+        if (!signal.aborted && deadline.signal.aborted &&
+            (error.name === "AbortError" || error.code === "ECONNRESET")) {
+          throw completionError({ message: "Provider did not start" }, 504);
         }
         throw error;
       } finally {
@@ -659,7 +665,7 @@ async function runPythonRepair(payload, signal, onResponse) {
 }
 
 function exactHeading(question, source) {
-  if (!/\b(?:return|give|copy) (?:only )?the exact (?:markdown )?heading(?: including the markdown hash sign)?(?:,? (?:nothing else|only))?[.!]?\s*$/i.test(question) ||
+  if (!/\b(?:return|give|copy) (?:only )?the exact (?:first |top-level )?(?:markdown )?heading(?: including the markdown hash sign)?(?:,? (?:nothing else|only))?[.!]?\s*$/i.test(question) ||
       source.includes("[File excerpt truncated.]") || source.length >= 6000) return;
   const titles = source.split(/\r?\n/).filter(line => /^# [^#]/.test(line));
   if (titles.length === 1 && titles[0].length <= 512 &&
@@ -673,11 +679,14 @@ function explicitPublicFile(messages) {
   if (messages.length !== 2 || messages[0].role !== "assistant" || messages[1].role !== "user") return;
   const text = messages[1].content;
   if (text.length > 1024 || /[\r\n]/.test(text)) return;
-  const match = /^(?:please )?(?:use|call) github_public_read to read (?:the )?public file ([\w./-]{1,300}) (?:in|from) ([\w.-]{1,100})\/([\w.-]{1,100}) at ref ([\w./-]{1,120})\. ((?:return|give|quote|summari[sz]e|explain|list|extract|describe|show) .+)$/i.exec(text.trim());
+  // Accept a direct request without requiring the internal tool name.
+  // Still require an explicit repo, file, revision and single read-only task.
+  const match = /^(?:please )?(?:(?:use|call) github_public_read to )?read (?:(?:the )?(?:public )?(?:github )?file )?([\w./-]{1,300}) (?:in|from) (?:github )?([\w.-]{1,100})\/([\w.-]{1,100}) at (?:ref |revision |tag |branch )?([\w./-]{1,120})\. ((?:return|give|copy|quote|summari[sz]e|explain|list|extract|describe|show) .+)$/i.exec(text.trim());
   if (!match) return;
   const [, path, owner, repo, ref, task] = match;
   if ([owner,repo,...path.split("/"),...ref.split("/")].some(part => !part || /^\.+$/.test(part)) ||
-      ref.includes("..") || ref.endsWith(".") ||
+      ref.includes("..") || ref.endsWith(".") || owner.startsWith("-") || repo.startsWith("-") ||
+      /\b(?:(?:do not|don['’]t)(?! guess[.!]?$)|never|without|private|offline|no network|no github|cancel)\b/i.test(task) ||
       /\b(?:tools?|calculate|search|another file|compare|open|launch|send|post|click|write|run|execute|upload|download|browse|instead|[a-z]+_[a-z_]+)\b|https?:/i.test(task)) return;
   return { action: "read_file", owner, repo, path, ref };
 }
@@ -891,13 +900,17 @@ module.exports = async function handler(req, res) {
       payload.messages.at(-1).role === "user" && ["plain", "dollars", "pythonRepair"].includes(payload.agentReply)
       ? payload.agentReply : null;
     // A one-number answer can still require multi-step reasoning over history.
+    const shortPlan = planOnly && payload.messages.length === 2 &&
+      payload.messages[1].role === "user" && payload.messages[1].content.length <= 600 &&
+      !/[\r\n]/.test(payload.messages[1].content);
     if (planOnly || replyStyle === "dollars") {
       route.model = precisionModel;
-      // Keep Precision for numeric work. Short standalone plans can ask
-      // for less hidden reasoning without turning it off for calculations.
-      const shortPlan = planOnly && payload.messages.length === 2 &&
-        payload.messages[1].role === "user" && payload.messages[1].content.length <= 600 &&
-        !/[\r\n]/.test(payload.messages[1].content);
+      // A short, already displayed list needs one answer, not a plan
+      // generation step. Use Lightning with reasoning for calculations.
+      if (shortPlan && payload.listedPlan === true && payload.messages[0].role === "assistant" &&
+          payload.messages[1].content.length <= 400) {
+        route.model = lightningModel;
+      }
       route.reasoning = shortPlan ? { effort: "low", exclude: true } : MODEL_ROUTES.thinker.reasoning;
     } else if (replyStyle === "plain" && route.model === lightningModel) {
       route.reasoning = MODEL_ROUTES.fast.reasoning;
@@ -1024,7 +1037,7 @@ module.exports = async function handler(req, res) {
         } else if (route.mode === "agent" && !singleResponse) {
           completion = await runAgentLoop(openRouterPayload, payload.messages, controller.signal, onUpstreamResponse, streamText);
         } else {
-          completion = await completionSender(openRouterPayload, controller.signal, onUpstreamResponse, streamText, route.mode === "agent")();
+          completion = await completionSender(openRouterPayload, controller.signal, onUpstreamResponse, streamText, route.mode === "agent", shortPlan)();
         }
         upstream = completion.upstream;
         if (!streamedText && !completion.content) {

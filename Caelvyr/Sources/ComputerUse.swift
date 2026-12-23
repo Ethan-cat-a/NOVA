@@ -438,6 +438,8 @@ enum AgentSearch {
         return true
     }
 
+    private static let languageCodes = Set(Locale.LanguageCode.isoLanguageCodes.map { $0.identifier })
+
     // Only answer a single link lookup locally. Leave research, comparisons,
     // additional output requirements and follow-up actions to the normal flow.
     static func homepageOnly(_ question: String) -> Bool {
@@ -462,7 +464,7 @@ enum AgentSearch {
         // Parse raw URLs before using them as evidence. Only accept a bare
         // site, www or docs host. Keep multi-part suffixes on an explicit list.
         let site = try NSRegularExpression(pattern: #"(?i)^https://(?:(www|docs)\.)?([a-z0-9][a-z0-9-]{0,61}[a-z0-9])\.([a-z]{2,63}|co\.uk|org\.uk|ac\.uk|com\.au|org\.au|co\.nz|co\.jp|com\.sg|com\.br|co\.in)(/[a-z0-9_./-]*)?\z"#)
-        let locale = #"^/[a-z]{2}(?:-[a-zA-Z]{2})?/$"#
+        let locale = #"^/[a-z]{2}(?:-[a-zA-Z]{2})?/?$"#
         // A result title can contain a URL or instructions. Rank only the actual
         // URL. Never visit a result or infer a site from a title or snippet.
         for entry in page.results.prefix(20) {
@@ -488,7 +490,8 @@ enum AgentSearch {
                     if links[key] == nil { links[key] = raw }
                     homepages.append(item)
                     continue
-                } else if url.path.range(of: locale, options: .regularExpression) != nil {
+                } else if url.path.range(of: locale, options: .regularExpression) != nil,
+                          languageCodes.contains(String(url.path.dropFirst().prefix(2))) {
                     if localized[key] == nil { localized[key] = raw }
                 } else if prefix == "www", ["/getting-started/", "/learn/", "/docs/", "/about/"].contains(url.path) {
                     guides[key] = raw
@@ -500,7 +503,9 @@ enum AgentSearch {
         if localHomepage {
             // Prefer an exact root, then a language landing page. Only suggest
             // an inferred root if two distinct matching hosts corroborate it.
-            let domains = Set(links.keys).union(localized.keys).union(guides.keys)
+            // A guide alone cannot confirm or disqualify another site.
+            let inferred = documentationHosts.intersection(guides.keys)
+            let domains = Set(links.keys).union(localized.keys).union(inferred)
             let missing = "I couldn’t confirm a single matching homepage in the search results."
             guard domains.count == 1, let domain = domains.first else { return missing }
             if let link = links[domain] { return "Possible homepage from the search results: " + link }

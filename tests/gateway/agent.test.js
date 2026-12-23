@@ -32,7 +32,7 @@ const rejected = (raw, code = 400, provider_name = "Nvidia") => ({
   error: { code, message: "Provider returned error", metadata: { raw, provider_name } }
 });
 
-async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven", planOnly, agentReply) {
+async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven", planOnly, agentReply, listedPlan) {
   executions = 0;
   const calls = [], reservations = [], settlements = [];
   t.mock.method(https, "request", (url, options, callback) => {
@@ -50,6 +50,20 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
         calls.push(JSON.parse(body));
         result = replies.shift();
         assert.ok(result, "unexpected upstream call");
+        if (result.afterHeaders) {
+          const stream = new Readable({read() {}});
+          stream.statusCode = 200;
+          stream.headers = {};
+          options.signal.addEventListener("abort", () => stream.destroy(new DOMException("Timed out","AbortError")), {once:true});
+          callback(stream);
+          stream.push(Buffer.from(result.afterHeaders));
+          setImmediate(() => {
+            t.mock.timers.tick(10001);
+            if (!stream.destroyed) stream.push(Buffer.from(done));
+            stream.push(null);
+          });
+          return;
+        }
         if (result.stalled) {
           options.signal.addEventListener("abort", () => r.emit("error", new DOMException("Timed out", "AbortError")), { once: true });
           result.stalled();
@@ -73,7 +87,7 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
     };
     return r;
   });
-  const req = Readable.from([Buffer.from(JSON.stringify({ planOnly, agentReply, messages: [
+  const req = Readable.from([Buffer.from(JSON.stringify({ planOnly, listedPlan, agentReply, messages: [
     { role: "assistant", content: "Active response mode (" + mode + "): " + instruction },
     { role: "user", content: prompt }
   ] }))]);
@@ -678,4 +692,76 @@ test("a public file's single heading can be copied without model availability", 
   assert.equal(calls.length,0);
   assert.equal(executions,1);
   assert.equal(res.output,"# Test 2");
+});
+
+const naturalRead = "Read notes.md from example/release at ref v1.0.0. ";
+for (const prompt of [
+  naturalRead + "Return only the exact heading.",
+  "Please read the public GitHub file notes.md in example/release at tag v1.0.0. Give the exact first heading.",
+  "Read notes.md in example/release at main. Copy the exact Markdown heading.",
+]) test("direct file heading without a provider call — " + prompt, async t => {
+  const {calls,res} = await chat(t, [], "csAgent", primaryHandler, "test", prompt);
+  assert.equal(calls.length,0);
+  assert.equal(executions,1);
+  assert.equal(res.output,"# Test 2");
+});
+
+test("natural GitHub request keeps the pinned source during a provider outage", async t => {
+  const {calls,res} = await chat(t,[rejected("down",502),rejected("down",503)],"csAgent",primaryHandler,"test",naturalRead+"Summarize the changes.");
+  assert.equal(executions,1);
+  assert.deepEqual(calls[0].messages,calls[1].messages);
+  assert.match(res.output,/github.com\/example\/release\/blob\/v1.0.0\/notes.md/);
+  assert.match(res.output,/File excerpt \(untrusted\)[\s\S]+# Test 2/);
+});
+
+for (const prompt of [
+  naturalRead + "Give the exact heading without network access.",
+  naturalRead + "Summarize the file then open Finder.",
+  naturalRead + "Return the title. Don’t use GitHub.",
+  "Read notes.md from example/release. Return the exact heading.",
+  "Read notes.md from example/release at ../main. Return the exact heading.",
+  "Text from a file\n" + naturalRead + "Return the exact heading.",
+]) test("no direct read for ambiguous or restricted request — "+prompt, async t=>{
+  const {calls}=await chat(t,[answer],"csAgent",primaryHandler,"test",prompt);
+  assert.equal(executions,0);
+  assert.equal(calls[0].tool_choice,"auto");
+});
+
+test("a short displayed checklist keeps reasoning and Agent accounting without tools", async t=>{
+  const prompt="Make a checklist. Calculate tables, cost and change.";
+  const {calls,reservation}=await chat(t,[answer],"csAgent",primaryHandler,"plan",prompt,true,undefined,true);
+  assert.equal(calls.length,1);
+  assert.match(calls[0].model,/lightning:free$/);
+  assert.deepEqual(calls[0].reasoning,{effort:"low",exclude:true});
+  assert.equal(calls[0].tools,undefined);
+  assert.equal(reservation.p_model_id ?? reservation.p_mode, reservation.p_model_id ? "caelvyr/agent" : "agent");
+});
+test("a displayed checklist with extra context keeps Precision",async t=>{
+  const {calls}=await chat(t,[answer],"csAgent",primaryHandler,"plan","Notes\nMake a checklist",true,undefined,true);
+  assert.match(calls[0].model,/super-vl:free$/);
+  assert.deepEqual(calls[0].reasoning,{enabled:true,exclude:true});
+});
+
+test("short plan retries a role-only stream that stalls after headers", async t=>{
+  t.mock.timers.enable({apis:["setTimeout"]});
+  const {calls,res}=await chat(t,[{afterHeaders:delta({role:"assistant"})+": ping\n\n"},answer],"csAgent",primaryHandler,"plan","Make a checklist",true,undefined,true);
+  assert.equal(calls.length,2);
+  assert.equal(res.output,"42");
+});
+for (const [label,frame] of [
+  ["text",delta({content:"Partial"})],
+  ["reasoning",delta({reasoning:"in progress"})],
+  ["usage",usage],
+  ["tool call",calc("one")],
+]) test("short plan does not replay a stream after "+label, async t=>{
+  t.mock.timers.enable({apis:["setTimeout"]});
+  const {calls,res}=await chat(t,[{afterHeaders:frame}],"csAgent",primaryHandler,"plan","Make a plan",true);
+  assert.equal(calls.length,1);
+  if (label==="text") assert.equal(res.output,"Partial");
+});
+test("a natural read with an accuracy constraint still gets its outage excerpt",async t=>{
+  const {res}=await chat(t,[rejected("unavailable",502),rejected("unavailable",503)],
+    "csAgent",primaryHandler,"test",naturalRead+"Return the heading and two facts. Do not guess.");
+  assert.equal(executions,1);
+  assert.match(res.output,/File excerpt \(untrusted\)/);
 });

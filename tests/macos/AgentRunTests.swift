@@ -202,6 +202,11 @@ enum AgentRunTests {
         }
         let regional = try lookupResult(["https://example.co.uk/"])
         let language = try lookupResult(["https://www.example.org/en-US/"])
+        let noSlash = try lookupResult(["https://www.example.org/en-US"])
+        let redirect = try lookupResult(["https://example.org/go/"])
+        let offDomain = try lookupResult(["https://example.org/", "https://www.example.net/about/"])
+        precondition(noSlash.contains("localized") && noSlash.hasSuffix("/en-US"))
+        precondition(!redirect.contains("https://") && offDomain.hasSuffix("https://example.org/"))
         let canonical = try lookupResult([docs,guide,"https://example.org/en/","https://example.org/"])
         precondition(regional.hasSuffix("https://example.co.uk/") && language.contains("localized") && canonical.hasSuffix("https://example.org/"))
         print("Approved homepage evidence, missing roots, ambiguity and local denial passed.")
@@ -267,6 +272,16 @@ enum AgentRunTests {
         for change in [("40 numbered","41 numbered"), ("two digits","one digit"), ("Málaga","DESKTOP_"), ("No tools.","Now open Finder."), ("40 numbered","999999 numbered")] {
             precondition(AgentReplyStyle.numberedLiteral(numbered.replacingOccurrences(of:change.0,with:change.1)) == nil)
         }
+        for variable in ["a different fruit","the square of that number","a random city","{index}","a new example"] {
+            let dynamic = numbered.replacingOccurrences(of:"Málaga 🪐",with:variable)
+            precondition(AgentReplyStyle.numberedLiteral(dynamic) == nil)
+            AgentFixture.set("Generated values")
+            text = ""
+            try await client.stream(messages:[messages[0],.init(role:"user",content:dynamic)],accessToken:"fixture",
+                                    configuration:.init(),mode:.csAgent,composerQuestion:dynamic) { text += $0 }
+            precondition(AgentFixture.requests.count == 1 && text == "Generated values")
+        }
+        print("Variable numbered lines defer to generation passed.")
         AgentFixture.set("Context kept")
         text = ""
         try await client.stream(messages:[messages[0],.init(role:"user",content:"Context\n" + numbered)], accessToken:"fixture",
@@ -274,7 +289,11 @@ enum AgentRunTests {
         precondition(AgentFixture.requests.count == 1 && text == "Context kept")
         print("Exact Unicode numbered output, range checks and context routing passed.")
         let listed = "Make a packing checklist. Include chargers, water and maps."
-        for other in ["Plan this trip. Include tickets, seats and a web search.",
+        let compound = "Make a checklist. Include train tickets, room and board, and meals."
+        precondition(AgentPlanReader.listedTasks(compound)?.map(\.title) == ["train tickets","room and board","meals"])
+        for other in [listed + " Don’t include water.", listed + " Do not include maps.",
+                      "Make a checklist. Include scope, timing and budget but not travel.",
+                      "Plan this trip. Include tickets, seats and a web search.",
                       "Make a checklist. Calculate price, tax and secret token.",
                       "Make a plan. Include one item.", "Make a plan. Calculate $1,000 and tax."] {
             precondition(AgentPlanReader.listedTasks(other) == nil)
@@ -289,6 +308,22 @@ enum AgentRunTests {
         }) { text += $0 }
         precondition(immediate.map(\.title) == ["chargers","water","maps"] && immediate.allSatisfy({$0.tool == "reply"}))
         precondition(text == "Packed" && AgentFixture.requests.count == 1 && AgentFixture.requests[0].contains("already displayed"))
+        precondition(AgentFixture.requests[0].contains("\"agentReply\":\"plain\""))
+        for (question,short) in [
+            ("Make a checklist. Calculate tables, cost and the balance from $200. Do not access the desktop.",true),
+            ("Make a checklist. Estimate parts, labor and tax.",true),
+            ("Make a checklist. Calculate parts, labor and tax. Explain each step.",false)
+        ] {
+            AgentFixture.set("Answer")
+            immediate = []
+            try await client.stream(messages:[messages[0],.init(role:"user",content:question)],accessToken:"fixture",
+                                    configuration:.init(),mode:.csAgent,composerQuestion:question,onPlan:{ immediate=$0 }) { _ in }
+            precondition(immediate.count == 3 && AgentFixture.requests.count == 1)
+            let body = AgentFixture.requests[0]
+            precondition(body.contains("\"planOnly\":true") && !body.contains("\"agentReply\":\"plain\""))
+            precondition(body.contains("\"listedPlan\":true") == short)
+        }
+        print("Compound checklist items, corrections and numeric reasoning routes passed.")
         print("Immediate user-provided checklist and single answer request passed.")
 
         let splitPlan = plan.replacingOccurrences(of:"CAELVYR_PLAN ", with:"CAELVYR_PLAN\n")

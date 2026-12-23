@@ -365,6 +365,7 @@ final class NovaAPIClient {
         messages: [NovaAPIMessage],
         accessToken: String,
         planOnly: Bool = false,
+        listedPlan: Bool = false,
         replyStyle: AgentReplyStyle? = nil,
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
@@ -377,7 +378,7 @@ final class NovaAPIClient {
         request.setValue("no-transform", forHTTPHeaderField: "Cache-Control")
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 180
-        request.httpBody = try JSONEncoder().encode(NovaChatRequest(messages: messages, planOnly: planOnly ? true : nil, agentReply: replyStyle))
+        request.httpBody = try JSONEncoder().encode(NovaChatRequest(messages: messages, planOnly: planOnly ? true : nil, listedPlan: listedPlan ? true : nil, agentReply: replyStyle))
 
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else {
@@ -476,10 +477,18 @@ final class NovaAPIClient {
            let items = AgentPlanReader.listedTasks(question) {
             try Task.checkCancellation()
             onPlan(items)
-            let instruction = "The requested checklist is already displayed. Answer each item once, in order, with concise results and units. No checklist, plan header or tools."
+            // A short, prelisted request needs just the answer. Keep longer
+            // reasoning tasks and multi-turn plans on the planning route.
+            let quick = question.utf8.count <= 400 && items.count <= 4 &&
+                question.range(of: #"(?i)\b(?:optimi[sz]e|prove|derive|simulate|forecast|compound|probability|constraints?|scenarios?|explain|detailed|reasoning|step.by.step)\b|[%^=]"#, options: .regularExpression) == nil
+            // Numeric lists still need reasoning. Older gateways ignore
+            // listedPlan and keep their regular tool-free planning route.
+            let simpleList = quick && question.range(of: #"(?i)[0-9$€£]|\b(?:calculate|compute|estimate|determine|total|budget|price|cost|balance|quantity|count|rate|ratio|average|math|solve)\b"#, options: .regularExpression) == nil
+            let instruction = "The requested checklist is already displayed. Answer each item once, in order, with concise results and units. Check rounding, quantities and totals before replying. No checklist, plan header or tools."
             var reply = CloudDesktopReply()
             let request = [NovaAPIMessage(role:first.role, content:base + "\n" + instruction), messages[1]]
-            try await streamV8(messages:request, accessToken:token, planOnly:true) { chunk in
+            try await streamV8(messages: request, accessToken: token, planOnly: !simpleList,
+                               listedPlan: quick && !simpleList, replyStyle: simpleList ? .plain : nil) { chunk in
                 if let visible = reply.consume(chunk) { emit(visible) }
             }
             try Task.checkCancellation()
@@ -1080,7 +1089,12 @@ enum AgentReplyStyle: String, Encodable {
         func part(_ index: Int) -> String { (question as NSString).substring(with: match.range(at: index)) }
         let word = part(2).lowercased()
         let literal = part(3)
-        guard let count = Int(part(1)), (1...500).contains(count),
+        // An unquoted sentence may be a per-line instruction. Only shortcut
+        // a single fixed label (optionally decorated with symbols/emoji).
+        let words = literal.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        guard words.count <= 1,
+              literal.range(of: #"(?i)\b(?:random|different|unique|next|variable|alternating|incrementing|number|index|square|squared|cube|cubed|counter|ordinal)\b|[<>{}\[\]$%]"#, options: .regularExpression) == nil,
+              let count = Int(part(1)), (1...500).contains(count),
               let width = ["one":1,"two":2,"three":3,"four":4][word] ?? Int(word),
               let start = Int(part(4)), let end = Int(part(5)), end - start + 1 == count,
               part(4).count <= width, part(5).count <= width,
@@ -1142,6 +1156,7 @@ enum AgentReplyStyle: String, Encodable {
 private struct NovaChatRequest: Encodable {
     let messages: [NovaAPIMessage]
     let planOnly: Bool?
+    let listedPlan: Bool?
     let agentReply: AgentReplyStyle?
 }
 
