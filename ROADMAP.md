@@ -1,8 +1,10 @@
 # Caelvyr Product Ideas
 
-Updated December 22, 2026. Ideas below may change as people try the app.
+Updated December 23, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
+
+[Caelvyr 5.0.6 for Mac](Caelvyr/RELEASE_NOTES_v5.0.6.md) shows listed checklist items immediately, preserves repeated text locally and improves homepage search and GitHub file recovery.
 
 [Caelvyr 5.0.5 for Mac](Caelvyr/RELEASE_NOTES_v5.0.5.md) checks homepage links locally. Cloud Agent improves short plans, checks more one-line Python repairs and can recover from a stalled connection without repeating completed tools.
 

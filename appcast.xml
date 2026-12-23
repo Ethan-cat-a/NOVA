@@ -7,25 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.0.5</title>
-      <pubDate>Wed, 23 Dec 2026 00:10:53 GMT</pubDate>
-      <sparkle:version>103</sparkle:version>
-      <sparkle:shortVersionString>5.0.5</sparkle:shortVersionString>
+      <title>Version 5.0.6</title>
+      <pubDate>Wed, 23 Dec 2026 04:40:00 GMT</pubDate>
+      <sparkle:version>104</sparkle:version>
+      <sparkle:shortVersionString>5.0.6</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.5.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.0.6.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Homepage searches. For a direct request for a project homepage, Cloud Agent can check the returned links on your Mac. It shows a possible match or tells you when it can’t identify one. A documentation page no longer stands in for a missing homepage on these searches.
-• Checklists. Shorter instructions help Agent keep the checklist separate from the answer. The matching gateway update requests less reasoning for short, standalone plans and keeps full reasoning for longer conversations.
-• Python repairs. The gateway can try a quicker answer for simple one-line sums and counts that skip an endpoint. It checks the function signature, operation and input range before accepting the quick fix. Generated code is never executed.
-• Calculator results. When you explicitly ask for the integer results of several calculator calls in order, the gateway can return them directly.
-• Connection recovery. If the provider sends no response headers within 15 seconds, the gateway can use its one retry for that turn. Completed tools stay in the conversation.
+• Planning. When you list the items in a standalone checklist request, Cloud Agent can show them immediately while it works on the answer. Other plans use a simpler prompt.
+• Exact text. For supported requests to repeat a phrase on numbered lines, Caelvyr generates the lines on your Mac. Accents and emoji stay intact.
+• Homepage searches. Agent recognizes more country domains and language landing pages. When a guide and documentation point to the same domain, it can suggest an unverified homepage and show the source. It still flags ambiguous results.
+• GitHub. Cloud Agent can read an explicitly named public file at a given revision before asking the model to answer. If the provider stays unavailable, Agent can show the source link and a labeled excerpt.
 
-The cloud update is live. Response times still vary with provider load.
+The cloud update is live. Response times vary with provider load.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.5/Caelvyr-5.0.5.zip" length="10892470" type="application/octet-stream" sparkle:edSignature="2sfgOkOf+NtXRMGUt+F1YCnYxR7U626+Zl1/Q5ictxbfJ8R9qmICD6KNP0WsiSPWfnKfkbxAI70xnd1V0aaHCA=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.6/Caelvyr-5.0.6.zip" length="10909332" type="application/octet-stream" sparkle:edSignature="YXqxNSZRzvhcqwz2TXFBEfdSu+8Beve6TG/XBqLVTWWQ/fowfzlmI0qgNj99X2Ks8jKVX6kp14i+C12ItD/pAA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 6ymi0CjA550kQ3JkzZewtpgomtJ1GlyPyqVZHFia6Qv3g8uwXQloXpe2jLOYj3ZuIntbRlpa5oKuSqeHreqpAA==
-length: 2524
+edSignature: ADn/prKQulZpu54V7NcxFhvCmO355p0gSQCWquuZyAx0XgSUtWHHK9eGG6akBRWOj9w8datWxSARozw/5SlfAA==
+length: 2225
 -->
