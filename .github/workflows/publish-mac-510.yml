@@ -1,0 +1,46 @@
+name: Publish Caelvyr 5.1.0 for Mac
+on:
+  push:
+    branches: [release/caelvyr-5.1.0]
+permissions:
+  contents: write
+concurrency: publish-mac-510
+jobs:
+  publish:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b7d92ee96303e07b54684198db20c43942f6d95e
+          persist-credentials: false
+      - name: Verify source and build the universal Mac app
+        run: |
+          test "$(git rev-parse HEAD)" = b7d92ee96303e07b54684198db20c43942f6d95e
+          grep -q 'MARKETING_VERSION = 5.1.0;' Caelvyr.xcodeproj/project.pbxproj
+          bash scripts/package-macos-release.sh "$RUNNER_TEMP/nova-release" "$RUNNER_TEMP/nova-derived"
+      - name: Publish the two archives and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Ethan-cat-a/NOVA
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          - **Photo questions** — Choose **Analyze photo or video…** under the paperclip, paste an image from that menu or drop a photo in chat. You can still choose local text extraction for screenshots and documents.
+          - **Inspect on Mac** — Click the preview’s local inspection button to read visible text, check average colors and see possible subjects for each frame. This works before you send anything. If free cloud models are busy or rate-limited, use Inspect on Mac or choose a compatible vision model in Preferences.
+          - **Video questions** — Preview up to four still frames from an MP4 or MOV. Caelvyr includes their timestamps so you can ask what changed. The samples can miss brief actions. Audio and the original video stay on your Mac.
+          - **One message at a time** — Check the preview and destination before sending. Visual questions use the selected provider without desktop actions, earlier chats or saved memory. Your question and answer remain in the chat. Reattach the media to ask about the pixels again.
+          - **Agent reliability** — Self-contained seating and budget checklists with explicit quantities and prices can finish locally. Agent skips repeated checklist labels when a separate answer follows. The matching gateway can recover once from an early provider disconnect before any work arrives. A silent vision request can switch to a second vision model.
+
+          ## Install on Mac
+
+          Download **Caelvyr-5.1.0.dmg** under Assets and drag Caelvyr into Applications. The ZIP is for the Sparkle updater.
+
+          macOS 13 or later · Apple silicon and Intel · Build 106 · By Cometbound
+
+          The app is ad hoc signed and has no Apple notarization.
+          NOTES
+          gh release create v5.1.0 --target b7d92ee96303e07b54684198db20c43942f6d95e --latest \
+            --title 'Caelvyr 5.1.0 for Mac — Ask about photos and videos' \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-5.1.0.dmg" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-5.1.0.zip"
