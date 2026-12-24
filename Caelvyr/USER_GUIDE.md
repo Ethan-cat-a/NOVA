@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.0.7 by Cometbound · macOS 13 or later**
+**Caelvyr 5.1.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,17 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Photos and videos
+
+1. Open the paperclip and choose **Analyze photo or video…** or **Paste image for analysis**. You can also drag one file into chat or press **⌘K** and search for “video”. Choose a photo up to 50 MB or an MP4 or MOV up to one hour long.
+2. Check the thumbnails and destination below the message field. Hover over a thumbnail for the sample times. Click **×** to remove the preview. For text extraction alone, choose **Extract text from image or document…** instead.
+3. Choose **Inspect on Mac** for a private preview. Apple Vision looks for text and possible subjects. Each frame also shows an average color. Results can be imperfect. Close the preview and remove the attachment to finish without sharing it.
+4. Ask a question such as “What changed between these frames?” or leave the question blank for a summary. Send when ready. For a short event, trim the clip around it first. Caelvyr samples up to four moments, so it can miss fast motion and cannot hear sound.
+
+Caelvyr sends the question and resized JPEGs to the displayed provider. The original file, audio, filename and other conversation context stay out of this request. Desktop tools are disabled for this turn. Cloud usage or provider fees may apply. For direct providers, choose a model that accepts images, including multiple images for video. For local inference select a compatible Ollama model and check that the destination says **Local · Ollama**.
+
+Chat history retains your question, a media label and the reply. Reattach the file to inspect it again or retry. Send documents, Git summaries and Word export requests separately.
 
 ## Orbit
 
@@ -115,7 +126,7 @@ Press **Control–Shift–M** to open the floating bubble. You can also find **V
 1. Press **Control–Shift–S** anywhere. If another app uses that shortcut, open **Quick tools → Ask Screen** or search for **Ask Screen** in Caelvyr with **⌘K**.
 2. On macOS 14 or later, pick one window or display. Caelvyr takes one snapshot. On macOS 13, select a saved screenshot. Drag over the area you need and click **Use region**.
 3. Review the text recognized on your Mac. Remove private details, fix mistakes or type missing details. **Copy text** works locally. **Retake** starts over.
-4. Check the destination shown below **Ask Screen**. Caelvyr Cloud uses text only. With a compatible direct vision model, **Include crop** shares the selected image up to 4 MiB, even if there is no readable text. **Editing text does not redact the image.** Leave the box unchecked to share text only.
+4. Check the destination shown below **Ask Screen**. In Ask Screen, Caelvyr Cloud uses text only. With a compatible direct vision model, **Include crop** shares the selected image up to 4 MiB, even if there is no readable text. **Editing text does not redact the image.** Leave the box unchecked to share text only.
 5. Type a question or choose **Explain**, **Fix error** or **Summarize** to fill it in. Click **Ask** or press Return in the question field. Rapid answers in the bubble. Fix error asks for advice and runs no commands.
 
 Each follow-up, retry or continuation includes the reviewed material, including the crop if enabled. Requests may use credits or incur provider charges. Close the bubble to discard the capture. **Save to chat** stores the text conversation on your Mac and omits the image. The answer may still describe what was visible.
@@ -162,7 +173,7 @@ Press **⌘K** in Caelvyr, type **Study** and select it, or open it from the **�
 
 1. Enter a question or choose **Add file** to replace the input with a PDF, Word document, text file or image. Check the preview. For a PDF, enter up to 12 page numbers or ranges, such as **2, 8–11**, and click **Preview text**. Count from the first page of the file. Printed page numbers may differ. Study uses up to 15,000 characters. If a scanned page has no readable text, try adding an image of the page.
 2. For a diagram or equation on macOS 14 or later, choose **Capture area**, pick one window or display, then drag over just the part you want. Choose **Use region**. On macOS 13, use **⇧⌘4** to save a screenshot and add it as a file instead.
-3. Check symbols and correct the recognized text. Caelvyr Cloud uses text only, so describe shapes and arrows in words. With a compatible direct vision model you can select **Send this image too** for a preview up to 4 MB. The chosen image is included again with lesson follow-ups.
+3. Check symbols and correct the recognized text. In Study, Caelvyr Cloud uses text only, so describe shapes and arrows in words. With a compatible direct vision model you can select **Send this image too** for a preview up to 4 MB. The chosen image is included again with lesson follow-ups.
 4. Choose **Tutor** for a guiding question. Answer in your own words or ask for a hint. **Show solution** requests the full answer. Choose **Explain** to start with a worked example instead.
 5. To test your understanding, choose **Teach Me Back**. Explain the concept as if teaching a beginner. Caelvyr can point out a gap and ask for an example or a revision. Check feedback against your source. Each turn uses your selected provider.
 

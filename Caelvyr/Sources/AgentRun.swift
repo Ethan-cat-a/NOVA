@@ -170,7 +170,7 @@ struct AgentPlanReader {
         guard question.utf8.count <= 1024, !question.contains(where: \.isNewline),
               isSelfContained(question),
               question.range(of: #"(?i)\b(?:password|token|secret|passcode|key|private|skip|omit|exclude|except|without|but|instead|remove|ignore|never|don['’]t|not(?! (?:access|use) (?:the )?(?:desktop|computer)\b))\b|[@<>{}\[\]]"#, options: .regularExpression) == nil else { return nil }
-        let pattern = #"(?i)(?:^|[.?!]\s+)(?:please )?(?:calculate|compute|include|cover|estimate|determine)[: ]+([^.!?;]+)(?=[.!?]|$)"#
+        let pattern = #"(?i)(?:^|[.?!]\s+)(?:please )?(?:calculate|compute|include|cover|estimate|determine)[: ]+((?:[^.!?;]|\.(?=[0-9]))+)(?=[.!?]|$)"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
         let matches = regex.matches(in: question, range: NSRange(question.startIndex..., in: question))
         guard matches.count == 1, let range = Range(matches[0].range(at: 1), in: question) else { return nil }
@@ -248,5 +248,82 @@ struct AgentPlanReader {
         }
         plan(items)
         return newline.map { String(text[text.index(after: $0)...]) } ?? ""
+    }
+}
+
+// Only solve an entire, unambiguous capacity-and-budget problem. Unknown
+// qualifiers, additional instructions and mixed units stay on the model route.
+enum CapacityBudget {
+    static func solve(_ question: String, items: [AgentRun.TaskItem]) -> String? {
+        guard question.utf8.count <= 600 else { return nil }
+        let text = question.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let intro = #"^(?:(?:please )?(?:make|create|give me|use) a (?:plan|checklist)(?: with the built-in plan format)?(?:,? then solve (?:this|the) (?:task|problem))?[.!] )?"#
+        let quantities = #"(?:(?:a|the|our) (?:workshop|event|trip|class|conference|group|party|meeting) has |there are |we have )?([1-9][0-9]{0,6}) (?:people|guests|students|attendees|passengers|participants)(?: and|,) ([1-9][0-9]{0,6}) seats per (table|van|car|bus|row|boat|coach)\. "#
+        let price = #"(tables|vans|cars|buses|rows|boats|coaches) cost \$([0-9]{1,7}(?:\.[0-9]{1,2})?) each\. "#
+        let request = #"(?:please )?(?:calculate|compute|determine)[: ]+([^.!?]+(?:\.[0-9]{1,2})?)[.!?]?(?: (?:end with a concise answer|be concise|do not (?:access|use) (?:the )?(?:desktop|computer))\.?)*$"#
+        guard let regex = try? NSRegularExpression(pattern: intro + quantities + price + request),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+        func field(_ i: Int) -> String { (text as NSString).substring(with: match.range(at: i)) }
+        let plural = field(3) + (["bus","coach"].contains(field(3)) ? "es" : "s")
+        guard field(4) == plural, let people = Int(field(1)), let capacity = Int(field(2)),
+              let price = cents(field(5)) else { return nil }
+        let required = (people + capacity - 1) / capacity
+        let cost = required * price
+        var rows: [String] = []
+        for item in items {
+            let title = item.title.lowercased().replacingOccurrences(of: "^the ", with: "", options: .regularExpression)
+            switch title {
+            case plural, plural + " needed", plural + " required":
+                rows.append("\(plural.capitalized) needed: \(required)")
+            case "cost", "total cost": rows.append("Total cost: \(money(cost))")
+            case "empty seats", "seats left", "spare seats", "unused seats":
+                rows.append("Seats left: \(required * capacity - people)")
+            default:
+                let prefix = "balance from $"
+                guard title.hasPrefix(prefix), let budget = cents(String(title.dropFirst(prefix.count))) else { return nil }
+                rows.append(budget >= cost ? "Balance: \(money(budget - cost))" : "Over budget: \(money(cost - budget))")
+            }
+        }
+        guard !rows.isEmpty, Set(rows).count == rows.count else { return nil }
+        return rows.map { "- " + $0 }.joined(separator: "\n")
+    }
+
+    private static func cents(_ input: String) -> Int? {
+        guard input.range(of: #"^[0-9]{1,7}(?:\.[0-9]{1,2})?$"#, options: .regularExpression) != nil else { return nil }
+        let parts = input.components(separatedBy: ".")
+        guard let dollars = Int(parts[0]), let fraction = Int(((parts.count == 2 ? parts[1] : "") + "00").prefix(2)) else { return nil }
+        return dollars * 100 + fraction
+    }
+    private static func money(_ value: Int) -> String {
+        "$\(value / 100)" + (value % 100 == 0 ? "" : String(format: ".%02d", value % 100))
+    }
+}
+
+// Drop only a verbatim echo of the displayed task list with a separate answer.
+// Stream ordinary prose immediately. Keep checklists containing any new details.
+struct ChecklistEcho {
+    let titles: [String]
+    private var prefix = ""
+    private var streaming = false
+    init(_ items: [AgentRun.TaskItem]) { titles = items.map { $0.title.lowercased() } }
+
+    mutating func consume(_ chunk: String, final: Bool = false) -> String {
+        if streaming { return chunk }
+        prefix += chunk
+        let trimmed = prefix.drop(while: \.isWhitespace)
+        let start = trimmed.lowercased()
+        let headers = ["checklist:", "**checklist:**", "**checklist**", "## checklist", "### checklist"]
+        if !final && prefix.utf8.count <= 2048 {
+            if headers.contains(where: { $0.hasPrefix(start) }) { return "" }
+            if headers.contains(where: { start.hasPrefix($0) }) && !trimmed.trimmingCharacters(in: .whitespacesAndNewlines).contains("\n\n") { return "" }
+        }
+        streaming = true
+        defer { prefix = "" }
+        guard let split = trimmed.range(of: "\n\n"), trimmed[split.upperBound...].contains(where: { !$0.isWhitespace }) else { return prefix }
+        let lines = trimmed[..<split.lowerBound].lowercased().components(separatedBy: "\n")
+        guard let header = lines.first, headers.contains(header),
+              lines.dropFirst().map({ $0.replacingOccurrences(of: #"^\s*[-*] (?:\[[ x]\] )?"#, with: "", options: .regularExpression) }) == titles
+        else { return prefix }
+        return String(trimmed[split.upperBound...])
     }
 }

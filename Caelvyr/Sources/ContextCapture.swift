@@ -220,7 +220,7 @@ enum ContextTextExtractor {
         return attachment
     }
 
-    private static func recognizeText(in image: CGImage) throws -> String {
+    static func recognizeText(in image: CGImage) throws -> String {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true

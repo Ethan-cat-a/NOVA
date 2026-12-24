@@ -1,3 +1,11 @@
+# Caelvyr 5.1.0 for Mac by Cometbound — Ask about photos and videos
+
+- **Photo questions** — Choose **Analyze photo or video…** under the paperclip, paste an image from that menu or drop a photo in chat. You can still choose local text extraction for screenshots and documents.
+- **Inspect on Mac** — Click the preview’s local inspection button to read visible text, check average colors and see possible subjects for each frame. This works before you send anything. If free cloud models are busy or rate-limited, use Inspect on Mac or choose a compatible vision model in Preferences.
+- **Video questions** — Preview up to four still frames from an MP4 or MOV. Caelvyr includes their timestamps so you can ask what changed. The samples can miss brief actions. Audio and the original video stay on your Mac.
+- **One message at a time** — Check the preview and destination before sending. Visual questions use the selected provider without desktop actions, earlier chats or saved memory. Your question and answer remain in the chat. Reattach the media to ask about the pixels again.
+- **Agent reliability** — Self-contained seating and budget checklists with explicit quantities and prices can finish locally. Agent skips repeated checklist labels when a separate answer follows. The matching gateway can recover once from an early provider disconnect before any work arrives. A silent vision request can switch to a second vision model.
+
 # Caelvyr 5.0.7 for Mac by Cometbound — Clearer checklists and more reliable Agent replies
 
 - **Planning.** Short checklists can take a faster route once their items appear. Calculations keep reasoning enabled. Agent can retry once if a short plan receives only a connection or keepalives for 10 seconds.

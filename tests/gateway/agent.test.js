@@ -32,7 +32,7 @@ const rejected = (raw, code = 400, provider_name = "Nvidia") => ({
   error: { code, message: "Provider returned error", metadata: { raw, provider_name } }
 });
 
-async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven", planOnly, agentReply, listedPlan) {
+async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven", planOnly, agentReply, listedPlan, images) {
   executions = 0;
   const calls = [], reservations = [], settlements = [];
   t.mock.method(https, "request", (url, options, callback) => {
@@ -50,6 +50,15 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
         calls.push(JSON.parse(body));
         result = replies.shift();
         assert.ok(result, "unexpected upstream call");
+        if (result.reset !== undefined) {
+          const stream = new Readable({read() {}});
+          stream.statusCode = 200;
+          stream.headers = {};
+          callback(stream);
+          stream.push(Buffer.from(result.reset));
+          setImmediate(() => stream.destroy(Object.assign(new Error("socket closed"), {code:"ECONNRESET"})));
+          return;
+        }
         if (result.afterHeaders) {
           const stream = new Readable({read() {}});
           stream.statusCode = 200;
@@ -87,7 +96,7 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
     };
     return r;
   });
-  const req = Readable.from([Buffer.from(JSON.stringify({ planOnly, listedPlan, agentReply, messages: [
+  const req = Readable.from([Buffer.from(JSON.stringify({ planOnly, listedPlan, agentReply, images, messages: [
     { role: "assistant", content: "Active response mode (" + mode + "): " + instruction },
     { role: "user", content: prompt }
   ] }))]);
@@ -103,6 +112,11 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
   await handler(req, res);
   assert.equal(res.headers["X-Content-Type-Options"], "nosniff");
   if (res.statusCode === 200) assert.match(res.headers["Cache-Control"], /no-transform/);
+  if (images && res.statusCode === 400 && !calls.length) {
+    assert.equal(reservations.length,0);
+    assert.equal(settlements.length,0);
+    return {calls,res};
+  }
   assert.equal(reservations.length, 1);
   assert.equal(settlements.length, 1);
   assert.equal(settlements[0].p_request_id, reservations[0].p_request_id);
@@ -764,4 +778,61 @@ test("a natural read with an accuracy constraint still gets its outage excerpt",
     "csAgent",primaryHandler,"test",naturalRead+"Return the heading and two facts. Do not guess.");
   assert.equal(executions,1);
   assert.match(res.output,/File excerpt \(untrusted\)/);
+});
+
+test("Agent connection reset before output can recover in the original reservation", async t => {
+  const {calls,res}=await chat(t,[{reset:delta({role:"assistant"})},answer],"csAgent",primaryHandler,"plan","Make a plan",true);
+  assert.equal(calls.length,2);
+  assert.equal(res.output,"42");
+});
+for (const prefix of [delta({content:"partial"}), delta({reasoning:"thinking"}), usage, calc("once")]) {
+  test("Agent reset never replays started work " + prefix.slice(0,50), async t => {
+    const {calls}=await chat(t,[{reset:prefix}],"csAgent",primaryHandler,"plan","Make a plan",true);
+    assert.equal(calls.length,1);
+    assert.equal(executions,0);
+  });
+}
+test("visual analysis isolates Agent and attaches ordered images to the final message", async t => {
+  const images = ["data:image/jpeg;base64,/9j/AAAA","data:image/jpeg;base64,/9j/BBBB"];
+  const {calls,res,reservation}=await chat(t,[answer],"csAgent",primaryHandler,"plan","Describe these",true,undefined,true,images);
+  assert.equal(reservation.p_model_id ?? reservation.p_mode, reservation.p_mode ? "fast" : "caelvyr/rapid");
+  assert.equal(res.output,"42");
+  assert.equal(res.headers["X-NOVA-Model"],"Caelvyr Vision");
+  assert.equal(calls[0].tools,undefined);
+  assert.equal(calls[0].model,"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
+  assert.equal(typeof calls[0].messages[0].content,"string");
+  assert.deepEqual(calls[0].messages[1].content.slice(1).map(part=>part.image_url.url),images);
+});
+
+test("silent vision request switches only to vision models with no desktop tools", async t => {
+  t.mock.timers.enable({apis:["setTimeout"]});
+  const stalled = () => t.mock.timers.tick(16001);
+  const images = ["data:image/jpeg;base64,/9j/AAAA"];
+  const {calls,res}=await chat(t,[{stalled},answer],"csAgent",primaryHandler,"test","Describe",false,undefined,false,images);
+  assert.equal(res.output,"42");
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].model,"openrouter/free");
+  assert.equal(calls[1].tools,undefined);
+  assert.equal(calls[1].provider,undefined);
+  assert.deepEqual(calls[1].messages,calls[0].messages);
+});
+
+for (const [description,images] of [
+  ["empty",[]],
+  ["too many",Array(5).fill("data:image/jpeg;base64,/9j/AAAA")],
+  ["remote URL",["https://example.org/file.jpg"]],
+  ["oversized",["data:image/jpeg;base64,/9j/" + "a".repeat(1100000)]],
+  ["combined size",Array(4).fill("data:image/jpeg;base64,/9j/" + "a".repeat(765000))]
+]) {
+  test("reject " + description + " media before reserving credits", async t => {
+    const {calls,res}=await chat(t,[],"csAgent",primaryHandler,"test","Describe",false,undefined,false,images);
+    assert.equal(res.statusCode,400);
+    assert.equal(calls.length,0);
+  });
+}
+
+test("a partial vision reply is never retried", async t => {
+  const {calls,res}=await chat(t,[{reset:delta({content:"One"})}],"csAgent",primaryHandler,"test","Describe",false,undefined,false,["data:image/jpeg;base64,/9j/AAAA"]);
+  assert.equal(calls.length,1);
+  assert.match(res.output,/^One/);
 });

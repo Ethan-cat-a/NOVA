@@ -109,6 +109,7 @@ final class NovaAPIClient {
         mode: NovaMode = .fast,
         enableAgentTools: Bool = true,
         studyImage: Data? = nil,
+        media: ChatMedia? = nil,
         computer: ComputerUse? = nil,
         composerQuestion: String? = nil,
         onPlan: (@MainActor ([AgentRun.TaskItem]) -> Void)? = nil,
@@ -116,6 +117,10 @@ final class NovaAPIClient {
         onToolActivity: @escaping @MainActor (AgentToolActivity) -> Void = { _ in },
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
+        if let media {
+            guard !enableAgentTools, studyImage == nil, messages.last?.role == "user",
+                  (1...4).contains(media.frames.count) else { throw ChatMedia.Failure.invalid }
+        }
         if let studyImage {
             guard !enableAgentTools, configuration.provider != .caelvyrCloud,
                   !studyImage.isEmpty, studyImage.count <= 4_194_304, messages.dropFirst().first?.role == "user" else {
@@ -142,7 +147,7 @@ final class NovaAPIClient {
                 try await streamCloudAgent(messages, accessToken, computer, composerQuestion, onPlan, onToolApproval, onToolActivity, emit)
                 finishPlan()
             } else {
-                try await streamV8(messages: messages, accessToken: accessToken, onText: onText)
+                try await streamV8(messages: messages, accessToken: accessToken, media: media, onText: onText)
             }
             return
         }
@@ -158,7 +163,7 @@ final class NovaAPIClient {
             finishPlan()
             return
         }
-        try await streamOpenAICompatible(messages: messages, configuration: configuration, mode: mode, image: studyImage, onText: onText)
+        try await streamOpenAICompatible(messages: messages, configuration: configuration, mode: mode, image: studyImage, media: media, onText: onText)
     }
 
     func testDirectProviderConnection() async throws -> String {
@@ -232,6 +237,7 @@ final class NovaAPIClient {
         configuration: AIProviderConfiguration,
         mode: NovaMode,
         image: Data?,
+        media: ChatMedia?,
         onText: @escaping @MainActor (String) -> Void
     ) async throws {
         let model = configuration.modelOverride(for: mode)
@@ -254,13 +260,14 @@ final class NovaAPIClient {
         let openAIMessages = messages.enumerated().map { index, message in
             NovaAPIMessage(role: index == 0 && message.role == "assistant" ? "system" : message.role, content: message.content)
         }
-        if let image {
+        if image != nil || media != nil {
             request.httpBody = try await Task.detached(priority: .userInitiated) {
                 var payload: [[String: Any]] = openAIMessages.map { ["role": $0.role, "content": $0.content] }
-                payload[1]["content"] = [
-                    ["type": "text", "text": openAIMessages[1].content],
-                    ["type": "image_url", "image_url": ["url": "data:image/png;base64," + image.base64EncodedString()]]
-                ] as [[String: Any]]
+                let index = media == nil ? 1 : payload.count - 1
+                let urls = media?.urls ?? image.map { ["data:image/png;base64," + $0.base64EncodedString()] } ?? []
+                var parts: [[String: Any]] = [["type": "text", "text": openAIMessages[index].content]]
+                for url in urls { parts.append(["type": "image_url", "image_url": ["url": url]]) }
+                payload[index]["content"] = parts
                 return try JSONSerialization.data(withJSONObject: ["model": model, "messages": payload, "stream": true])
             }.value
             try Task.checkCancellation()
@@ -364,6 +371,7 @@ final class NovaAPIClient {
     private func streamV8(
         messages: [NovaAPIMessage],
         accessToken: String,
+        media: ChatMedia? = nil,
         planOnly: Bool = false,
         listedPlan: Bool = false,
         replyStyle: AgentReplyStyle? = nil,
@@ -378,7 +386,18 @@ final class NovaAPIClient {
         request.setValue("no-transform", forHTTPHeaderField: "Cache-Control")
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 180
-        request.httpBody = try JSONEncoder().encode(NovaChatRequest(messages: messages, planOnly: planOnly ? true : nil, listedPlan: listedPlan ? true : nil, agentReply: replyStyle))
+        if let media {
+            request.httpBody = try await Task.detached(priority: .userInitiated) {
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = .withoutEscapingSlashes
+                return try encoder.encode(NovaChatRequest(messages: messages, images: media.urls,
+                                                         planOnly: nil, listedPlan: nil, agentReply: nil))
+            }.value
+            try Task.checkCancellation()
+        } else {
+            request.httpBody = try JSONEncoder().encode(NovaChatRequest(messages: messages, images: nil,
+                planOnly: planOnly ? true : nil, listedPlan: listedPlan ? true : nil, agentReply: replyStyle))
+        }
 
         let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse else {
@@ -477,6 +496,11 @@ final class NovaAPIClient {
            let items = AgentPlanReader.listedTasks(question) {
             try Task.checkCancellation()
             onPlan(items)
+            if let answer = CapacityBudget.solve(question, items: items) {
+                emit(answer)
+                return
+            }
+            var echo = ChecklistEcho(items)
             // A short, prelisted request needs just the answer. Keep longer
             // reasoning tasks and multi-turn plans on the planning route.
             let quick = question.utf8.count <= 400 && items.count <= 4 &&
@@ -489,9 +513,14 @@ final class NovaAPIClient {
             let request = [NovaAPIMessage(role:first.role, content:base + "\n" + instruction), messages[1]]
             try await streamV8(messages: request, accessToken: token, planOnly: !simpleList,
                                listedPlan: quick && !simpleList, replyStyle: simpleList ? .plain : nil) { chunk in
-                if let visible = reply.consume(chunk) { emit(visible) }
+                if let visible = reply.consume(chunk) {
+                    let filtered = echo.consume(visible)
+                    if !filtered.isEmpty { emit(filtered) }
+                }
             }
             try Task.checkCancellation()
+            let tail = echo.consume("", final: true)
+            if !tail.isEmpty { emit(tail) }
             if reply.finish(emit) != nil { emit("No action ran. Please request the action directly.") }
             return
         }
@@ -1155,6 +1184,7 @@ enum AgentReplyStyle: String, Encodable {
 
 private struct NovaChatRequest: Encodable {
     let messages: [NovaAPIMessage]
+    let images: [String]?
     let planOnly: Bool?
     let listedPlan: Bool?
     let agentReply: AgentReplyStyle?

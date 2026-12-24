@@ -84,6 +84,70 @@ enum AgentRunTests {
         fatalError("Timeout waiting for Agent at line \(line)")
     }
 
+    private static func testVisualChat(_ client: NovaAPIClient) async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let movie = try await MediaTests.sample(in: folder, type: .mp4)
+        _ = try await MediaTests.sample(in: folder, type: .mov)
+        let report = try await Task.detached { try movie.frames[0].inspect() }.value
+        // YUV conversion and color profiles can shift RGB values. Check
+        // channel dominance rather than requiring an exact encoder output.
+        let rgb = Int(report.split(separator: "#")[1].prefix(6), radix: 16)!
+        precondition(rgb >> 16 > 190 && (rgb >> 8) & 255 < 80 && rgb & 255 < 80, report)
+        let fixture = NSImage(size: NSSize(width: 560, height: 140), flipped: false) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            ("ORANGE 739" as NSString).draw(at: NSPoint(x: 28, y: 30),
+                withAttributes: [.font: NSFont.systemFont(ofSize: 64), .foregroundColor: NSColor.black])
+            return true
+        }
+        let caption = try ChatMedia.photo(fixture.tiffRepresentation!)
+        let ocr = try await Task.detached { try caption.frames[0].inspect() }.value
+        precondition(ocr.contains("ORANGE 739"), ocr)
+        print("Local Vision reads the synthetic caption and reports color without sending a request.")
+        let photoURL = folder.appendingPathComponent("private-name.jpg")
+        try movie.frames[0].jpeg.write(to: photoURL)
+        let photo = try await ChatMedia.load(photoURL)
+        precondition(photo.frames.count == 1 && photo.duration == nil)
+        do { _ = try ChatMedia.photo(Data("not an image".utf8)); preconditionFailure() } catch ChatMedia.Failure.invalid {}
+        let question = "Identify the colors."
+        AgentFixture.set("Four colors")
+        var text = ""
+        try await client.stream(messages: [.init(role:"assistant",content:"Analyze"),.init(role:"user",content:movie.prompt(question))],
+                                accessToken:"fixture", configuration:.init(), mode:.csAgent, enableAgentTools:false, media:movie) { text += $0 }
+        let cloud = try JSONSerialization.jsonObject(with: Data(AgentFixture.requests[0].utf8)) as! [String:Any]
+        precondition(text == "Four colors" && cloud["images"] as? [String] == movie.urls && cloud["tools"] == nil)
+        let key = "test.visual." + UUID().uuidString
+        let prefs = UserDefaults(suiteName: key)!
+        defer { prefs.removePersistentDomain(forName: key) }
+        let model = NovaChatModel(defaults: prefs, client: client) {
+            AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "vision")
+        }
+        let reply = #"data: {"choices":[{"delta":{"content":"Red"}}]}"# + "\ndata: [DONE]\n"
+        for media in [photo, movie] {
+            AgentFixture.set(reply)
+            model.input = question
+            model.sendMedia(media)
+            try await wait { !model.isSending }
+            let body = AgentFixture.requests[0]
+            let json = try JSONSerialization.jsonObject(with: Data(body.utf8)) as! [String:Any]
+            let messages = json["messages"] as! [[String:Any]]
+            let parts = messages.last!["content"] as! [[String:Any]]
+            precondition(messages.count == 2 && json["tools"] == nil && !body.contains("private-name"))
+            precondition(parts[0]["text"] as? String == media.prompt(question))
+            precondition(parts.compactMap { ($0["image_url"] as? [String:String])?["url"] } == media.urls)
+            precondition(model.currentThread.messages.last?.content == "Red")
+            precondition(model.currentThread.messages.allSatisfy { !$0.content.contains("base64") })
+        }
+        AgentFixture.set(reply)
+        model.input = "Continue"
+        model.send()
+        try await wait { !model.isSending }
+        precondition(!AgentFixture.requests[0].contains("image_url"))
+        print("JPEG, MP4 and MOV sampling, cloud and direct media requests and one-turn isolation passed.")
+    }
+
     private static func testCloudRouting(_ client: NovaAPIClient, plan: String) async throws {
         let messages = [NovaAPIMessage(role:"assistant", content:"Active response mode (csAgent): test"),
                         NovaAPIMessage(role:"user", content:"Read tab")]
@@ -323,6 +387,39 @@ enum AgentRunTests {
             precondition(body.contains("\"planOnly\":true") && !body.contains("\"agentReply\":\"plain\""))
             precondition(body.contains("\"listedPlan\":true") == short)
         }
+        let workshop = "Make a checklist with the built-in plan format, then solve this task. A workshop has 23 people and 5 seats per table. Tables cost $35 each. Calculate tables needed, total cost, seats left and the balance from $200. End with a concise answer. Do not access the desktop."
+        AgentFixture.set()
+        text = ""
+        var plans = 0
+        let clock = ContinuousClock.now
+        try await client.stream(messages:[messages[0],.init(role:"user",content:workshop)],accessToken:"fixture",
+                                configuration:.init(),mode:.csAgent,composerQuestion:workshop,onPlan:{ items in
+            precondition(items.count == 4)
+            plans += 1
+        }) { text += $0 }
+        precondition(plans == 1 && AgentFixture.requests.isEmpty)
+        precondition(text == "- Tables needed: 5\n- Total cost: $175\n- Seats left: 2\n- Balance: $25")
+        print("Workshop budget passed in \(clock.duration(to: .now)), no gateway requests.")
+        func solve(_ q: String) -> String? {
+            guard let tasks = AgentPlanReader.listedTasks(q) else { return nil }
+            return CapacityBudget.solve(q, items: tasks)
+        }
+        let buses = "Make a plan. We have 90 students and 45 seats per bus. Buses cost $65.50 each. Compute buses, cost, empty seats, and balance from $120."
+        precondition(solve(buses) == "- Buses needed: 2\n- Total cost: $131\n- Seats left: 0\n- Over budget: $11")
+        precondition(solve(buses.replacingOccurrences(of: "$120.", with: "$150.25."))?.hasSuffix("Balance: $19.25") == true)
+        for extra in [" Include tax.", " Use 25 extra chairs.", " Skip a table.", " Explain the steps."] {
+            precondition(solve(workshop + extra) == nil)
+        }
+        precondition(solve(workshop.replacingOccurrences(of:"5 seats", with:"0 seats")) == nil)
+        precondition(solve(buses.replacingOccurrences(of:"Buses cost",with:"Cars cost")) == nil)
+        for suffix in ["\n\nPack today.", "", "\n- Camera\n\nPack today."] {
+            var echo = ChecklistEcho(AgentPlanReader.listedTasks(listed)!)
+            let chunk = "Checklist:\n- chargers\n- water\n- maps" + suffix
+            var result = ""
+            for c in chunk { result += echo.consume(String(c)) }
+            result += echo.consume("",final:true)
+            precondition(result == (suffix == "\n\nPack today." ? "Pack today." : chunk))
+        }
         print("Compound checklist items, corrections and numeric reasoning routes passed.")
         print("Immediate user-provided checklist and single answer request passed.")
 
@@ -517,6 +614,7 @@ enum AgentRunTests {
         precondition(model.agentRuns.isEmpty && model.agentToolActivitiesByMessage.isEmpty)
         print("Agent checklist, tool approval, denial, steering, streaming cancellation, chat isolation and cleanup passed.")
 
+        try await testVisualChat(client)
         try await testCloudRouting(client, plan: plan)
         try await quickActions(client: client, reply: reply)
         try await customQuickActions(client: client, reply: reply)

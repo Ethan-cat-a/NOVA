@@ -117,7 +117,7 @@ function sendJSON(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function readJSON(req, maxBytes = 1024 * 1024) {
+async function readJSON(req, maxBytes = 3400000) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
@@ -154,6 +154,15 @@ function validateMessages(payload) {
   if (!payload || !Array.isArray(payload.messages) || payload.messages.length < 1 || payload.messages.length > 30) {
     return "Include between 1 and 30 chat messages.";
   }
+  if (payload.images !== undefined) {
+    if (!Array.isArray(payload.images) || !payload.images.length || payload.images.length > 4 ||
+        payload.messages.at(-1)?.role !== "user" ||
+        payload.images.some(image => typeof image !== "string" || image.length > 1100000 ||
+          !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(image)) ||
+        payload.images.reduce((n, image) => n + image.length, 0) > 3000000) {
+      return "Include one to four small JPEGs with a final user message.";
+    }
+  }
   let totalCharacters = 0;
   for (const message of payload.messages) {
     if (!message || !["system", "user", "assistant"].includes(message.role) || typeof message.content !== "string") {
@@ -166,6 +175,7 @@ function validateMessages(payload) {
 }
 
 function routeForPayload(payload) {
+  if (payload.images) return {mode:"fast", usageModel:MODEL_ROUTES.fast.usageModel, model:"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", reasoning:{exclude:true} };
   const modeInstruction = payload.messages.find((message) =>
     ["assistant", "system"].includes(message.role) && typeof message.content === "string"
   )?.content || "";
@@ -184,10 +194,12 @@ function routeForPayload(payload) {
   return { mode: "fast", ...MODEL_ROUTES.fast };
 }
 
-function openRouterMessages(messages) {
+function openRouterMessages(messages, images) {
   return messages.map((message, index) => ({
     role: index === 0 && message.role === "assistant" ? "system" : message.role,
-    content: message.content,
+    content: images && index === messages.length - 1
+      ? [{type:"text", text:message.content}, ...images.map(url => ({type:"image_url", image_url:{url}}))]
+      : message.content,
   }));
 }
 
@@ -197,7 +209,13 @@ function estimateTextTokens(value) {
 }
 
 function estimateMessagesTokens(messages) {
-  return Math.max(1, messages.reduce((total, message) => total + estimateTextTokens(message.content) + 4, 0));
+  return Math.max(1, messages.reduce((total, message) => {
+    const content = message.content;
+    const tokens = Array.isArray(content)
+      ? content.reduce((sum, part) => sum + (part.type === "image_url" ? 2048 : estimateTextTokens(part.text)), 0)
+      : estimateTextTokens(content);
+    return total + tokens + 4;
+  }, 0));
 }
 
 function estimateReservationTokens(messages, mode) {
@@ -532,7 +550,9 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText, 
 // One recovery attempt per user turn, sharing its cancellation deadline,
 // usage reservation and tool history. Never restart the whole Agent loop.
 function completionSender(basePayload, signal, onResponse, onText, agent = false, shortPlan = false) {
-  let settings = { ...basePayload, provider: { only: ["nvidia"] } };
+  // A media request can only fall back within its vision model list.
+  const vision = Array.isArray(basePayload.messages?.at(-1)?.content);
+  let settings = vision ? basePayload : { ...basePayload, provider: { only: ["nvidia"] } };
   let recovered = false;
   return async (step = {}, quick = false) => {
     // Quick selection is per step. Restore normal reasoning for follow-up
@@ -540,21 +560,31 @@ function completionSender(basePayload, signal, onResponse, onText, agent = false
     let quickStep = quick && !recovered && settings.model === lightningModel;
     const send = async () => {
       const payload = { ...settings, ...step, ...(quickStep ? { reasoning: MODEL_ROUTES.fast.reasoning } : {}) };
-      if (!agent || recovered) return requestOpenRouterCompletion(payload, signal, onResponse, onText);
+      if (!vision && (!agent || recovered)) return requestOpenRouterCompletion(payload, signal, onResponse, onText);
       // Some providers send headers and then only SSE keepalives. For
       // short plans, cover that gap too. Never replay reasoning, usage,
       // text or a tool call, and leave HTTP error handling unchanged.
+      let started = false;
+      let rejected = false;
       const deadline = new AbortController();
-      const timer = setTimeout(() => deadline.abort(), shortPlan ? 10_000 : 15_000);
+      const startLimit = vision ? (recovered ? 24_000 : 16_000) : (shortPlan ? 10_000 : 15_000);
+      const timer = setTimeout(() => deadline.abort(), startLimit);
       const stopTimer = () => clearTimeout(timer);
       const attempt = AbortSignal.any([signal, deadline.signal]);
       try {
         return await requestOpenRouterCompletion(payload, attempt, (response, ...args) => {
-          if (!shortPlan || response.statusCode !== 200) stopTimer();
+          rejected = response.statusCode !== 200;
+          if ((!shortPlan && !vision) || rejected) stopTimer();
           onResponse?.(response, ...args);
-        }, onText, stopTimer);
+        }, onText, () => { started = true; stopTimer(); });
       } catch (error) {
-        if (!signal.aborted && deadline.signal.aborted &&
+        // Reuse this reservation only on a transport failure before any
+        // work. Never replay a partial reply, tool, refusal or client abort.
+        if (!signal.aborted && !rejected && !started &&
+            ["ECONNRESET", "ETIMEDOUT", "EPIPE", "ERR_STREAM_PREMATURE_CLOSE"].includes(error.code)) {
+          throw completionError({ message: "Provider connection interrupted" }, 502);
+        }
+        if (!signal.aborted && !started && deadline.signal.aborted &&
             (error.name === "AbortError" || error.code === "ECONNRESET")) {
           throw completionError({ message: "Provider did not start" }, 504);
         }
@@ -566,12 +596,18 @@ function completionSender(basePayload, signal, onResponse, onText, agent = false
     try {
       return await send();
     } catch (error) {
+      if (vision) console.info("Vision upstream", settings.model, error.status || error.code, "retry", recovered);
       if (recovered || signal.aborted || !error.retryable) throw error;
       // A format rejection requires a different payload. A transient provider
       // failure can repeat the same step if no text, usage or tool data arrived.
       if (error.status === 400 && settings.model === lightningModel && !settings.reasoning && !quickStep) throw error;
       if (error.status === 400) quickStep = false;
       recovered = true;
+      if (vision) {
+        if (error.status === 400) throw error;
+        settings = { ...settings, model: "openrouter/free", reasoning: undefined };
+        return send();
+      }
       if (settings.model !== lightningModel || error.status === 400) {
         const { reasoning, ...rest } = settings;
         settings = { ...rest, model: lightningModel };
@@ -917,7 +953,7 @@ module.exports = async function handler(req, res) {
     }
     requestId = randomUUID();
     const singleResponse = planOnly || replyStyle === "dollars" || replyStyle === "plain";
-    const estimatedTokens = estimateReservationTokens(payload.messages, singleResponse ? "thinker" : route.mode);
+    const estimatedTokens = estimateReservationTokens(payload.messages, singleResponse ? "thinker" : route.mode) + (payload.images?.length || 0) * 2048;
     if (estimatedTokens > 250_000) {
       return sendJSON(res, 413, { error: "This request is too large to reserve its maximum usage safely. Shorten the conversation or selected files." });
     }
@@ -967,7 +1003,7 @@ module.exports = async function handler(req, res) {
 
     const openRouterPayload = {
       model: route.model,
-      messages: openRouterMessages(payload.messages),
+      messages: openRouterMessages(payload.messages, payload.images),
       stream: true,
       max_tokens: 4_096,
       stream_options: { include_usage: true },
@@ -1024,7 +1060,7 @@ module.exports = async function handler(req, res) {
             markFirstText();
             res.statusCode = 200;
             res.setHeader("Content-Type", "text/plain; charset=utf-8");
-            res.setHeader("X-NOVA-Model", responseModel);
+            res.setHeader("X-NOVA-Model", payload.images ? "Caelvyr Vision" : responseModel);
             res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
             res.flushHeaders();
           }
@@ -1047,7 +1083,7 @@ module.exports = async function handler(req, res) {
           markFirstText();
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
-          res.setHeader("X-NOVA-Model", responseModel);
+          res.setHeader("X-NOVA-Model", payload.images ? "Caelvyr Vision" : responseModel);
           res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
           res.flushHeaders();
         }

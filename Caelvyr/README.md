@@ -3,9 +3,9 @@
   <h1>Caelvyr for macOS</h1>
   <p>by Cometbound</p>
   <p><strong>Your AI copilot. One shortcut away.</strong></p>
-  <p><img alt="macOS source" src="https://img.shields.io/badge/source-5.0.7-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
-  <p>Caelvyr 5.0.7 · Clearer checklists and more reliable Agent replies.</p>
-  <p><a href="RELEASE_NOTES_v5.0.7.md">Read the 5.0.7 release notes</a> · <a href="USER_GUIDE.md#orbit">Orbit guide</a> · <a href="USER_GUIDE.md#quick-capture">Quick Capture guide</a></p>
+  <p><img alt="macOS source" src="https://img.shields.io/badge/source-5.1.0-7C3AED?style=flat-square&logo=apple&logoColor=white" /> <img alt="macOS 13+" src="https://img.shields.io/badge/platform-macOS%2013%2B-526B91?style=flat-square" /></p>
+  <p>Caelvyr 5.1.0 · Ask about photos and videos.</p>
+  <p><a href="RELEASE_NOTES_v5.1.0.md">Read the 5.1.0 release notes</a> · <a href="USER_GUIDE.md#orbit">Orbit guide</a> · <a href="USER_GUIDE.md#quick-capture">Quick Capture guide</a></p>
   <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.0.7/Caelvyr-5.0.7.dmg"><strong>↓ Download Caelvyr for Mac · 5.0.7 DMG</strong></a></p>
 </div>
 
@@ -42,6 +42,7 @@ A native Swift / AppKit assistant with a draggable side drawer and a resizable w
 - Completed answers format headings, lists, quotes and code blocks; hover over a code block to copy it.
 - Optional Launch at Login and Keep on Top.
 - Choose separate model IDs for Rapid, Precision and Agent with OpenRouter, OpenAI-compatible providers, and Ollama. Word Doc requests use the Agent model; blank Precision or Agent fields inherit Rapid.
+- [Analyze photos and videos](USER_GUIDE.md#photos-and-videos) from the paperclip menu. Preview the photo or sampled frames before sending to a vision model.
 - Text extraction for up to five context items total—images, PDFs, Word documents or screen captures—runs locally. Review each item before sending; Caelvyr receives only the text you approve, not the original files.
 - Completed replies to file-based questions can show a collapsed source-details row with the supplied filenames and PDF pages; Caelvyr is asked to cite only details present in the extracted text.
 - Add folders once, then enable **My Documents** for a single request. Caelvyr searches PDFs, Word, RTF, Markdown, text and common source-code files locally and sends at most four relevant excerpts only for that request.

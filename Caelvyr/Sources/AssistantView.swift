@@ -78,6 +78,7 @@ struct AssistantView: View {
     @State private var workspaceSearchText = ""
     @StateObject private var streamingAutoScroll = StreamingAutoScrollScheduler()
     @State private var showsUpdateNotes = false
+    @State private var inspectMedia = false
     @State private var showsCommandPalette = false
     @State private var showsChatHistory = false
     @State private var everydayTool: EverydayTool?
@@ -218,7 +219,7 @@ struct AssistantView: View {
         .onAppear {
             model.hasWorkspaceDraft = { [weak state = viewState] in
                 guard let state else { return false }
-                return !state.contextAttachments.isEmpty || state.contextReview != nil || state.isExtractingContext ||
+                return state.media != nil || state.mediaLoading || !state.contextAttachments.isEmpty || state.contextReview != nil || state.isExtractingContext ||
                     state.isSearchingDocumentLibrary || state.isPreparingProjectPatch || state.wordDraftReview != nil
             }
         }
@@ -229,6 +230,13 @@ struct AssistantView: View {
             allowsMultipleSelection: true,
             onCompletion: handleContextImport
         )
+        .fileImporter(isPresented: $viewState.showsMediaImporter, allowedContentTypes: [.image, .mpeg4Movie, .quickTimeMovie]) { result in
+            if case .success(let url) = result { prepareMedia(url) }
+        }
+        .confirmationDialog("How should Caelvyr read this image?", isPresented: $viewState.reviewDroppedImage, presenting: viewState.droppedImage) { url in
+            Button("Extract text on this Mac") { importContextFiles([url]) }
+            Button("Preview photo for visual analysis") { prepareMedia(url) }
+        }
         .onDrop(of: [UTType.fileURL.identifier], isTargeted: $viewState.isTargetingContext, perform: handleContextDrop)
         .onAppear {
             inputFocused = true
@@ -253,7 +261,16 @@ struct AssistantView: View {
         .onChange(of: model.currentThread.messages.count) { count in
             if count > 0 { viewState.dismissFirstRunTip() }
         }
+        .onChange(of: accountStore.aiProviderConfiguration) { _ in
+            if viewState.media != nil || viewState.mediaLoading {
+                viewState.clearMedia()
+                showFeedback("Provider changed. Reattach the media to share it with the new destination.")
+            }
+        }
         .onChange(of: model.activeThreadID) { _ in
+            viewState.clearMedia()
+            viewState.reviewDroppedImage = false
+            viewState.droppedImage = nil
             streamingAutoScroll.cancel()
             isUserScrollingConversation = false
             viewState.useDocumentLibrary = false
@@ -480,6 +497,14 @@ struct AssistantView: View {
                     model.setMode(.csAgent)
                     inputFocused = true
                 }
+            ),
+            AssistantPaletteCommand(
+                id: "analyze-media",
+                title: "Analyze photo or video…",
+                subtitle: "Preview the image or sampled video frames",
+                symbol: "photo.on.rectangle",
+                searchTerms: "visual vision photo image screenshot movie video mp4 mov",
+                action: { viewState.showsMediaImporter = true }
             ),
             AssistantPaletteCommand(
                 id: "attach-context",
@@ -1686,12 +1711,13 @@ struct AssistantView: View {
     private func handleContextDrop(_ providers: [NSItemProvider]) -> Bool {
         let fileProviders = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }
         guard !fileProviders.isEmpty else {
-            showFeedback("Drop an image, PDF or Word document to add context.", isError: true)
+            showFeedback("Drop a photo, video or document to add context.", isError: true)
             return false
         }
 
         let group = DispatchGroup()
         let lock = NSLock()
+        let thread = model.activeThreadID
         var droppedURLs = [URL?](repeating: nil, count: fileProviders.count)
         for (index, provider) in fileProviders.enumerated() {
             group.enter()
@@ -1714,12 +1740,21 @@ struct AssistantView: View {
             }
         }
         group.notify(queue: .main) {
+            guard thread == model.activeThreadID else { return }
             let urls = droppedURLs.compactMap { $0 }
             if urls.isEmpty {
                 showFeedback("Couldn’t read those dropped files. Try choosing them with the paperclip menu.", isError: true)
             } else {
                 if urls.count < fileProviders.count {
                     showFeedback("Some dropped files couldn’t be read.", isError: true)
+                }
+                if urls.count == 1, let url = urls.first, let type = UTType(filenameExtension: url.pathExtension) {
+                    if type.conforms(to: .movie) { prepareMedia(url); return }
+                    if type.conforms(to: .image) {
+                        viewState.droppedImage = url
+                        viewState.reviewDroppedImage = true
+                        return
+                    }
                 }
                 importContextFiles(urls)
             }
@@ -1796,9 +1831,90 @@ struct AssistantView: View {
         }
     }
 
+    private var hasOtherContext: Bool {
+        !viewState.contextAttachments.isEmpty || viewState.contextReview != nil ||
+            !viewState.pendingContextURLs.isEmpty || viewState.isExtractingContext ||
+            viewState.isSearchingDocumentLibrary || viewState.useDocumentLibrary ||
+            viewState.useGitContext || viewState.makeWordDocument || viewState.isPreparingProjectPatch
+    }
+
+    private func prepareMedia(_ url: URL? = nil) {
+        guard !model.isSending, !hasOtherContext else {
+            showFeedback("Use a separate message for visual analysis. Finish the reply or clear other attachments first.", isError: true)
+            return
+        }
+        var pasted: Data?
+        if url == nil {
+            let board = NSPasteboard.general
+            pasted = board.data(forType: .png) ?? board.data(forType: .tiff)
+            guard pasted != nil else { showFeedback("Copy a photo or screenshot first.", isError: true); return }
+        }
+        viewState.clearMedia()
+        viewState.mediaLoading = true
+        let thread = model.activeThreadID
+        let bytes = pasted
+        viewState.mediaTask = Task { @MainActor in
+            let work = Task.detached(priority: .userInitiated) {
+                if let url { return try await ChatMedia.load(url) }
+                guard let bytes else { throw ChatMedia.Failure.invalid }
+                return try ChatMedia.photo(bytes)
+            }
+            let result = await withTaskCancellationHandler(operation: { await work.result }, onCancel: { work.cancel() })
+            guard !Task.isCancelled, thread == model.activeThreadID else { return }
+            viewState.mediaLoading = false
+            viewState.mediaTask = nil
+            switch result {
+            case .success(let media): viewState.media = media
+            case .failure(let error): showFeedback(error.localizedDescription, isError: true)
+            }
+        }
+    }
+
+    @ViewBuilder private var mediaPreview: some View {
+        if viewState.mediaLoading || viewState.media != nil {
+            HStack(spacing: 6) {
+                if let media = viewState.media {
+                    ForEach(media.frames.indices, id: \.self) { i in
+                        if let image = NSImage(data: media.frames[i].jpeg) {
+                            Image(nsImage: image).resizable().scaledToFit().frame(width: 32, height: 32)
+                                .help(media.timing)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Button { inspectMedia = true } label: {
+                            Label("Inspect on Mac", systemImage: "viewfinder")
+                        }
+                        .buttonStyle(.plain).foregroundStyle(accent)
+                        .popover(isPresented: $inspectMedia) { LocalMediaInspector(media: media) }
+                        Text(media.summary).fontWeight(.medium)
+                        Text("Send once to " + accountStore.aiProviderConfiguration.destination)
+                            .foregroundStyle(muted).textSelection(.enabled)
+                    }
+                } else {
+                    ProgressView().controlSize(.small)
+                    Text("Preparing preview on this Mac…")
+                }
+                Spacer(minLength: 0)
+                Button { viewState.clearMedia() } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.plain).accessibilityLabel("Remove media")
+            }
+            .font(.system(size: 11))
+        }
+    }
+
     private func sendMessage() {
         if model.isSending {
             model.send()
+            return
+        }
+        guard !viewState.mediaLoading else { return }
+        if let media = viewState.media {
+            guard !hasOtherContext else {
+                showFeedback("Clear other attachments and document options or remove the media first.", isError: true)
+                return
+            }
+            model.sendMedia(media)
+            if model.isSending { viewState.clearMedia() }
             return
         }
         let attachments = viewState.contextAttachments
@@ -2114,10 +2230,17 @@ struct AssistantView: View {
                 .help("Choose My Documents or Git context, or manage Memory")
 
                 Menu {
+                    Button { viewState.showsMediaImporter = true } label: {
+                        Label("Analyze photo or video…", systemImage: "photo.on.rectangle")
+                    }
+                    Button { prepareMedia() } label: {
+                        Label("Paste image for analysis", systemImage: "doc.on.clipboard")
+                    }
+                    Divider()
                     Button {
                         viewState.showsContextImporter = true
                     } label: {
-                        Label("Add image or document…", systemImage: "doc.badge.plus")
+                        Label("Extract text from image or document…", systemImage: "doc.badge.plus")
                     }
                     if #available(macOS 14.0, *) {
                         Button(action: captureScreenContext) {
@@ -2200,7 +2323,7 @@ struct AssistantView: View {
                 .buttonStyle(.plain)
                 .menuIndicator(.hidden)
                 .frame(width: 34, height: 34)
-                .help("Attach source files, capture a screen, add copied text, or open CS Agent tools")
+                .help("Analyze a photo or video, attach files, capture a screen or use Agent tools")
 
                 TextField(
                     viewState.contextAttachments.isEmpty
@@ -2238,7 +2361,7 @@ struct AssistantView: View {
                 }
                 .buttonStyle(SendActionStyle(shape: Capsule(), stopping: model.isSending))
                 .keyboardShortcut(.return, modifiers: .command)
-                .disabled(viewState.isSearchingDocumentLibrary || (!model.isSending && model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && viewState.contextAttachments.isEmpty))
+                .disabled(viewState.mediaLoading || viewState.isSearchingDocumentLibrary || (!model.isSending && viewState.media == nil && model.input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && viewState.contextAttachments.isEmpty))
                 .accessibilityLabel(model.isSending ? "Stop response" : "Send message")
                 .help(model.isSending ? "Stop response" : (viewState.makeWordDocument ? "Create or fill a Word document (⌘Return)" : "Send message (⌘Return)"))
             }
@@ -2246,6 +2369,7 @@ struct AssistantView: View {
             .caelvyrCard(radius: 21, highlighted: inputFocused || viewState.isTargetingContext)
             .shadow(color: CaelvyrTheme.violet.opacity(inputFocused ? 0.12 : 0.06), radius: 9, y: 3)
 
+            mediaPreview
             if viewState.isExtractingContext {
                 HStack(spacing: 7) {
                     ProgressView().controlSize(.small).scaleEffect(0.75)
@@ -2294,7 +2418,7 @@ struct AssistantView: View {
                 .foregroundStyle(muted)
             }
             if viewState.isTargetingContext {
-                    Text("Drop up to 5 images or supported documents to review their text")
+                    Text("Drop a photo or video to analyze, or up to 5 files for text")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(accent)
                     .frame(maxWidth: .infinity)
@@ -2401,6 +2525,18 @@ private final class AssistantViewState: ObservableObject {
     @Published var feedbackMessage: String?
     @Published var feedbackIsError = false
     @Published var showMoreExamples = false
+    @Published var showsMediaImporter = false
+    @Published var reviewDroppedImage = false
+    @Published var droppedImage: URL?
+    @Published var media: ChatMedia?
+    @Published var mediaLoading = false
+    var mediaTask: Task<Void, Never>?
+    func clearMedia() {
+        mediaTask?.cancel()
+        mediaTask = nil
+        mediaLoading = false
+        media = nil
+    }
     @Published var showsContextImporter = false
     @Published var contextReview: ContextAttachment?
     @Published var contextAttachments: [ContextAttachment] = []
@@ -3182,6 +3318,47 @@ final class UpdaterStatus: ObservableObject {
             .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
             .map { $0.replacingOccurrences(of: #"^(?:[-*•]\s*)+"#, with: "", options: .regularExpression) }
             .filter { !$0.isEmpty }
+    }
+}
+
+private struct LocalMediaInspector: View {
+    let media: ChatMedia
+    @State private var observations: [String] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("On this Mac").font(.headline)
+            Text("Apple Vision estimates · Nothing sent").font(.caption).foregroundStyle(.secondary)
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(media.frames.indices, id: \.self) { i in
+                        let frame = media.frames[i]
+                        if let time = frame.seconds { Text(String(format: "%.2f s", time)).bold() }
+                        if let image = NSImage(data: frame.jpeg) {
+                            Image(nsImage: image).resizable().scaledToFit().frame(maxHeight: 180)
+                        }
+                        if i < observations.count {
+                            Text(verbatim: observations[i]).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            ProgressView().controlSize(.small)
+                        }
+                        if i + 1 < media.frames.count { Divider() }
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(16).frame(width: 340, height: 390)
+        .task {
+            observations = []
+            for frame in media.frames {
+                guard !Task.isCancelled else { break }
+                let work = Task.detached(priority: .userInitiated) { try frame.inspect() }
+                let result = await withTaskCancellationHandler(operation: { await work.result }, onCancel: { work.cancel() })
+                guard !Task.isCancelled else { break }
+                observations.append((try? result.get()) ?? "Couldn’t inspect this frame.")
+            }
+        }
     }
 }
 
