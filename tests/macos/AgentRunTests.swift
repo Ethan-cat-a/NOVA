@@ -53,6 +53,10 @@ private final class AgentFixture: URLProtocol {
         Self.bodies.append(body)
         var response = Self.responses.removeFirst()
         Self.lock.unlock()
+        if response == "transport-timeout" {
+            client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
+            return
+        }
         if response == "cloud-tool" {
             let range = body.range(of: #"DESKTOP_[A-Fa-f0-9-]{36}"#, options: .regularExpression)!
             response = String(body[range]) + #"{"name":"vaeltrio_page","arguments":{}}"#
@@ -125,6 +129,44 @@ enum AgentRunTests {
             AIProviderConfiguration(provider: .ollama, baseURL: "http://localhost:11434/v1", modelOverride: "vision")
         }
         let reply = #"data: {"choices":[{"delta":{"content":"Red"}}]}"# + "\ndata: [DONE]\n"
+        for q in ["Read the text", "Extract all the visible text in this photo", "OCR this", "What does this say?",
+                  "Read the words and numbers in each frame.", "Transcribe this screenshot", "What is written in this image?"] {
+            precondition(ChatMedia.LocalRequest.match(q) == .text, q)
+        }
+        for q in ["Describe the image", "Read the text and summarize it", "What does this mean?", "Identify the colors.",
+                  "What color is the car?", "Read only the date", "Translate the text", "Read the sign and open the link"] {
+            precondition(ChatMedia.LocalRequest.match(q) == nil, q)
+        }
+        AgentFixture.set()
+        model.input = "Extract the text"
+        model.sendMedia(caption)
+        model.stop()
+        try await wait { !model.isSending }
+        precondition(AgentFixture.requests.isEmpty && model.currentThread.messages.last?.content == "Response stopped.")
+        precondition(model.currentThread.messages.suffix(2).allSatisfy { $0.localMediaOnly == true })
+        model.input = "Read the text"
+        model.sendMedia(caption)
+        try await wait { !model.isSending }
+        precondition(AgentFixture.requests.isEmpty && model.currentThread.messages.last?.content == "ORANGE 739")
+        precondition(model.currentThread.messages.suffix(2).allSatisfy { $0.localMediaOnly == true })
+        model.input = "What is the average colour of each frame?"
+        model.sendMedia(movie)
+        try await wait { !model.isSending }
+        let colors = model.currentThread.messages.last!.content
+        precondition(AgentFixture.requests.isEmpty && colors.contains("0.50 s") && colors.contains("3.50 s"))
+        AgentFixture.set("transport-timeout")
+        model.input = "Describe the screenshot"
+        model.sendMedia(caption)
+        try await wait { !model.isSending }
+        let fallback = model.currentThread.messages.last!
+        precondition(AgentFixture.requests.count == 1 && fallback.localMediaOnly == true)
+        precondition(fallback.content.contains("Local observations only") && fallback.content.contains("ORANGE 739"))
+        AgentFixture.set(reply)
+        model.input = "Continue"
+        model.send()
+        try await wait { !model.isSending }
+        precondition(!AgentFixture.requests[0].contains("ORANGE 739") && !AgentFixture.requests[0].contains("Describe the screenshot"))
+        print("Local OCR, timestamped average colors, timeout fallback and private media history passed.")
         for media in [photo, movie] {
             AgentFixture.set(reply)
             model.input = question

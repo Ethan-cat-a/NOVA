@@ -806,7 +806,7 @@ test("visual analysis isolates Agent and attaches ordered images to the final me
 
 test("silent vision request switches only to vision models with no desktop tools", async t => {
   t.mock.timers.enable({apis:["setTimeout"]});
-  const stalled = () => t.mock.timers.tick(16001);
+  const stalled = () => t.mock.timers.tick(6001);
   const images = ["data:image/jpeg;base64,/9j/AAAA"];
   const {calls,res}=await chat(t,[{stalled},answer],"csAgent",primaryHandler,"test","Describe",false,undefined,false,images);
   assert.equal(res.output,"42");
@@ -835,4 +835,28 @@ test("a partial vision reply is never retried", async t => {
   const {calls,res}=await chat(t,[{reset:delta({content:"One"})}],"csAgent",primaryHandler,"test","Describe",false,undefined,false,["data:image/jpeg;base64,/9j/AAAA"]);
   assert.equal(calls.length,1);
   assert.match(res.output,/^One/);
+});
+
+test("no vision retry after reasoning starts", async t => {
+  const images = ["data:image/jpeg;base64,/9j/AAAA"];
+  const {calls,res} = await chat(t,[{reset:delta({reasoning:"reading"})}],"fast",primaryHandler,"test","Describe",false,undefined,false,images);
+  assert.equal(calls.length,1);
+  assert.equal(res.statusCode,502);
+});
+for (const [code,message] of [[429,"rate limit reached"], [503,"content safety screening is temporarily unavailable"]]) {
+  test("no automatic vision replay for " + message,async t => {
+    const images = ["data:image/jpeg;base64,/9j/AAAA"];
+    const {calls,res}=await chat(t,[{error:{code,message}}],"fast",primaryHandler,"test","Describe",false,undefined,false,images);
+    assert.equal(calls.length,1);
+    assert.equal(res.statusCode,code);
+  });
+}
+test("both silent vision providers stop after one backup, under one reservation",async t => {
+  t.mock.timers.enable({apis:["setTimeout"]});
+  const images = ["data:image/jpeg;base64,/9j/AAAA"];
+  const {calls,res}=await chat(t,[{stalled:()=>t.mock.timers.tick(6001)}, {stalled:()=>t.mock.timers.tick(24001)}],
+    "fast",primaryHandler,"test","Describe",false,undefined,false,images);
+  assert.equal(calls.length,2);
+  assert.equal(calls[1].model,"openrouter/free");
+  assert.equal(res.statusCode,504);
 });

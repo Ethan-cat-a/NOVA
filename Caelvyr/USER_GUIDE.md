@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.1.0 by Cometbound · macOS 13 or later**
+**Caelvyr 5.1.1 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -19,9 +19,12 @@ Use the mode picker under the chat title to choose Rapid, Precision or Agent. In
 1. Open the paperclip and choose **Analyze photo or video…** or **Paste image for analysis**. You can also drag one file into chat or press **⌘K** and search for “video”. Choose a photo up to 50 MB or an MP4 or MOV up to one hour long.
 2. Check the thumbnails and destination below the message field. Hover over a thumbnail for the sample times. Click **×** to remove the preview. For text extraction alone, choose **Extract text from image or document…** instead.
 3. Choose **Inspect on Mac** for a private preview. Apple Vision looks for text and possible subjects. Each frame also shows an average color. Results can be imperfect. Close the preview and remove the attachment to finish without sharing it.
-4. Ask a question such as “What changed between these frames?” or leave the question blank for a summary. Send when ready. For a short event, trim the clip around it first. Caelvyr samples up to four moments, so it can miss fast motion and cannot hear sound.
+4. For a quick local reply, type **Read the text** or **What is the average color of each frame?** Check that the preview says **On this Mac · No upload** before sending. Caelvyr saves the reply in this chat and excludes the local exchange from later model requests. These English shortcuts work without a model or cloud credits.
+5. Ask a question such as “What changed between these frames?” or leave the question blank for a summary. Send when ready. For a short event, trim the clip around it first. Caelvyr samples up to four moments, so it can miss fast motion and cannot hear sound.
 
-Caelvyr sends the question and resized JPEGs to the displayed provider. The original file, audio, filename and other conversation context stay out of this request. Desktop tools are disabled for this turn. Cloud usage or provider fees may apply. For direct providers, choose a model that accepts images, including multiple images for video. For local inference select a compatible Ollama model and check that the destination says **Local · Ollama**.
+When the preview names a provider, Caelvyr sends it the question and resized JPEGs. If the provider times out or is unavailable before answering, Caelvyr can show **Local observations only**. These are visual clues from the Mac. The provider may have already received the request.
+
+The original file, audio, filename and other conversation context stay out of this request. Desktop tools are disabled for this turn. Cloud usage or provider fees may apply. For direct providers, choose a model that accepts images, including multiple images for video. For local inference select a compatible Ollama model and check that the destination says **Local · Ollama**.
 
 Chat history retains your question, a media label and the reply. Reattach the file to inspect it again or retry. Send documents, Git summaries and Word export requests separately.
 

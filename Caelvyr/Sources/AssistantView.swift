@@ -1344,7 +1344,7 @@ struct AssistantView: View {
                                     run: model.agentRuns[message.id],
                                     toggleTask: { model.toggleTask($0, in: message.id) },
                                     canRetry: model.canRetryResponse(message.id),
-                                    canFollowUp: !model.isSending && !viewState.isSearchingDocumentLibrary,
+                                    canFollowUp: message.localMediaOnly != true && !model.isSending && !viewState.isSearchingDocumentLibrary,
                                     onFollowUp: { action in
                                         if action == .resume, message.interrupted == true,
                                            model.currentThread.messages.last?.id == message.id, model.canContinueLastRequest {
@@ -1887,7 +1887,9 @@ struct AssistantView: View {
                         .buttonStyle(.plain).foregroundStyle(accent)
                         .popover(isPresented: $inspectMedia) { LocalMediaInspector(media: media) }
                         Text(media.summary).fontWeight(.medium)
-                        Text("Send once to " + accountStore.aiProviderConfiguration.destination)
+                        Text(ChatMedia.LocalRequest.match(model.input) == nil
+                             ? "Send once to " + accountStore.aiProviderConfiguration.destination
+                             : "On this Mac · No upload")
                             .foregroundStyle(muted).textSelection(.enabled)
                     }
                 } else {
@@ -3604,13 +3606,13 @@ private struct MessageBubble: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 if !isUser {
-                    Text("Caelvyr")
+                    Text(message.localMediaOnly == true ? "Caelvyr · On this Mac" : "Caelvyr")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(CaelvyrTheme.deepViolet)
                 }
                 if !isUser && isStreaming, let streamBuffer {
                     StreamingResponseText(buffer: streamBuffer, onTextUpdate: onStreamTextUpdate)
-                } else if !isUser && !isStreaming {
+                } else if !isUser && !isStreaming && message.localMediaOnly != true {
                     MarkdownResponseView(content: message.content, accent: accent, onCopyCode: onCopyCode)
                         .font(.system(size: 13.5))
                         .lineSpacing(3)

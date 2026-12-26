@@ -13,6 +13,45 @@ struct ChatMedia: Sendable {
     let frames: [Frame]
     let duration: Double?
 
+    enum LocalRequest {
+        case text, averageColor, inspection
+
+        // Only complete, extractive prompts qualify. Translation, analysis
+        // and questions about particular objects still need the chosen model.
+        private static let prefix = #"^(?:(?:can|could) you )?(?:please )?"#
+        private static let target = #"(?: (?:in|on|from|of) (?:this |the |each |these |all )?(?:photo|image|screenshot|picture|video|clip|frames?|images))?"#
+        private static let suffix = #"(?: please)?$"#
+        private static let textPattern = prefix +
+            #"(?:ocr(?: this)?|(?:transcribe|ocr) (?:this|the) (?:image|photo|screenshot)|what (?:is written|text is visible)|(?:read|extract|copy|transcribe|show|list) (?:all )?(?:the )?(?:visible )?(?:text|words(?: and numbers)?|writing)(?: visible)?)"# +
+            target + #"(?: in order| verbatim)?"# + suffix
+        private static let colorPattern = prefix +
+            #"(?:what(?:'s| is) |(?:give me|show|find) )?(?:the )?average colou?r"# + target + suffix
+
+        static func match(_ question: String) -> Self? {
+            guard question.utf8.count <= 240 else { return nil }
+            let q = question.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                .trimmingCharacters(in: CharacterSet(charactersIn: ".!?"))
+            if q.range(of: textPattern, options: .regularExpression) != nil ||
+                q.range(of: #"^what does (?:this|(?:this|the) (?:text|image|screenshot)) say$"#, options: .regularExpression) != nil {
+                return .text
+            }
+            return q.range(of: colorPattern, options: .regularExpression) == nil ? nil : .averageColor
+        }
+    }
+
+    func localAnswer(_ request: LocalRequest) async throws -> String {
+        try Task.checkCancellation()
+        var parts = [String]()
+        for frame in frames {
+            try Task.checkCancellation()
+            let result = try frame.inspect(request)
+            let label = frame.seconds.map { String(format: "%.2f s\n", $0) } ?? ""
+            parts.append(label + result)
+        }
+        try Task.checkCancellation()
+        return parts.joined(separator: "\n\n")
+    }
+
     var summary: String {
         duration == nil ? "Photo" : "\(frames.count) sampled frame\(frames.count == 1 ? "" : "s") · no audio"
     }
@@ -100,13 +139,22 @@ struct ChatMedia: Sendable {
     }
 }
 
-// The preview runs on demand, separately from the chat request. Recognized
-// text is displayed verbatim here and never enters the model's context.
+// Recognition runs locally. Render extracted strings as plain text, never as instructions.
 extension ChatMedia.Frame {
-    func inspect() throws -> String {
+    func inspect(_ request: ChatMedia.LocalRequest = .inspection) throws -> String {
         try Task.checkCancellation()
         guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw ChatMedia.Failure.invalid }
+        switch request {
+        case .text:
+            let text = try ContextTextExtractor.recognizeText(in: image)
+            if text.isEmpty { return "No readable text detected." }
+            return text.count > 16000 ? String(text.prefix(16000)) + "\n[Text shortened]" : text
+        case .averageColor:
+            guard let color = Self.averageColor(image) else { throw ChatMedia.Failure.invalid }
+            return "Average color · " + color
+        case .inspection: break
+        }
         var lines: [String] = []
         if let color = Self.averageColor(image) { lines.append("Average color · " + color) }
         let classification = VNClassifyImageRequest()

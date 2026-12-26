@@ -567,7 +567,9 @@ function completionSender(basePayload, signal, onResponse, onText, agent = false
       let started = false;
       let rejected = false;
       const deadline = new AbortController();
-      const startLimit = vision ? (recovered ? 24_000 : 16_000) : (shortPlan ? 10_000 : 15_000);
+      // Keep the existing free backup's full window. Only shorten the
+      // initial wait for a silent vision provider, before work starts.
+      const startLimit = vision ? (recovered ? 24_000 : 6_000) : (shortPlan ? 10_000 : 15_000);
       const timer = setTimeout(() => deadline.abort(), startLimit);
       const stopTimer = () => clearTimeout(timer);
       const attempt = AbortSignal.any([signal, deadline.signal]);

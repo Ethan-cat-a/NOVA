@@ -213,6 +213,7 @@ struct ChatMessage: Codable, Identifiable {
     var role: MessageRole
     var content: String
     var displayContent: String? = nil
+    var localMediaOnly: Bool? = nil
     var isWordDocumentDraft: Bool? = nil
     var interrupted: Bool? = nil
     var sourceDetails: [ChatSource]? = nil
