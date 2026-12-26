@@ -20,7 +20,7 @@
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-5.1.1-7C3AED?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-5.1.2-7C3AED?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -46,7 +46,7 @@
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
       <p>Drop files onto the violet handle to open <a href="Caelvyr/USER_GUIDE.md#orbit">Orbit</a>. Option-click the menu bar icon to review background tasks.</p>
-      <p><strong>Version 5.1.1 · Native Swift / AppKit</strong></p>
+      <p><strong>Version 5.1.2 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -90,7 +90,7 @@
       </ul>
       <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.1/Caelvyr-5.1.1.dmg"><strong>↓ Download Caelvyr for Mac · 5.1.1 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v5.1.1.md">Caelvyr 5.1.1 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v5.1.2.md">Caelvyr 5.1.2 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -128,6 +128,8 @@
 > To install on Mac, open the 5.1.1 DMG and drag **Caelvyr.app** into **Applications**. This free build is ad-hoc signed. Apple hasn’t notarized it, so you may need to approve it under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
+
+[Caelvyr 5.1.2 for Mac](Caelvyr/RELEASE_NOTES_v5.1.2.md) adds direct cloud reading for English text and dominant colors. Ask for the captions in each frame to get a timestamped list. Other questions use free vision models. [How photo and video analysis works](Caelvyr/USER_GUIDE.md#photos-and-videos).
 
 [Caelvyr 5.1.1 for Mac](Caelvyr/RELEASE_NOTES_v5.1.1.md) reads text and average colors on your Mac. Look for **On this Mac · No upload**. If a provider times out before answering, Caelvyr can show local observations. [See the media guide](Caelvyr/USER_GUIDE.md#photos-and-videos).
 

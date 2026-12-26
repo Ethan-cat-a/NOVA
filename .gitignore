@@ -13,3 +13,5 @@ xcuserdata/
 /NOVA-Copilot-*.zip
 /Caelvyr-*.dmg
 /Caelvyr-*.zip
+
+node_modules/

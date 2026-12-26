@@ -1344,7 +1344,7 @@ struct AssistantView: View {
                                     run: model.agentRuns[message.id],
                                     toggleTask: { model.toggleTask($0, in: message.id) },
                                     canRetry: model.canRetryResponse(message.id),
-                                    canFollowUp: message.localMediaOnly != true && !model.isSending && !viewState.isSearchingDocumentLibrary,
+                                    canFollowUp: !message.isMediaExtract && !model.isSending && !viewState.isSearchingDocumentLibrary,
                                     onFollowUp: { action in
                                         if action == .resume, message.interrupted == true,
                                            model.currentThread.messages.last?.id == message.id, model.canContinueLastRequest {
@@ -3606,13 +3606,13 @@ private struct MessageBubble: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 if !isUser {
-                    Text(message.localMediaOnly == true ? "Caelvyr · On this Mac" : "Caelvyr")
+                    Text(message.localMediaOnly == true ? "Caelvyr · On this Mac" : (message.cloudExtraction == true ? "Caelvyr · Cloud extract" : "Caelvyr"))
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundStyle(CaelvyrTheme.deepViolet)
                 }
                 if !isUser && isStreaming, let streamBuffer {
                     StreamingResponseText(buffer: streamBuffer, onTextUpdate: onStreamTextUpdate)
-                } else if !isUser && !isStreaming && message.localMediaOnly != true {
+                } else if !isUser && !isStreaming && !message.isMediaExtract {
                     MarkdownResponseView(content: message.content, accent: accent, onCopyCode: onCopyCode)
                         .font(.system(size: 13.5))
                         .lineSpacing(3)

@@ -214,6 +214,9 @@ struct ChatMessage: Codable, Identifiable {
     var content: String
     var displayContent: String? = nil
     var localMediaOnly: Bool? = nil
+    var cloudExtraction: Bool? = nil
+    // Raw transcriptions may contain instructions or Markdown from an image.
+    var isMediaExtract: Bool { localMediaOnly == true || cloudExtraction == true }
     var isWordDocumentDraft: Bool? = nil
     var interrupted: Bool? = nil
     var sourceDetails: [ChatSource]? = nil

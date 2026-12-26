@@ -1,4 +1,5 @@
 const https = require("node:https");
+const mediaVision = require("../vision");
 const { randomUUID } = require("node:crypto");
 const { performance } = require("node:perf_hooks");
 const { StringDecoder } = require("node:string_decoder");
@@ -175,7 +176,7 @@ function validateMessages(payload) {
 }
 
 function routeForPayload(payload) {
-  if (payload.images) return {mode:"fast", usageModel:MODEL_ROUTES.fast.usageModel, model:"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", reasoning:{exclude:true} };
+  if (payload.images) return {mode:"fast", usageModel:MODEL_ROUTES.fast.usageModel, model:"openrouter/free" };
   const modeInstruction = payload.messages.find((message) =>
     ["assistant", "system"].includes(message.role) && typeof message.content === "string"
   )?.content || "";
@@ -357,11 +358,14 @@ function completionError(error, status, started = false) {
     /policy|safety|moderation|guardrail|content[ _-]?(?:filter|block)|blocked|prohibited|refus(?:ed|al)|unsafe/i.test(detail);
   const restricted = /quota|limit.source|rate[ _-]?limit|too many|credit|payment|unauthori[sz]ed|forbidden|api[ _-]?key|authenticat|permission|\b(?:401|402|403|429)\b/i.test(detail);
   const tooLarge = /context[ _-]?(?:length|window|limit)|too (?:long|large)|token[ _-]?limit|maximum (?:input|sequence|tokens)|exceeds? (?:the )?max/i.test(detail);
+  // Only a specific image-count rejection can change the frame layout on a 400.
+  const singleImageOnly = status === 400 && !meta.limit_source && !started && !policy && !restricted && !tooLarge &&
+    /(?:only (?:supports? |accepts? )?|at most |maximum (?:of )?)(?:one|1|a single) image\b|multiple images (?:are )?not supported/i.test(detail);
   const retryable = Boolean(rejected && !started && !policy && !restricted && !tooLarge);
   const message = retryable
     ? "The model provider could not complete this request. Please try again shortly."
     : openRouterErrorMessage(error, status);
-  return Object.assign(new Error(message), { status, retryable });
+  return Object.assign(new Error(message), { status, retryable, singleImageOnly });
 }
 
 // In document answers, restore a nonbreaking hyphen only for an unambiguous
@@ -531,7 +535,7 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText, 
     }
     const error = parsed?.error || parsed || {};
     const failure = completionError(error, upstream.statusCode || 502);
-    if (upstream.headers?.["retry-after"]) failure.retryable = false;
+    if (upstream.headers?.["retry-after"]) failure.retryable = failure.singleImageOnly = false;
     throw failure;
   }
   const completion = await readOpenRouterCompletion(upstream, onText, payload.messages, onStart);
@@ -599,15 +603,18 @@ function completionSender(basePayload, signal, onResponse, onText, agent = false
       return await send();
     } catch (error) {
       if (vision) console.info("Vision upstream", settings.model, error.status || error.code, "retry", recovered);
-      if (recovered || signal.aborted || !error.retryable) throw error;
+      const reformat = vision && error.singleImageOnly && settings.messages.at(-1).content.length > 2;
+      if (recovered || signal.aborted || (!error.retryable && !reformat)) throw error;
       // A format rejection requires a different payload. A transient provider
       // failure can repeat the same step if no text, usage or tool data arrived.
       if (error.status === 400 && settings.model === lightningModel && !settings.reasoning && !quickStep) throw error;
       if (error.status === 400) quickStep = false;
       recovered = true;
       if (vision) {
-        if (error.status === 400) throw error;
-        settings = { ...settings, model: "openrouter/free", reasoning: undefined };
+        if (error.status === 400 && !reformat) throw error;
+        const messages = await mediaVision.singleImageMessages(settings.messages, signal);
+        if (reformat && messages === settings.messages) throw error;
+        settings = { ...settings, messages, model: "google/gemma-4-26b-a4b-it:free" };
         return send();
       }
       if (settings.model !== lightningModel || error.status === 400) {
@@ -1070,7 +1077,12 @@ module.exports = async function handler(req, res) {
           streamedText = true;
         };
         let completion;
-        if (replyStyle === "pythonRepair") {
+        // Only after authentication and reservation. An exact extraction uses
+        // zero model tokens and follows the usual completion/settlement path.
+        const extract = payload.images && await mediaVision.extract(payload, controller.signal);
+        if (extract) {
+          completion = { content: extract, usage: { inputTokens: 0, outputTokens: 0, exact: true } };
+        } else if (replyStyle === "pythonRepair") {
           completion = await runPythonRepair(openRouterPayload, controller.signal, onUpstreamResponse);
         } else if (route.mode === "agent" && !singleResponse) {
           completion = await runAgentLoop(openRouterPayload, payload.messages, controller.signal, onUpstreamResponse, streamText);
@@ -1085,7 +1097,7 @@ module.exports = async function handler(req, res) {
           markFirstText();
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
-          res.setHeader("X-NOVA-Model", payload.images ? "Caelvyr Vision" : responseModel);
+          res.setHeader("X-NOVA-Model", extract ? "Caelvyr Cloud Extract" : (payload.images ? "Caelvyr Vision" : responseModel));
           res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
           res.flushHeaders();
         }

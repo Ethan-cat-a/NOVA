@@ -799,7 +799,7 @@ test("visual analysis isolates Agent and attaches ordered images to the final me
   assert.equal(res.output,"42");
   assert.equal(res.headers["X-NOVA-Model"],"Caelvyr Vision");
   assert.equal(calls[0].tools,undefined);
-  assert.equal(calls[0].model,"nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free");
+  assert.equal(calls[0].model,"openrouter/free");
   assert.equal(typeof calls[0].messages[0].content,"string");
   assert.deepEqual(calls[0].messages[1].content.slice(1).map(part=>part.image_url.url),images);
 });
@@ -811,7 +811,7 @@ test("silent vision request switches only to vision models with no desktop tools
   const {calls,res}=await chat(t,[{stalled},answer],"csAgent",primaryHandler,"test","Describe",false,undefined,false,images);
   assert.equal(res.output,"42");
   assert.equal(calls.length,2);
-  assert.equal(calls[1].model,"openrouter/free");
+  assert.equal(calls[1].model,"google/gemma-4-26b-a4b-it:free");
   assert.equal(calls[1].tools,undefined);
   assert.equal(calls[1].provider,undefined);
   assert.deepEqual(calls[1].messages,calls[0].messages);
@@ -857,6 +857,103 @@ test("both silent vision providers stop after one backup, under one reservation"
   const {calls,res}=await chat(t,[{stalled:()=>t.mock.timers.tick(6001)}, {stalled:()=>t.mock.timers.tick(24001)}],
     "fast",primaryHandler,"test","Describe",false,undefined,false,images);
   assert.equal(calls.length,2);
-  assert.equal(calls[1].model,"openrouter/free");
+  assert.equal(calls[1].model,"google/gemma-4-26b-a4b-it:free");
   assert.equal(res.statusCode,504);
+});
+
+const jpeg = require(require.resolve("jpeg-js", { paths: [root] }));
+const jpegURL = bytes => "data:image/jpeg;base64," + bytes.toString("base64");
+const labelImage = name => jpegURL(require("node:fs").readFileSync(path.resolve(
+  process.env.GATEWAY_DIR ? "tests/gateway" : __dirname, "fixtures", name + ".jpg")));
+const videoPrefix = "4.00s video sampled at 0.50s, 1.50s, 2.50s, 3.50s\n" +
+  "Cite sample times for observations. Audio and events between samples are unavailable.\n";
+const swatches = [[255,0,0],[0,255,0],[0,0,255],[255,255,0]].map(rgb =>
+  jpegURL(jpeg.encode({width:64, height:32, data:Buffer.alloc(64*32*4, Buffer.from([...rgb,255]))}).data));
+
+test("gateway OCR reads real JPEG pixels and settles no model tokens", async t => {
+  const {calls,res,settlement}=await chat(t,[],"csAgent",primaryHandler,"test",
+    "One photo.\nDescribe what is visible.\nPlease transcribe the text verbatim.",true,undefined,true,[labelImage("label")]);
+  assert.equal(res.headers["X-NOVA-Model"],"Caelvyr Cloud Extract");
+  assert.equal(res.output,"BERRY 416");
+  assert.equal(calls.length,0);
+  assert.equal(executions,0);
+  assert.equal(settlement.p_total_tokens ?? settlement.p_input_tokens + settlement.p_output_tokens,0);
+});
+
+test("cloud OCR preserves timestamps and repeated captions", async t => {
+  const images=["second-label","label","label","second-label"].map(labelImage);
+  const {calls,res}=await chat(t,[],"fast",primaryHandler,"test",
+    videoPrefix + "Read the words and numbers visible in each image. Quote them exactly once, in order.",
+    false,undefined,false,images);
+  assert.equal(res.output,"0.50s — LEMON 734\n1.50s — BERRY 416\n2.50s — BERRY 416\n3.50s — LEMON 734");
+  assert.equal(calls.length,0);
+});
+
+test("dominant colors come from decoded pixels without a model", async t => {
+  const {calls,res}=await chat(t,[],"fast",primaryHandler,"test",
+    videoPrefix+"Return the single dominant color of each provided image in order. Only color names separated by commas.",
+    false,undefined,false,swatches);
+  assert.equal(res.output,"red, green, blue, yellow");
+  assert.equal(calls.length,0);
+});
+
+for (const [question, images] of [
+  ["Read the text and translate it into German.", [labelImage("label")]],
+  ["What is the dominant color of the door?", swatches],
+  ["Read the captions in each frame", [labelImage("label"),swatches[0]]],
+  [videoPrefix+"Read all the words", [labelImage("label")]],
+  ["Read the text", ["data:image/jpeg;base64,/9j/AAAA"]],
+]) {
+  test("free vision handles ambiguous or incomplete extraction: " + question.slice(-35),async t => {
+    const {calls,res}=await chat(t,[answer],"fast",primaryHandler,"test",question,false,undefined,false,images);
+    assert.equal(res.output,"42");
+    assert.equal(calls[0].model,"openrouter/free");
+    assert.deepEqual(calls[0].messages.at(-1).content.slice(1).map(p=>p.image_url.url),images);
+  });
+}
+
+for (const failure of [rejected("Only one image is supported",400,"Example"), rejected("temporarily unavailable",503)]) {
+  test("frame sheet retry preserves sample order after " + failure.error.code, async t => {
+    const question=videoPrefix+"What changes?";
+    const {calls,res}=await chat(t,[failure,answer],"csAgent",primaryHandler,"test",question,false,undefined,false,swatches);
+    assert.equal(res.output,"42");
+    assert.equal(calls.length,2);
+    assert.equal(calls[0].model,"openrouter/free");
+    assert.equal(calls[1].model,"google/gemma-4-26b-a4b-it:free");
+    assert.equal(calls[1].tools,undefined);
+    const parts=calls[1].messages.at(-1).content;
+    assert.equal(parts.length,2);
+    assert.ok(parts[0].text.endsWith(question));
+    const {data,width,height}=jpeg.decode(Buffer.from(parts[1].image_url.url.split(",")[1],"base64"));
+    const pixels=[0,1,2,3].map(i=>{
+      const pos=((Math.floor(i/2)+0.5)*height/2*width+(i%2+0.5)*width/2)*4;
+      return Array.from(data.slice(pos,pos+3),v=>v>128?1:0);
+    });
+    assert.deepEqual(pixels,[[1,0,0],[0,1,0],[0,0,1],[1,1,0]]);
+  });
+}
+
+for (const failure of [rejected("Only one image allowed. Content policy refusal."),
+  { ...rejected("Only one image is supported"),headers:{"retry-after":"30"} },rejected("Bad request")]) {
+  test("no sheet retry when restricted or ambiguous: "+failure.error.metadata.raw, async t => {
+    const {calls,res}=await chat(t,[failure],"fast",primaryHandler,"test","Describe",false,undefined,false,swatches);
+    assert.equal(res.statusCode,400);
+    assert.equal(calls.length,1);
+  });
+}
+
+test("aborted extraction stops the worker before model routing", async () => {
+  const controller = new AbortController();
+  const result = require(path.join(root,"vision")).extract({
+    messages:[{role:"user",content:"Read the text"}], images:[labelImage("label")],
+  }, controller.signal);
+  controller.abort();
+  await assert.rejects(result, {name:"AbortError"});
+});
+
+test("ordinary screenshot questions use cloud OCR", async t => {
+  const {calls,res}=await chat(t,[],"fast",primaryHandler,"test","What does this screenshot say?",
+    false,undefined,false,[labelImage("second-label")]);
+  assert.equal(res.output,"LEMON 734");
+  assert.equal(calls.length,0);
 });

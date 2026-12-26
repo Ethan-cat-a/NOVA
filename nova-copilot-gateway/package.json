@@ -1,0 +1,10 @@
+{
+  "name": "caelvyr-gateway",
+  "private": true,
+  "version": "5.1.2",
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "jpeg-js": "0.4.4",
+    "tesseract.js-core": "7.0.0"
+  }
+}

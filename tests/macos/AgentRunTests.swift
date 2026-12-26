@@ -61,7 +61,7 @@ private final class AgentFixture: URLProtocol {
             let range = body.range(of: #"DESKTOP_[A-Fa-f0-9-]{36}"#, options: .regularExpression)!
             response = String(body[range]) + #"{"name":"vaeltrio_page","arguments":{}}"#
         }
-        let http = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: nil)!
+        let http = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: response == "ORANGE 739" ? ["X-NOVA-Model":"Caelvyr Cloud Extract"] : nil)!
         client?.urlProtocol(self, didReceive: http, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(response.utf8))
         if response.contains("DROP_STREAM") {
@@ -122,6 +122,17 @@ enum AgentRunTests {
                                 accessToken:"fixture", configuration:.init(), mode:.csAgent, enableAgentTools:false, media:movie) { text += $0 }
         let cloud = try JSONSerialization.jsonObject(with: Data(AgentFixture.requests[0].utf8)) as! [String:Any]
         precondition(text == "Four colors" && cloud["images"] as? [String] == movie.urls && cloud["tools"] == nil)
+        AgentFixture.set("ORANGE 739")
+        var extracted = false
+        text = ""
+        try await client.stream(messages: [.init(role:"user",content:caption.prompt("Transcribe verbatim"))],
+                                accessToken:"fixture", configuration:.init(), enableAgentTools:false, media:caption,
+                                onCloudExtraction:{ extracted = true }) { text += $0 }
+        precondition(extracted && text == "ORANGE 739")
+        let raw = ChatMessage(role: .assistant, content: text, cloudExtraction: true)
+        let stored = try JSONDecoder().decode(ChatMessage.self, from: JSONEncoder().encode(raw))
+        precondition(stored.isMediaExtract && stored.localMediaOnly != true)
+        print("Cloud extracts retain their source and plain-text isolation.")
         let key = "test.visual." + UUID().uuidString
         let prefs = UserDefaults(suiteName: key)!
         defer { prefs.removePersistentDomain(forName: key) }

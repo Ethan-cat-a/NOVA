@@ -22,11 +22,24 @@ The 5.0.4 gateway requests a quick first pass on Lightning for simple one-line P
 
 An upstream 502, 503, 504 or empty stream can trigger one recovery attempt before the step produces content, reasoning, tool data or usage. Completed tool results stay in the conversation. The public GitHub reader can also repeat a failed GET once after a temporary 502, 503 or 504 when no Retry-After header is present.
 
-Run `node --test tests/gateway/agent.test.js` from the repository root to exercise simulated provider responses, document search and quota handling.
+Run these checks from the repository root.
+
+    npm ci --prefix nova-copilot-gateway --ignore-scripts
+    node --test tests/gateway/agent.test.js
+
+The tests use real JPEGs and OCR. Authentication, token accounting and external model responses are simulated.
 
 The first app instruction is converted to a `system` message for OpenRouter. Older app builds that omit a recognizable mode use Fast mode.
 
 Rapid is weighted at 1×, Precision at 1.5×, and CS Agent at 2×. The gateway requests OpenRouter token usage for streamed completions and uses a bounded estimate only when a provider omits usage. Agent metering aggregates every model call and tool round in the turn.
+
+## Photos and video frames
+
+The Mac sends one to four resized JPEGs. Visual requests have no agent tools. A signed-in or guest session and one Rapid reservation are required.
+
+* For narrowly phrased English text or dominant-color requests, a short-lived Node worker uses bundled Tesseract and JPEG decoding. Each request starts with fresh state. The worker receives no application environment variables and loads its English language file from the deployment. All samples must pass the confidence checks. Direct results set the X-NOVA-Model header to “Caelvyr Cloud Extract” and settle with zero model tokens.
+* General questions, uncertain results and unavailable workers use the OpenRouter free router with all original frames. A transient failure before work starts or an explicit single-image restriction can trigger one Gemma 4 26B free retry. Multiple samples are arranged left to right, then top to bottom. The original question and sample times stay intact. No retry follows a refusal, rate limit, Retry-After header or partial stream.
+* Deploy the vision directory, package files and vercel.json together with api/chat.js. The includeFiles rule packages the worker, OCR engine, trained data and decoder. No extra API key is required. Worker CPU and memory use count toward the host's limits.
 
 ## Agent plugins
 

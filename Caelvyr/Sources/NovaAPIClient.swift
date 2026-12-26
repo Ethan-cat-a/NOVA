@@ -110,6 +110,7 @@ final class NovaAPIClient {
         enableAgentTools: Bool = true,
         studyImage: Data? = nil,
         media: ChatMedia? = nil,
+        onCloudExtraction: (@MainActor () -> Void)? = nil,
         computer: ComputerUse? = nil,
         composerQuestion: String? = nil,
         onPlan: (@MainActor ([AgentRun.TaskItem]) -> Void)? = nil,
@@ -147,7 +148,7 @@ final class NovaAPIClient {
                 try await streamCloudAgent(messages, accessToken, computer, composerQuestion, onPlan, onToolApproval, onToolActivity, emit)
                 finishPlan()
             } else {
-                try await streamV8(messages: messages, accessToken: accessToken, media: media, onText: onText)
+                try await streamV8(messages: messages, accessToken: accessToken, media: media, onCloudExtraction: onCloudExtraction, onText: onText)
             }
             return
         }
@@ -372,6 +373,7 @@ final class NovaAPIClient {
         messages: [NovaAPIMessage],
         accessToken: String,
         media: ChatMedia? = nil,
+        onCloudExtraction: (@MainActor () -> Void)? = nil,
         planOnly: Bool = false,
         listedPlan: Bool = false,
         replyStyle: AgentReplyStyle? = nil,
@@ -414,6 +416,9 @@ final class NovaAPIClient {
             throw NovaAPIError.response(http, detail: detail)
         }
 
+        if media != nil, http.value(forHTTPHeaderField: "X-NOVA-Model") == "Caelvyr Cloud Extract" {
+            await onCloudExtraction?()
+        }
         try await Self.decodeCloudText(bytes, onText: onText)
     }
 
