@@ -1,0 +1,45 @@
+name: Publish Caelvyr 5.1.2 for Mac
+on:
+  push:
+    branches: [release/caelvyr-5.1.2]
+permissions:
+  contents: write
+concurrency: publish-mac-512
+jobs:
+  publish:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a99e67b4f4936257fc6c7582a8f75444497bd19d
+          persist-credentials: false
+      - name: Verify source and build the universal Mac app
+        run: |
+          test "$(git rev-parse HEAD)" = a99e67b4f4936257fc6c7582a8f75444497bd19d
+          grep -q 'MARKETING_VERSION = 5.1.2;' Caelvyr.xcodeproj/project.pbxproj
+          bash scripts/package-macos-release.sh "$RUNNER_TEMP/nova-release" "$RUNNER_TEMP/nova-derived"
+      - name: Publish the two archives and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Ethan-cat-a/NOVA
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          - **Read text across frames** — Try “List the captions in each frame in order.” Caelvyr Cloud can read clear English text and numbers directly, with a timestamp for each video sample. It can also identify a clear dominant color.
+          - **Fewer provider delays** — Other visual questions start with a free vision router. If a provider stalls or accepts only one image, Caelvyr can retry once with the video samples arranged in order on one sheet. Free models can still be busy or rate-limited.
+          - **Know where the answer came from** — Look for **Cloud extract** on direct gateway results. Caelvyr displays these as plain text and leaves them out of later model requests. **On this Mac · No upload** still works for private local reading.
+          Video analysis uses up to four frames and excludes audio. Small text and events between frames can be missed.
+
+          ## Install on Mac
+
+          Download **Caelvyr-5.1.2.dmg** under Assets and drag Caelvyr into Applications. The ZIP is for the Sparkle updater.
+
+          macOS 13 or later · Apple silicon and Intel · Build 108 · By Cometbound
+
+          The app is ad hoc signed and has no Apple notarization.
+          NOTES
+          gh release create v5.1.2 --target a99e67b4f4936257fc6c7582a8f75444497bd19d --latest \
+            --title 'Caelvyr 5.1.2 for Mac — Cloud photo and video fixes' \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-5.1.2.dmg" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-5.1.2.zip"
