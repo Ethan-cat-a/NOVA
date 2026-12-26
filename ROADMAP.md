@@ -1,8 +1,10 @@
 # Caelvyr Product Ideas
 
-Updated December 24, 2026. Ideas below may change as people try the app.
+Updated December 26, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
+
+[Caelvyr 5.1.1 for Mac](Caelvyr/RELEASE_NOTES_v5.1.1.md) reads text and average colors on your Mac, offers local observations after a timeout and shortens the wait for a backup vision provider. [Learn how to inspect media on your Mac](Caelvyr/USER_GUIDE.md#photos-and-videos).
 
 [Caelvyr 5.1.0 for Mac](Caelvyr/RELEASE_NOTES_v5.1.0.md) adds photo questions, timestamped video frames, local text and subject recognition, and faster budget checklists. [Learn how to inspect media on your Mac](Caelvyr/USER_GUIDE.md#photos-and-videos).
 
