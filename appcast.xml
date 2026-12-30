@@ -7,25 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.1.3</title>
-      <pubDate>Wed, 30 Dec 2026 07:16:12 GMT</pubDate>
-      <sparkle:version>109</sparkle:version>
-      <sparkle:shortVersionString>5.1.3</sparkle:shortVersionString>
+      <title>Version 5.1.4</title>
+      <pubDate>Wed, 30 Dec 2026 11:38:49 GMT</pubDate>
+      <sparkle:version>110</sparkle:version>
+      <sparkle:shortVersionString>5.1.4</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.1.3.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.1.4.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Find objects on your Mac. Attach a photo or clip and ask “What objects can you see?” Check for On this Mac · No upload. Apple Vision suggests possible subjects and where they appear. These labels are estimates.
-• Catch more changes in clips. Caelvyr checks up to 12 tiny previews locally to find changes between similar frames. It still shares at most four samples, with timestamps and no audio. Short events can still be missed.
-• Ask about an app, chart or error. Press ⌃⇧S, choose a region and review the text. Include crop now works with Cloud Vision and starts off. Editing text leaves pixels visible. Agent offers step-by-step guidance in the bubble without clicking or typing for you.
-• Keep project notes relevant. In Memory, add an optional project name to a note. When memory is enabled, the note goes to the selected provider only when your message mentions that project. Press ⌘K to find suggested actions for your draft.
-• Handle busy vision models. The gateway temporarily skips free routes that fail before replying. When a request stalls, Caelvyr can show clearly labeled local observations.
+• Compare plans in Account. Open Account → Plans to see Free, Plus and Pro together. Checkout is coming later. You can keep using Free without making a purchase.
+• Plus will cost ¥1 for 30 days and double both the five-hour and weekly allowances.
+• Pro will cost ¥10 for 30 days and provide 10× Free’s weekly allowance with no five-hour cap. Pro shows a single weekly meter.
+• Owner access stays unlimited. Existing refill balances and direct provider settings are unchanged.
 
-No paid model is required. Free cloud usage limits still apply. An external provider you configure may charge under its own terms.
+Prices are in Chinese yuan. Purchases will not renew automatically. Short anti-spam limits still apply to all plans.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.3/Caelvyr-5.1.3.zip" length="11168751" type="application/octet-stream" sparkle:edSignature="xshjhnPM10dRhetGBAymfLnKkbz0XKCbrW7f5GePCHz/PHmlgjo2Dl1cz//NnLgPCmk6yJc9VG7hI6BXkglwCg=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.4/Caelvyr-5.1.4.zip" length="11215408" type="application/octet-stream" sparkle:edSignature="4G7+cCS2axsr09oRUheP1QlDSwoAPxTS38AwXqKqlKFH9/5PB/nDhG2cH+zYr3whV48ytBaMdJlec6N9z1iDCw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: sGCn+sUtSpeaLIKrbKmsEQOCLDMHDSNEvlbzyONodrO5JPMlzvSfJGUyUNRbRCyZ20+l8TnTwn9HaBURYNiNAA==
-length: 2649
+edSignature: kgo6T9xjjXITYmO8scwGTRuwABjrkqi26asjHio7lRpHzVlbb7wLRoO4AN+f48O1s5OlZQfZ4/9jO85bodnJCQ==
+length: 1995
 -->
