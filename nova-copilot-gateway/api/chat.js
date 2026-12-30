@@ -884,6 +884,12 @@ async function runAgentLoop(basePayload, sourceMessages, signal, onResponse, onT
   return { content: final.content, upstream: final.upstream || lastUpstream, usage };
 }
 
+// The reservation RPC is authoritative. Ignore client-supplied plan names.
+function planHeader(quota) {
+  if (!quota.is_owner && (quota.plan === "plus" || quota.plan === "pro")) return quota.plan;
+  return quota.is_owner ? "owner-unlimited" : "rolling-token-windows";
+}
+
 module.exports = async function handler(req, res) {
   // CFNetwork otherwise waits to sniff the first block of text/plain, often until EOF.
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -1081,7 +1087,7 @@ module.exports = async function handler(req, res) {
             res.statusCode = 200;
             res.setHeader("Content-Type", "text/plain; charset=utf-8");
             res.setHeader("X-NOVA-Model", payload.images ? "Caelvyr Vision" : responseModel);
-            res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
+            res.setHeader("X-NOVA-Plan", planHeader(quota));
             res.flushHeaders();
           }
           if (!res.write(text)) await new Promise((resolve) => res.once("drain", resolve));
@@ -1109,7 +1115,7 @@ module.exports = async function handler(req, res) {
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
           res.setHeader("X-NOVA-Model", extract ? "Caelvyr Cloud Extract" : (payload.images ? "Caelvyr Vision" : responseModel));
-          res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
+          res.setHeader("X-NOVA-Plan", planHeader(quota));
           res.flushHeaders();
         }
         if (!streamedText) res.write(completion.content);
@@ -1158,7 +1164,7 @@ module.exports = async function handler(req, res) {
         res.statusCode = 200;
         res.setHeader("Content-Type", "text/plain; charset=utf-8");
         res.setHeader("X-NOVA-Model", route.model);
-        res.setHeader("X-NOVA-Plan", quota.is_owner ? "owner-unlimited" : "rolling-token-windows");
+        res.setHeader("X-NOVA-Plan", planHeader(quota));
         res.flushHeaders();
       };
       const usage = await streamOpenRouterText(upstream, res, startTextResponse, openRouterPayload.messages);

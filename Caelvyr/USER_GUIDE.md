@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.1.3 by Cometbound · macOS 13 or later**
+**Caelvyr 5.1.4 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -290,6 +290,12 @@ The **…** menu also has this action. **Summarize** and **Rewrite** remain avai
 - **Caelvyr Agent** is for coding, documents, and tools in the main chat.
 
 Edits, summaries and [Quick Reply](#quick-reply) drafts use Rapid. Explain, Quiz me and Debug use Precision when selected and Rapid otherwise. The bubble uses your selection and recent follow-ups without chat memory or computer tools.
+
+## Cloud plans preview
+
+Open **Account → Plans** to compare allowances. Plus is ¥1 for 30 days and doubles Free’s five-hour and weekly limits. Pro is ¥10 for 30 days and gives you ten times the Free weekly allowance with no five-hour cap. Pro shows one weekly meter. Prices are in Chinese yuan. Purchases do not renew automatically. Checkout is currently unavailable.
+
+Owners keep unlimited usage. Brief anti-spam limits still apply. Direct providers and Ollama bypass Cloud allowances.
 
 ## Choose an AI provider
 

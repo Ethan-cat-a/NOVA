@@ -21,3 +21,25 @@ on conflict (email) do nothing;
 ```
 
 Do not commit the real owner email to the public repository. The database schema and RLS keep this table inaccessible to client accounts; authenticated quota RPCs check it server-side.
+
+## Caelvyr Cloud plans
+
+Checkout is disabled pending payment provider setup. Prices are in Chinese yuan for 30 days without automatic renewal. The private purchase ledger determines entitlements. Client metadata, chat request headers and prompt text cannot grant plans.
+
+| Plan | CNY | Mac and web 5h / 7d | Legacy weighted 5h / 7d |
+|---|---:|---|---|
+| Free | 0 | 100,000 / 250,000 | 120,000 / 600,000 |
+| Plus | 1 | 200,000 / 500,000 | 240,000 / 1,200,000 |
+| Pro | 10 | No cap / 2,500,000 | No cap / 6,000,000 |
+| Owner | — | Unlimited | Unlimited |
+
+The two pre-existing usage ledgers use different units and remain separate. A single entitlement follows the account. Rapid, Precision and Agent weights are unchanged. Pro refills apply only to weekly overages. The short request limit still applies on all plans. The server returns the active plan and expiry on each usage refresh and checks eligibility on each reservation. Expired purchases fall back to Free. Changing plans never clears usage.
+
+### Payment integration still required
+
+- Create the order server-side for a permanent signed-in account. Reject purchases for guests and discourage purchases by unlimited owners. Check for an active different tier before taking payment. A same-tier renewal adds 720 hours after the current expiry. Switching tiers requires waiting for expiry.
+- Verify the provider signature, merchant, settlement state, exact CNY amount and matching server order on the backend. Use a stable provider payment identifier across duplicate events. Never grant access from a redirect or a client claim.
+- Call the service-role-only RPC **caelvyr_apply_paid_order** with p_user_id, p_provider, p_payment_id, p_plan, p_amount_fen and p_currency. Plus requires 100 fen and Pro requires 1,000 fen. Only CNY is accepted. Repeating a receipt on the same account and tier returns applied=false without extending entitlement. A conflicting receipt fails. Keep service credentials off devices.
+- Define provider-specific refund, dispute and reconciliation handling before enabling checkout. Never store card details in the plan ledger.
+
+The purchase table has RLS and intentionally has no client policies. The trusted RPC is the only application write path. The migration updates the existing cloud RPCs on projects with the token ledger. A database with only the legacy migrations does not have the cloud ledger or refill RPCs. Run the [plan checks](../tests/supabase/cloud_plans.sql) in a disposable database with both ledgers.

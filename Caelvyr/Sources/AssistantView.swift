@@ -1255,7 +1255,11 @@ struct AssistantView: View {
                     Image(systemName: "sparkles")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(accent)
-                    compactUsageGauge(title: "5h", percent: accountStore.fiveHourUsagePercent)
+                    if accountStore.cloudPlan.hasFiveHourLimit {
+                        compactUsageGauge(title: "5h", percent: accountStore.fiveHourUsagePercent)
+                    } else {
+                        Text("Pro").font(.system(size: 10, weight: .bold)).foregroundStyle(accent)
+                    }
                     compactUsageGauge(title: "Week", percent: accountStore.weeklyUsagePercent)
                 }
             }
@@ -1271,7 +1275,7 @@ struct AssistantView: View {
             : accountStore.isOwner
                 ? "Unlimited owner usage"
                 : accountStore.hasVerifiedCreditBalance
-                    ? "Usage: \(accountStore.fiveHourUsagePercent)% of the 5-hour limit and \(accountStore.weeklyUsagePercent)% of the weekly limit used\(accountStore.hasRefillBalance ? ", refill balance available" : "")"
+                    ? accountStore.usageDescription + (accountStore.hasRefillBalance ? ", refill balance available" : "")
                     : "Usage status unavailable")
         .help(accountStore.usesCaelvyrCloud
               ? creditMeterHelp
@@ -1308,9 +1312,9 @@ struct AssistantView: View {
         if accountStore.isOwner { return "Owner profile · unlimited usage" }
         if accountStore.creditServiceUnavailable { return "Usage status is temporarily unavailable. The server checks limits when you send a request." }
         if accountStore.hasRefillBalance {
-            return "5-hour usage: \(accountStore.fiveHourUsagePercent)% · weekly usage: \(accountStore.weeklyUsagePercent)%. Refill balance available and used automatically when a limit is reached."
+            return accountStore.usageDescription + ". Refill balance available and used automatically when a limit is reached."
         }
-        return "5-hour usage: \(accountStore.fiveHourUsagePercent)% · weekly usage: \(accountStore.weeklyUsagePercent)%. Click to see when usage becomes available again."
+        return accountStore.usageDescription + ". Click to see when usage becomes available again."
     }
 
     private var connectionIndicatorColor: Color {

@@ -13,6 +13,27 @@ struct NovaAuthSession: Codable {
     let isAnonymous: Bool?
 }
 
+enum CloudPlan: String, CaseIterable {
+    case free, plus, pro
+
+    var title: String { rawValue.capitalized }
+    var hasFiveHourLimit: Bool { self != .pro }
+    var price: String {
+        switch self {
+        case .free: return "¥0"
+        case .plus: return "¥1 / 30 days"
+        case .pro: return "¥10 / 30 days"
+        }
+    }
+    var allowance: String {
+        switch self {
+        case .free: return "Standard 5-hour and weekly limits"
+        case .plus: return "2× Free’s 5-hour and weekly limits"
+        case .pro: return "No 5-hour cap · 10× Free’s weekly limit"
+        }
+    }
+}
+
 @MainActor
 final class NovaAccountStore: ObservableObject {
     static let shared = NovaAccountStore()
@@ -22,6 +43,8 @@ final class NovaAccountStore: ObservableObject {
     @Published private(set) var isGoogleSignInInProgress = false
     @Published private(set) var isOwner = false
     @Published private(set) var statusMessage: String?
+    @Published private(set) var cloudPlan = CloudPlan.free
+    @Published private(set) var planExpiresAt: Date?
     @Published private(set) var fiveHourUsagePercent = 0
     @Published private(set) var weeklyUsagePercent = 0
     @Published private(set) var fiveHourResetAt: Date?
@@ -50,7 +73,13 @@ final class NovaAccountStore: ObservableObject {
     var email: String? { session?.email }
     var hasSession: Bool { session != nil }
     var isGuest: Bool { session?.isAnonymous == true }
-    var displayedUsagePercent: Int { max(fiveHourUsagePercent, weeklyUsagePercent) }
+    var displayedUsagePercent: Int {
+        cloudPlan.hasFiveHourLimit ? max(fiveHourUsagePercent, weeklyUsagePercent) : weeklyUsagePercent
+    }
+    var usageDescription: String {
+        let five = cloudPlan.hasFiveHourLimit ? "\(fiveHourUsagePercent)% of 5-hour limit" : "No 5-hour cap"
+        return "\(cloudPlan.title) · \(five) · \(weeklyUsagePercent)% of weekly limit used"
+    }
     var usesCaelvyrCloud: Bool { aiProviderConfiguration.provider == .caelvyrCloud }
 
     private init() {
@@ -218,7 +247,7 @@ final class NovaAccountStore: ObservableObject {
               tokenResponse.user?.emailConfirmedAt != nil else {
             throw NovaAccountError.message("Sign-in did not return a session. Verify your email and try again.")
         }
-        isOwner = false
+        resetUsage()
         accept(tokenResponse, accessToken: accessToken, refreshToken: refreshToken, fallbackEmail: normalizedEmail)
         await refreshOwnerStatus()
         await refreshCreditBalance()
@@ -256,6 +285,8 @@ final class NovaAccountStore: ObservableObject {
 
     private func applyUsageStatus(_ status: TokenStatusResponse) {
         if let isOwner = status.isOwner { self.isOwner = isOwner }
+        cloudPlan = status.cloudPlan
+        planExpiresAt = cloudPlan == .free ? nil : Self.parseServerDate(status.planExpiresAt)
         if status.isOwner == true {
             fiveHourUsagePercent = 0
             weeklyUsagePercent = 0
@@ -263,9 +294,9 @@ final class NovaAccountStore: ObservableObject {
             weeklyResetAt = nil
             hasRefillBalance = false
         } else {
-            fiveHourUsagePercent = Self.usagePercentage(used: status.used5h, limit: status.limit5h)
+            fiveHourUsagePercent = cloudPlan.hasFiveHourLimit ? Self.usagePercentage(used: status.used5h, limit: status.limit5h) : 0
             weeklyUsagePercent = Self.usagePercentage(used: status.used7d, limit: status.limit7d)
-            fiveHourResetAt = Self.parseServerDate(status.reset5hAt)
+            fiveHourResetAt = cloudPlan.hasFiveHourLimit ? Self.parseServerDate(status.reset5hAt) : nil
             weeklyResetAt = Self.parseServerDate(status.reset7dAt)
             hasRefillBalance = (status.refillTokens ?? 0) > 0
         }
@@ -425,7 +456,7 @@ final class NovaAccountStore: ObservableObject {
                   tokenResponse.user?.emailConfirmedAt != nil else {
                 throw NovaAccountError.message("Google didn’t return a verified email address. Try another Google account.")
             }
-            isOwner = false
+            resetUsage()
             accept(tokenResponse, accessToken: accessToken, refreshToken: refreshToken, fallbackEmail: email)
             await refreshOwnerStatus()
             await refreshCreditBalance()
@@ -580,6 +611,19 @@ final class NovaAccountStore: ObservableObject {
         needsSessionUnlock = false
         lastOverviewRefresh = nil
         session = nil
+        resetUsage()
+        statusMessage = nil
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: keychainAccount
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
+    private func resetUsage() {
+        cloudPlan = .free
+        planExpiresAt = nil
         isOwner = false
         fiveHourUsagePercent = 0
         weeklyUsagePercent = 0
@@ -588,13 +632,6 @@ final class NovaAccountStore: ObservableObject {
         hasVerifiedCreditBalance = false
         creditServiceUnavailable = false
         hasRefillBalance = false
-        statusMessage = nil
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: keychainService,
-            kSecAttrAccount as String: keychainAccount
-        ]
-        SecItemDelete(query as CFDictionary)
     }
 
     private func loadSession(interactive: Bool) throws -> NovaAuthSession? {
@@ -691,7 +728,13 @@ private struct RefillCodeResponse: Decodable {
     let ok: Bool?
 }
 
-private struct TokenStatusResponse: Decodable {
+struct TokenStatusResponse: Decodable {
+    let plan: String?
+    let planExpiresAt: String?
+    var cloudPlan: CloudPlan {
+        guard isOwner != true else { return .free }
+        return CloudPlan(rawValue: plan ?? "") ?? .free
+    }
     let isOwner: Bool?
     let used5h: Int?
     let limit5h: Int?
@@ -703,6 +746,8 @@ private struct TokenStatusResponse: Decodable {
 
     enum CodingKeys: String, CodingKey {
         case isOwner = "is_owner"
+        case plan
+        case planExpiresAt = "plan_expires_at"
         case used5h = "used_5h"
         case limit5h = "limit_5h"
         case reset5hAt = "reset_5h_at"

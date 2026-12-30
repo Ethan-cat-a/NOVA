@@ -24,6 +24,7 @@ struct NovaAccountView: View {
     @State private var showsExistingAccountOptions = true
     @State private var ownerBarShimmers = false
     @State private var isRefillActionInProgress = false
+    @State private var showsPlans = false
     @State private var generatedRefillCode: String?
 
     init(store: NovaAccountStore) {
@@ -59,12 +60,21 @@ struct NovaAccountView: View {
                             .font(.system(size: 10)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        Label(
-                            store.isOwner ? "Owner profile · unlimited usage" : "Usage windows",
-                            systemImage: store.isOwner ? "star.circle.fill" : "checkmark.seal.fill"
-                        )
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(CaelvyrTheme.deepViolet)
+                        HStack {
+                            Label(store.isOwner ? "Owner profile · unlimited usage" :
+                                  (store.hasVerifiedCreditBalance ? "Caelvyr \(store.cloudPlan.title)" : "Usage"),
+                                  systemImage: store.isOwner ? "star.circle.fill" : "checkmark.seal.fill")
+                            Spacer()
+                            Button("Plans") { showsPlans = true }
+                                .buttonStyle(.plain)
+                                .popover(isPresented: $showsPlans) { planComparison }
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(CaelvyrTheme.deepViolet)
+                        if !store.isOwner, let end = store.planExpiresAt {
+                            Text("Expires \(end.formatted(date: .abbreviated, time: .shortened))")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     if store.usesCaelvyrCloud && !store.isOwner {
                         if store.creditServiceUnavailable {
@@ -72,11 +82,16 @@ struct NovaAccountView: View {
                                 .font(.system(size: 10)).foregroundStyle(.orange)
                                 .fixedSize(horizontal: false, vertical: true)
                         } else {
-                            usageWindowRow(
-                                title: "5-hour usage",
-                                percentage: store.fiveHourUsagePercent,
-                                resetAt: store.fiveHourResetAt
-                            )
+                            if store.cloudPlan.hasFiveHourLimit {
+                                usageWindowRow(
+                                    title: "5-hour usage",
+                                    percentage: store.fiveHourUsagePercent,
+                                    resetAt: store.fiveHourResetAt
+                                )
+                            } else {
+                                Label("No 5-hour cap", systemImage: "infinity")
+                                    .font(.caption).foregroundStyle(CaelvyrTheme.deepViolet)
+                            }
                             usageWindowRow(
                                 title: "Weekly usage",
                                 percentage: store.weeklyUsagePercent,
@@ -195,6 +210,32 @@ struct NovaAccountView: View {
         .onChange(of: store.isGuest) { isGuest in
             if store.hasSession && !isGuest { dismiss() }
         }
+    }
+
+    private var planComparison: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Caelvyr Cloud").font(.headline)
+            ForEach(CloudPlan.allCases, id: \.rawValue) { plan in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(plan.title).fontWeight(.semibold)
+                        if !store.isOwner && store.hasVerifiedCreditBalance && plan == store.cloudPlan {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(CaelvyrTheme.violet).accessibilityLabel("Current plan")
+                        }
+                        Spacer()
+                        Text(plan.price).fontWeight(.medium)
+                    }
+                    Text(plan.allowance).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Divider()
+            Text("Prices in CNY. Each purchase lasts 30 days with no automatic renewal. Short anti-spam limits apply to every plan.")
+                .font(.caption).foregroundStyle(.secondary)
+            Text("Checkout isn’t available yet.").font(.caption.bold()).foregroundStyle(CaelvyrTheme.deepViolet)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(16).frame(width: 315)
     }
 
     private var existingAccountSection: some View {

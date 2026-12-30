@@ -32,7 +32,7 @@ const rejected = (raw, code = 400, provider_name = "Nvidia") => ({
   error: { code, message: "Provider returned error", metadata: { raw, provider_name } }
 });
 
-async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven", planOnly, agentReply, listedPlan, images) {
+async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instruction = "test", prompt = "six times seven", planOnly, agentReply, listedPlan, images, serverPlan) {
   executions = 0;
   const calls = [], reservations = [], settlements = [];
   t.mock.method(https, "request", (url, options, callback) => {
@@ -83,7 +83,7 @@ async function chat(t, replies, mode = "csAgent", handler = ultraHandler, instru
         if (url.pathname === "/auth/v1/user") result = { id: "guest", is_anonymous: true };
         else if (/authorize_chat|reserve_tokens/.test(url.pathname)) {
           reservations.push(JSON.parse(body));
-          result = { allowed: true };
+          result = { allowed: true, plan: serverPlan };
         } else {
           settlements.push({ path: url.pathname, ...JSON.parse(body) });
           result = { ok: true, settled: true };
@@ -1004,3 +1004,12 @@ test("free model cooldown still allows bundled vision extraction", async t => {
   assert.equal(extract.res.output, "red, green, blue, yellow");
   assert.equal(extract.calls.length, 0);
 });
+
+for (const tier of ["plus", "pro"]) {
+  test("usage header reflects the database plan " + tier, async t => {
+    const {res, calls} = await chat(t, [answer], "fast", primaryHandler, "test", "Hi",
+      false, undefined, false, undefined, tier);
+    assert.equal(res.headers["X-NOVA-Plan"], tier);
+    assert.equal(calls[0].plan, undefined);
+  });
+}

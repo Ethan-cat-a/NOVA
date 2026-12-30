@@ -4,6 +4,8 @@ Updated December 30, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
 
+[Caelvyr 5.1.4 for Mac](Caelvyr/RELEASE_NOTES_v5.1.4.md) previews Plus and Pro in **Account → Plans**. Free and Owner access continue as before. Checkout is pending.
+
 [Caelvyr 5.1.3 for Mac](Caelvyr/RELEASE_NOTES_v5.1.3.md) adds on-device object labels, scene-aware video sampling, opt-in screen crops for Cloud Vision and project-specific memory. Press **⌃⇧S** to ask about a chart or error.
 
 [Caelvyr 5.1.2 for Mac](Caelvyr/RELEASE_NOTES_v5.1.2.md) adds direct cloud text and color extraction, plus an ordered video frame sheet for free models that accept one image.

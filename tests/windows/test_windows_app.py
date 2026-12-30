@@ -70,6 +70,17 @@ class FakeCanvas:
 
 
 class WindowsAppTests(unittest.TestCase):
+    def test_cloud_plans_and_owner_precedence(self):
+        app = nova.NovaCopilotApp.__new__(nova.NovaCopilotApp)
+        app.ai_provider = nova.AI_PROVIDER_CLOUD
+        app.usage_button = app._account_plan_label = app._account_window = None
+        for plan, label in [("plus", "Plus"), ("pro", "No 5-hour cap"), (None, "Free")]:
+            app._apply_usage_status({"plan": plan, "weekly_percent": 27})
+            self.assertIn(label, app._cloud_plan_caption())
+            self.assertEqual(app.usage_weekly_percent, 27)
+        app._apply_usage_status({"is_owner": True, "plan": "plus"})
+        self.assertIn("Unlimited", app._cloud_plan_caption())
+
     def test_active_request_cancel_closes_attached_response(self):
         request = nova.ActiveRequest("response-id")
         response = FakeResponse()

@@ -65,6 +65,19 @@ struct Reliability {
         } catch Unavailable.disconnected { precondition(calls == 1) }
         print("Pointer checks passed with simulated replies. Only a deliberate request can prompt.")
 
+        func planResponse(_ json: String) throws -> TokenStatusResponse {
+            try JSONDecoder().decode(TokenStatusResponse.self, from: Data(json.utf8))
+        }
+        let pro = try planResponse(#"{"plan":"pro","limit_5h":null,"limit_7d":2500000,"plan_expires_at":"2027-02-01T00:00:00Z"}"#)
+        precondition(pro.cloudPlan == .pro && !pro.cloudPlan.hasFiveHourLimit && pro.planExpiresAt != nil)
+        let plus = try planResponse(#"{"plan":"plus","limit_5h":200000,"limit_7d":500000}"#)
+        precondition(plus.cloudPlan == .plus && plus.cloudPlan.hasFiveHourLimit)
+        let legacy = try planResponse(#"{"limit_5h":100000,"limit_7d":250000}"#)
+        let unknown = try planResponse(#"{"plan":"other"}"#)
+        precondition(legacy.cloudPlan == .free && unknown.cloudPlan == .free)
+        precondition(CloudPlan.plus.price == "¥1 / 30 days" && CloudPlan.pro.price == "¥10 / 30 days")
+        print("Cloud plans, pricing, Pro weekly-only status and legacy defaults passed.")
+
         let status = UpdaterStatus()
         status.beginCheck()
         precondition(status.isChecking)

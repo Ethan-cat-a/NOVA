@@ -819,6 +819,7 @@ class NovaCopilotApp:
         self.is_owner = False
         self.usage_five_hour_percent = 0
         self.usage_weekly_percent = 0
+        self.cloud_plan = "free"
         self.usage_verified = False
         self.active_thread_id = self.threads[0]["id"]
         self.is_sending = False
@@ -942,6 +943,7 @@ class NovaCopilotApp:
         self.is_owner = False
         self.usage_five_hour_percent = 0
         self.usage_weekly_percent = 0
+        self.cloud_plan = "free"
         self.usage_verified = False
         try:
             _auth_session_path().unlink(missing_ok=True)
@@ -1062,6 +1064,15 @@ class NovaCopilotApp:
             return
         self.account_button.configure(text="Account" if self.auth_session else "Sign in")
 
+    def _cloud_plan_caption(self) -> str:
+        if self.is_owner:
+            return "Unlimited owner usage"
+        if self.cloud_plan == "pro":
+            return "Pro · No 5-hour cap · 10× weekly limit"
+        if self.cloud_plan == "plus":
+            return "Plus · 2× 5-hour and weekly limits"
+        return "Free · 5-hour and weekly limits"
+
     def _refresh_usage_button(self) -> None:
         if not self.usage_button or not self.usage_button.winfo_exists():
             return
@@ -1069,6 +1080,8 @@ class NovaCopilotApp:
             label = "Local · Ollama" if self.ai_provider == AI_PROVIDER_OLLAMA else f"BYOK · {AI_PROVIDER_TITLES[self.ai_provider].split(' ')[0]}"
         elif self.is_owner:
             label = "Usage ∞"
+        elif self.usage_verified and self.cloud_plan == "pro":
+            label = f"Pro · 7d {self.usage_weekly_percent}%"
         elif self.usage_verified:
             label = f"5h {self.usage_five_hour_percent}% · 7d {self.usage_weekly_percent}%"
         else:
@@ -1158,14 +1171,22 @@ class NovaCopilotApp:
             (self._usage_weekly_expiry, {"fill": "x", "pady": (0, 3)}),
             (self._usage_note_label, {"fill": "x", "pady": (1, 8)}),
         ):
-            if widget and widget.winfo_exists() and not widget.winfo_manager():
+            if not widget or not widget.winfo_exists():
+                continue
+            if self.cloud_plan == "pro" and widget in (
+                self._usage_five_hour_label, self._usage_five_hour_bar, self._usage_five_hour_expiry
+            ):
+                widget.pack_forget()
+                continue
+            if not widget.winfo_manager():
                 widget.pack(after=previous, **options)
-                previous = widget
+            previous = widget
 
     def _apply_usage_status(self, status: Any) -> None:
         if not isinstance(status, dict):
             return
         self.is_owner = status.get("is_owner") is True
+        self.cloud_plan = status.get("plan") if status.get("plan") in ("plus", "pro") else "free"
         if self.is_owner:
             self.usage_five_hour_percent = 0
             self.usage_weekly_percent = 0
@@ -1179,7 +1200,7 @@ class NovaCopilotApp:
         self._refresh_usage_button()
         if self._account_plan_label and self._account_plan_label.winfo_exists():
             if self.ai_provider == AI_PROVIDER_CLOUD:
-                self._account_plan_label.configure(text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage")
+                self._account_plan_label.configure(text=self._cloud_plan_caption())
             else:
                 self._account_plan_label.configure(
                     text=f"Using {AI_PROVIDER_TITLES[self.ai_provider]}. Cloud limits and refill credits do not apply; provider billing applies.",
@@ -1265,7 +1286,7 @@ class NovaCopilotApp:
         )
         if session:
             self._account_identity_label.pack(fill="x", pady=(0, 5))
-            self._account_plan_label = tk.Label(body, text="Rolling 5-hour and 7-day usage", bg=WHITE, fg=ACCENT, font=("Segoe UI", 9, "bold"), anchor="w")
+            self._account_plan_label = tk.Label(body, text=self._cloud_plan_caption(), bg=WHITE, fg=ACCENT, font=("Segoe UI", 9, "bold"), anchor="w")
             self._account_plan_label.pack(fill="x")
             self._usage_heading_label = tk.Label(body, text="USAGE", bg=WHITE, fg=MUTED, font=("Segoe UI", 8, "bold"), anchor="w")
             self._usage_heading_label.pack(fill="x", pady=(8, 2))
@@ -1281,8 +1302,10 @@ class NovaCopilotApp:
             self._usage_weekly_bar.pack(fill="x", pady=(2, 1))
             self._usage_weekly_expiry = tk.Label(body, text="No recent usage", bg=WHITE, fg=MUTED, font=("Segoe UI", 7), anchor="w")
             self._usage_weekly_expiry.pack(fill="x", pady=(0, 3))
-            self._usage_note_label = tk.Label(body, text="Estimated from text length · Rapid 1× · Precision 1.5× · Coding and Word Doc 2×. The windows roll forward as older requests expire.", bg=WHITE, fg=MUTED, font=("Segoe UI", 7), wraplength=320, justify="left", anchor="w")
+            self._usage_note_label = tk.Label(body, text="Rapid 1× · Precision 1.5× · Coding and Word Doc 2×. Plus ¥1 · Pro ¥10 per 30 days (CNY). Checkout coming later.", bg=WHITE, fg=MUTED, font=("Segoe UI", 7), wraplength=320, justify="left", anchor="w")
             self._usage_note_label.pack(fill="x", pady=(1, 8))
+            if self.ai_provider == AI_PROVIDER_CLOUD and not self.is_owner:
+                self._show_usage_rows_for_member()
             if self.ai_provider != AI_PROVIDER_CLOUD:
                 self._account_plan_label.configure(
                     text=f"Using {AI_PROVIDER_TITLES[self.ai_provider]}. Cloud limits and refill credits do not apply; provider billing applies.",
@@ -3666,13 +3689,13 @@ class NovaCopilotApp:
                         if not self._account_identity_label.winfo_manager() and self._owner_section and self._owner_section.winfo_exists():
                             self._account_identity_label.pack(fill="x", pady=(0, 5), before=self._owner_section)
                         if self._account_plan_label and self._account_plan_label.winfo_exists():
-                            self._account_plan_label.configure(text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage")
+                            self._account_plan_label.configure(text=self._cloud_plan_caption())
                 elif kind == "owner-status":
                     self.is_owner = bool(payload)
                     self._owner_status_pending = False
                     if self._account_plan_label and self._account_plan_label.winfo_exists():
                         if self.ai_provider == AI_PROVIDER_CLOUD:
-                            self._account_plan_label.configure(text="Unlimited owner usage" if self.is_owner else "Rolling 5-hour and 7-day usage")
+                            self._account_plan_label.configure(text=self._cloud_plan_caption())
                         else:
                             self._account_plan_label.configure(text=f"Using {AI_PROVIDER_TITLES[self.ai_provider]}. Cloud limits and refill credits do not apply; provider billing applies.")
                     self._refresh_usage_button()

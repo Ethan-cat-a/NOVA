@@ -15,3 +15,5 @@ xcuserdata/
 /Caelvyr-*.zip
 
 node_modules/
+
+/supabase/.temp/
