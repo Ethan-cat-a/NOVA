@@ -7,24 +7,24 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.1.4</title>
-      <pubDate>Wed, 30 Dec 2026 11:38:49 GMT</pubDate>
-      <sparkle:version>110</sparkle:version>
-      <sparkle:shortVersionString>5.1.4</sparkle:shortVersionString>
+      <title>Version 5.1.5</title>
+      <pubDate>Wed, 30 Dec 2026 14:31:54 GMT</pubDate>
+      <sparkle:version>111</sparkle:version>
+      <sparkle:shortVersionString>5.1.5</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.1.4.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.1.5.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Compare plans in Account. Open Account → Plans to see Free, Plus and Pro together. Checkout is coming later. You can keep using Free without making a purchase.
-• Plus will cost ¥1 for 30 days and double both the five-hour and weekly allowances.
-• Pro will cost ¥10 for 30 days and provide 10× Free’s weekly allowance with no five-hour cap. Pro shows a single weekly meter.
-• Owner access stays unlimited. Existing refill balances and direct provider settings are unchanged.
+• Buy a cloud plan from your Mac. Sign in with a verified account, open Account → Plans, choose Plus or Pro and scan the QR code with Alipay. Check the merchant and price before paying.
+• Plus costs ¥1 and doubles Free’s five-hour and weekly allowances. Rapid and Precision can give longer replies.
+• Pro costs ¥10 and gives you 10× Free’s weekly allowance with no five-hour cap. Rapid, Precision and Agent can give longer replies.
+• Check payment status in Plans or review Recent checkouts. If you already paid, refresh before trying again. Your next cloud chat also checks for a pending payment.
 
-Prices are in Chinese yuan. Purchases will not renew automatically. Short anti-spam limits still apply to all plans.
+Each purchase lasts one calendar month and does not renew automatically. Free stays available. Owner access remains unlimited. Short anti-spam limits still apply.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.4/Caelvyr-5.1.4.zip" length="11215408" type="application/octet-stream" sparkle:edSignature="4G7+cCS2axsr09oRUheP1QlDSwoAPxTS38AwXqKqlKFH9/5PB/nDhG2cH+zYr3whV48ytBaMdJlec6N9z1iDCw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.5/Caelvyr-5.1.5.zip" length="11301832" type="application/octet-stream" sparkle:edSignature="f8jncEM72slA3DLw8Q//lIR358UPI/xsvtDqTcNelhEDtCx5VZEx1t0C/3IdqdB3NtuJfapbpQMT7HN8bqKpBQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: kgo6T9xjjXITYmO8scwGTRuwABjrkqi26asjHio7lRpHzVlbb7wLRoO4AN+f48O1s5OlZQfZ4/9jO85bodnJCQ==
-length: 1995
+edSignature: z9FJnZdjYySOw5iKhSRCqBHXYF0CYwnpMQ5BIJZUYYaho9U2QefVx8tUHWdF0ID96aO+XSRxLRtp+f6CBkiwDw==
+length: 2165
 -->
