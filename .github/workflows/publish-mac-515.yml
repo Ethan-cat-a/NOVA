@@ -1,0 +1,49 @@
+name: Publish Caelvyr 5.1.5 for Mac
+on:
+  push:
+    branches: [release/caelvyr-5.1.5]
+permissions:
+  contents: write
+concurrency: publish-mac-515
+jobs:
+  publish:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2a0a0ad53ec0c7a5f03fc36f9149abbd378615dc
+          persist-credentials: false
+      - name: Verify source and build the universal Mac app
+        run: |
+          test "$(git rev-parse HEAD)" = 2a0a0ad53ec0c7a5f03fc36f9149abbd378615dc
+          grep -q 'MARKETING_VERSION = 5.1.5;' Caelvyr.xcodeproj/project.pbxproj
+          bash scripts/package-macos-release.sh "$RUNNER_TEMP/nova-release" "$RUNNER_TEMP/nova-derived"
+      - name: Publish the two archives and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Ethan-cat-a/NOVA
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          - **Buy a cloud plan from your Mac.** Sign in with a verified account, open **Account → Plans**, choose Plus or Pro and scan the QR code with Alipay. Check the merchant and price before paying.
+          - **Plus costs ¥1** and doubles Free’s five-hour and weekly allowances. Rapid and Precision can give longer replies.
+          - **Pro costs ¥10** and gives you 10× Free’s weekly allowance with no five-hour cap. Rapid, Precision and Agent can give longer replies.
+          - **Check payment status** in Plans or review **Recent checkouts**. If you already paid, refresh before trying again. Your next cloud chat also checks for a pending payment.
+
+          Each purchase lasts one calendar month and does not renew automatically. Free stays available. Owner access remains unlimited. Short anti-spam limits still apply.
+
+          ## Install on Mac
+
+          Download **Caelvyr-5.1.5.dmg** under Assets and drag Caelvyr into Applications. The ZIP is for the Sparkle updater.
+
+          macOS 13 or later · Apple silicon and Intel · Build 111 · By Cometbound
+
+          The app is ad hoc signed and has no Apple notarization.
+          NOTES
+          gh release create v5.1.5 --target 2a0a0ad53ec0c7a5f03fc36f9149abbd378615dc --latest \
+            --title 'Caelvyr 5.1.5 for Mac — Alipay checkout' \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-5.1.5.dmg" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-5.1.5.zip"
+
+
