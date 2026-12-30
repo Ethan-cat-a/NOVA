@@ -1,4 +1,5 @@
 const https = require("node:https");
+const { chatBudget, replyLimit } = require("../billing/jikeshou");
 const mediaVision = require("../vision");
 const visionRoutes = require("../vision/routes")();
 const { randomUUID } = require("node:crypto");
@@ -220,14 +221,14 @@ function estimateMessagesTokens(messages) {
   }, 0));
 }
 
-function estimateReservationTokens(messages, mode) {
+function estimateReservationTokens(messages, mode, replyTokens) {
   const inputTokens = estimateMessagesTokens(messages);
-  if (mode !== "agent") return inputTokens + 4_096;
+  if (mode !== "agent") return inputTokens + replyTokens;
 
   // CS Agent can make up to three model calls and add bounded tool results between them.
   const completionRounds = MAX_AGENT_TOOL_ROUNDS + 1;
   const maximumToolContextTokens = 6_000;
-  const maximumCompletionTokens = completionRounds * 4_096;
+  const maximumCompletionTokens = completionRounds * replyTokens;
   return inputTokens * completionRounds + maximumToolContextTokens + maximumCompletionTokens;
 }
 
@@ -978,8 +979,14 @@ module.exports = async function handler(req, res) {
       route.reasoning = MODEL_ROUTES.fast.reasoning;
     }
     requestId = randomUUID();
+    let replyTokens;
+    try {
+      replyTokens = await chatBudget(user, route.mode, payload.images, process.env, match[1]);
+    } catch {
+      return sendJSON(res, 503, { error: "Couldn’t verify your cloud plan. Please retry shortly." });
+    }
     const singleResponse = planOnly || replyStyle === "dollars" || replyStyle === "plain";
-    const estimatedTokens = estimateReservationTokens(payload.messages, singleResponse ? "thinker" : route.mode) + (payload.images?.length || 0) * 2048;
+    const estimatedTokens = estimateReservationTokens(payload.messages, singleResponse ? "thinker" : route.mode, replyTokens) + (payload.images?.length || 0) * 2048;
     if (estimatedTokens > 250_000) {
       return sendJSON(res, 413, { error: "This request is too large to reserve its maximum usage safely. Shorten the conversation or selected files." });
     }
@@ -1031,7 +1038,7 @@ module.exports = async function handler(req, res) {
       model: route.model,
       messages: openRouterMessages(payload.messages, payload.images),
       stream: true,
-      max_tokens: 4_096,
+      max_tokens: Math.min(replyTokens, replyLimit(quota.is_owner ? "owner" : quota.plan, route.mode, payload.images)),
       stream_options: { include_usage: true },
       ...(route.reasoning ? { reasoning: route.reasoning } : {}),
     };

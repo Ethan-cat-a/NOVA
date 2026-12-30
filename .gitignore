@@ -17,3 +17,9 @@ xcuserdata/
 node_modules/
 
 /supabase/.temp/
+
+# Local payment credentials
+.env*
+!.env.example
+*.pem
+*.key

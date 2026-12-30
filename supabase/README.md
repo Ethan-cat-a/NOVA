@@ -24,7 +24,7 @@ Do not commit the real owner email to the public repository. The database schema
 
 ## Caelvyr Cloud plans
 
-Checkout is disabled pending payment provider setup. Prices are in Chinese yuan for 30 days without automatic renewal. The private purchase ledger determines entitlements. Client metadata, chat request headers and prompt text cannot grant plans.
+Alipay 即刻收 offers one calendar month without automatic renewal. Prices are in Chinese yuan. Checkout defaults to off. Client metadata, chat request headers and prompt text cannot grant plans.
 
 | Plan | CNY | Mac and web 5h / 7d | Legacy weighted 5h / 7d |
 |---|---:|---|---|
@@ -35,11 +35,6 @@ Checkout is disabled pending payment provider setup. Prices are in Chinese yuan 
 
 The two pre-existing usage ledgers use different units and remain separate. A single entitlement follows the account. Rapid, Precision and Agent weights are unchanged. Pro refills apply only to weekly overages. The short request limit still applies on all plans. The server returns the active plan and expiry on each usage refresh and checks eligibility on each reservation. Expired purchases fall back to Free. Changing plans never clears usage.
 
-### Payment integration still required
+### Jikeshou direct payments
 
-- Create the order server-side for a permanent signed-in account. Reject purchases for guests and discourage purchases by unlimited owners. Check for an active different tier before taking payment. A same-tier renewal adds 720 hours after the current expiry. Switching tiers requires waiting for expiry.
-- Verify the provider signature, merchant, settlement state, exact CNY amount and matching server order on the backend. Use a stable provider payment identifier across duplicate events. Never grant access from a redirect or a client claim.
-- Call the service-role-only RPC **caelvyr_apply_paid_order** with p_user_id, p_provider, p_payment_id, p_plan, p_amount_fen and p_currency. Plus requires 100 fen and Pro requires 1,000 fen. Only CNY is accepted. Repeating a receipt on the same account and tier returns applied=false without extending entitlement. A conflicting receipt fails. Keep service credentials off devices.
-- Define provider-specific refund, dispute and reconciliation handling before enabling checkout. Never store card details in the plan ledger.
-
-The purchase table has RLS and intentionally has no client policies. The trusted RPC is the only application write path. The migration updates the existing cloud RPCs on projects with the token ledger. A database with only the legacy migrations does not have the cloud ledger or refill RPCs. Run the [plan checks](../tests/supabase/cloud_plans.sql) in a disposable database with both ledgers.
+Follow the [merchant setup and testing guide](../docs/JIKESHOU.md). The gateway calls caelvyr_billing with a signed user session and a dedicated server credential. The private function checks the credential against a stored verifier and takes the buyer from auth.uid(). A credential-only health check returns no user information. The app does not need a service-role key. Checkout attempts and verified entitlement dates are stored separately. The original caelvyr_apply_paid_order RPC is for legacy 720-hour receipts only. Never call it for Alipay. Both ledgers use the same plan resolver. A signed Alipay decision governs paid access even if the product is no longer for sale.

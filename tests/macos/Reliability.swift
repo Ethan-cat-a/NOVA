@@ -75,8 +75,22 @@ struct Reliability {
         let legacy = try planResponse(#"{"limit_5h":100000,"limit_7d":250000}"#)
         let unknown = try planResponse(#"{"plan":"other"}"#)
         precondition(legacy.cloudPlan == .free && unknown.cloudPlan == .free)
-        precondition(CloudPlan.plus.price == "¥1 / 30 days" && CloudPlan.pro.price == "¥10 / 30 days")
-        print("Cloud plans, pricing, Pro weekly-only status and legacy defaults passed.")
+        precondition(CloudPlan.plus.price == "¥1 / month" && CloudPlan.pro.price == "¥10 / month")
+        let instant = Date(timeIntervalSince1970: 1_800_000_000)
+        for plan in [CloudPlan.plus, .pro] {
+            let other: CloudPlan = plan == .plus ? .pro : .plus
+            let checkout = CloudStorefront.Checkout(id: "fixture", qr: URL(string: "https://mobilecodec.alipay.com/show.htm?code=test")!,
+                until: "2028-01-01T00:00:00.000Z", tier: plan.rawValue, amountFen: plan.priceFen, currency: "CNY", period: "MONTH")
+            precondition(checkout.matches(plan, now: instant))
+            precondition(!checkout.matches(other, now: instant))
+            let expiry = ISO8601DateFormatter().date(from: "2028-01-01T00:00:00Z")!
+            precondition(checkout.matches(plan, now: expiry.addingTimeInterval(-1)))
+            precondition(!checkout.matches(plan, now: expiry))
+            let mismatch = CloudStorefront.Checkout(id: checkout.id, qr: checkout.qr, until: checkout.until,
+                tier: plan.rawValue, amountFen: other.priceFen, currency: "CNY", period: "MONTH")
+            precondition(!mismatch.matches(plan, now: instant))
+        }
+        print("Cloud plans, verified checkout amounts, expiry, Pro weekly-only status and legacy defaults passed.")
 
         let status = UpdaterStatus()
         status.beginCheck()

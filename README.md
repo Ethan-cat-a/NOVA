@@ -13,14 +13,14 @@
     <a href="https://caelvyr.cometbound.com/guide">Read the web guide</a>
   </p>
   <p>
-    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.4/Caelvyr-5.1.4.dmg"><strong>Download Caelvyr for macOS · 5.1.4 DMG</strong></a>
+    <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.5/Caelvyr-5.1.5.dmg"><strong>Download Caelvyr for macOS · 5.1.5 DMG</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases/download/windows-v2.3.0/Caelvyr-Windows-2.3.0.exe"><strong>Download Caelvyr for Windows · 2.3.0 EXE</strong></a>
     &nbsp; · &nbsp;
     <a href="https://github.com/Ethan-cat-a/NOVA/releases"><strong>All releases</strong></a>
   </p>
   <p>
-    <img alt="macOS source" src="https://img.shields.io/badge/source-5.1.4-7C3AED?style=flat-square&logo=apple&logoColor=white" />
+    <img alt="macOS source" src="https://img.shields.io/badge/source-5.1.5-7C3AED?style=flat-square&logo=apple&logoColor=white" />
     <img alt="Windows source" src="https://img.shields.io/badge/Windows%20source-2.3.0-2857C5?style=flat-square&logo=windows&logoColor=white" />
     <img alt="Backend" src="https://img.shields.io/badge/AI-Caelvyr%20AI-526B91?style=flat-square" />
   </p>
@@ -46,7 +46,7 @@
     <td width="50%" valign="top">
       <h3> &nbsp; Caelvyr for macOS</h3>
       <p>Drop files onto the violet handle to open <a href="Caelvyr/USER_GUIDE.md#orbit">Orbit</a>. Option-click the menu bar icon to review background tasks.</p>
-      <p><strong>Source 5.1.4 · Native Swift / AppKit</strong></p>
+      <p><strong>Source 5.1.5 · Native Swift / AppKit</strong></p>
       <p>Built for Mac with an avatar-eyed menu-bar control, a Codex-style workspace for chats and tools, and a persistent draggable side drawer. Switch to a resizable, full-screen window with one button.</p>
       <ul>
         <li>Chat as a guest with optional Google or email/password sign-in</li>
@@ -88,9 +88,9 @@
         <li>Answer actions appear on hover, with Copy, Try again and DOCX/PDF export for document drafts</li>
         <li>Matches the Mac’s light or dark appearance</li>
       </ul>
-      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.4/Caelvyr-5.1.4.dmg"><strong>↓ Download Caelvyr for Mac · 5.1.4 DMG</strong></a></p>
+      <p><a href="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.5/Caelvyr-5.1.5.dmg"><strong>↓ Download Caelvyr for Mac · 5.1.5 DMG</strong></a></p>
       <p><sub>Users on 1.2.0, 1.3.0, or 1.3.1 must install 1.3.2 manually once; users on 1.3.2 can update through the in-app updater.</sub></p>
-      <p><a href="Caelvyr/RELEASE_NOTES_v5.1.4.md">Caelvyr 5.1.4 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
+      <p><a href="Caelvyr/RELEASE_NOTES_v5.1.5.md">Caelvyr 5.1.5 release notes</a> · <a href="Caelvyr/USER_GUIDE.md">Mac user guide</a> · <a href="Caelvyr/README.md">Mac installation guide</a> · <a href="Caelvyr.xcodeproj">Xcode project</a></p>
     </td>
     <td width="50%" valign="top">
       <h3>⊞ &nbsp; Caelvyr for Windows</h3>
@@ -123,13 +123,13 @@
   </tr>
 </table>
 
-> Download Caelvyr 5.1.4 for macOS or 2.3.0 for Windows.
+> Download Caelvyr 5.1.5 for macOS or 2.3.0 for Windows.
 
-> To install on Mac, open the 5.1.4 DMG and drag **Caelvyr.app** into **Applications**. This free build is ad-hoc signed. Apple hasn’t notarized it, so you may need to approve it under **System Settings → Privacy & Security** the first time.
+> To install on Mac, open the 5.1.5 DMG and drag **Caelvyr.app** into **Applications**. This free build is ad-hoc signed. Apple hasn’t notarized it, so you may need to approve it under **System Settings → Privacy & Security** the first time.
 
 ### Platform release status
 
-[Caelvyr 5.1.4 for Mac](Caelvyr/RELEASE_NOTES_v5.1.4.md) previews Plus and Pro in **Account → Plans**. Free and Owner access continue as before. Checkout is pending.
+[Caelvyr 5.1.5 for Mac](Caelvyr/RELEASE_NOTES_v5.1.5.md) adds Alipay checkout in **Account → Plans**. Plus costs ¥1 and Pro costs ¥10 for one calendar month. Neither plan renews automatically. Free and Owner access continue as before.
 
 [Caelvyr 5.1.3 for Mac](Caelvyr/RELEASE_NOTES_v5.1.3.md) adds on-device object labels, scene-aware video sampling, opt-in screen crops for Cloud Vision and project-specific memory. Press **⌃⇧S** to ask about a chart or error.
 

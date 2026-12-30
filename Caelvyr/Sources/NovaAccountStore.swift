@@ -18,18 +18,21 @@ enum CloudPlan: String, CaseIterable {
 
     var title: String { rawValue.capitalized }
     var hasFiveHourLimit: Bool { self != .pro }
-    var price: String {
+    var priceFen: Int {
         switch self {
-        case .free: return "¥0"
-        case .plus: return "¥1 / 30 days"
-        case .pro: return "¥10 / 30 days"
+        case .free: return 0
+        case .plus: return 100
+        case .pro: return 1_000
         }
+    }
+    var price: String {
+        self == .free ? "¥0" : "¥\(priceFen / 100) / month"
     }
     var allowance: String {
         switch self {
         case .free: return "Standard 5-hour and weekly limits"
-        case .plus: return "2× Free’s 5-hour and weekly limits"
-        case .pro: return "No 5-hour cap · 10× Free’s weekly limit"
+        case .plus: return "2× Free’s 5-hour and weekly limits · Longer Rapid and Precision replies"
+        case .pro: return "No 5-hour cap · 10× Free’s weekly limit · Longer Rapid, Precision and Agent replies"
         }
     }
 }
@@ -304,7 +307,7 @@ final class NovaAccountStore: ObservableObject {
         creditServiceUnavailable = false
     }
 
-    private static func parseServerDate(_ value: String?) -> Date? {
+    static func parseServerDate(_ value: String?) -> Date? {
         guard let value else { return nil }
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

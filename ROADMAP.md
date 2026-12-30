@@ -4,7 +4,7 @@ Updated December 30, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
 
-[Caelvyr 5.1.4 for Mac](Caelvyr/RELEASE_NOTES_v5.1.4.md) previews Plus and Pro in **Account → Plans**. Free and Owner access continue as before. Checkout is pending.
+[Caelvyr 5.1.5 for Mac](Caelvyr/RELEASE_NOTES_v5.1.5.md) adds Alipay checkout in **Account → Plans**. Plus costs ¥1 and Pro costs ¥10 for one calendar month. Neither plan renews automatically. Free and Owner access continue as before.
 
 [Caelvyr 5.1.3 for Mac](Caelvyr/RELEASE_NOTES_v5.1.3.md) adds on-device object labels, scene-aware video sampling, opt-in screen crops for Cloud Vision and project-specific memory. Press **⌃⇧S** to ask about a chart or error.
 

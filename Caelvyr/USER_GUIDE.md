@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.1.4 by Cometbound · macOS 13 or later**
+**Caelvyr 5.1.5 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -291,9 +291,11 @@ The **…** menu also has this action. **Summarize** and **Rewrite** remain avai
 
 Edits, summaries and [Quick Reply](#quick-reply) drafts use Rapid. Explain, Quiz me and Debug use Precision when selected and Rapid otherwise. The bubble uses your selection and recent follow-ups without chat memory or computer tools.
 
-## Cloud plans preview
+## Cloud plans and Alipay
 
-Open **Account → Plans** to compare allowances. Plus is ¥1 for 30 days and doubles Free’s five-hour and weekly limits. Pro is ¥10 for 30 days and gives you ten times the Free weekly allowance with no five-hour cap. Pro shows one weekly meter. Prices are in Chinese yuan. Purchases do not renew automatically. Checkout is currently unavailable.
+Open **Account → Plans** to compare Caelvyr Cloud plans. Plus costs ¥1 for one calendar month, doubles both allowances and supports longer Rapid and Precision replies. Pro costs ¥10 for one calendar month, gives you ten times Free’s weekly allowance with no five-hour cap and adds longer Agent replies. Purchases do not renew automatically.
+
+Sign in with a verified account. Choose **Buy Plus with Alipay** or **Buy Pro with Alipay** and scan the code. Check the merchant and amount before paying. Return to **Plans** and choose **Check payment** or **Refresh**. If you already paid, wait for confirmation before trying again. Open **Recent checkouts** for the latest attempts. Your Alipay order history contains the payment receipts. You can choose a new plan when your current one expires.
 
 Owners keep unlimited usage. Brief anti-spam limits still apply. Direct providers and Ollama bypass Cloud allowances.
 
