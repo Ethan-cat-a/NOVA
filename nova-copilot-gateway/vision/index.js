@@ -14,7 +14,10 @@ async function processFrames(task, images, signal) {
     });
     return await new Promise(resolve => {
       stop = () => resolve(null);
-      timer = setTimeout(stop, task === "ocr" ? 4000 : 2000);
+      // Keep the single-image deadline. A clip can require up to four
+      // separate OCR passes before a complete answer is possible.
+      const ocrBudget = 4000 + 1250 * (new Set(images).size - 1);
+      timer = setTimeout(stop, task === "ocr" ? Math.min(7750, ocrBudget) : 2000);
       signal.addEventListener("abort", stop, { once: true });
       worker.once("message", resolve);
       worker.once("error", stop);

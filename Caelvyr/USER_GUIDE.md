@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.1.2 by Cometbound · macOS 13 or later**
+**Caelvyr 5.1.3 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -19,9 +19,9 @@ Use the mode picker under the chat title to choose Rapid, Precision or Agent. In
 1. Open the paperclip and choose **Analyze photo or video…** or **Paste image for analysis**. You can also drag one file into chat or press **⌘K** and search for “video”. Choose a photo up to 50 MB or an MP4 or MOV up to one hour long.
 2. Check the thumbnails and destination below the message field. Hover over a thumbnail for the sample times. Click **×** to remove the preview. For text extraction alone, choose **Extract text from image or document…** instead.
 3. Choose **Inspect on Mac** for a private preview. Apple Vision looks for text and possible subjects. Each frame also shows an average color. Results can be imperfect. Close the preview and remove the attachment to finish without sharing it.
-4. For a quick local reply, type **Read the text** or **What is the average color of each frame?** Check that the preview says **On this Mac · No upload** before sending. Caelvyr saves the reply in this chat and excludes the local exchange from later model requests. These English shortcuts work without a model or cloud credits.
+4. For a quick local reply, type **What objects can you see?**, **Read the text** or **What is the average color of each frame?** Check that the preview says **On this Mac · No upload** before sending. Caelvyr saves the reply in this chat and excludes the local exchange from later model requests. These English shortcuts work without a model or cloud credits.
 5. With Caelvyr Cloud selected, try “List the captions in each frame in order” or “What is the dominant color of each image?” The gateway can read clear English text, numbers and dominant colors directly. **Cloud extract** identifies these plain-text results. They stay in this chat and are excluded from future model requests. If any sample is unclear, a free vision model can receive the question and all the samples.
-6. Ask a question such as “What changed between these frames?” or leave the question blank for a summary. Send when ready. For a short event, trim the clip around it first. Caelvyr samples up to four moments, so it can miss fast motion and cannot hear sound.
+6. Ask a question such as “What changed between these frames?” or leave the question blank for a summary. Send when ready. For a short event, trim the clip around it first. Caelvyr checks up to 12 small previews on your Mac and replaces similar samples when it finds a different scene. The final selection has up to four moments. It can miss fast motion and cannot hear sound.
 
 When the preview names a provider, Caelvyr sends it the question and resized JPEGs. If the provider times out or is unavailable before answering, Caelvyr can show **Local observations only**. These are visual clues from the Mac. The provider may have already received the request.
 
@@ -130,8 +130,11 @@ Press **Control–Shift–M** to open the floating bubble. You can also find **V
 1. Press **Control–Shift–S** anywhere. If another app uses that shortcut, open **Quick tools → Ask Screen** or search for **Ask Screen** in Caelvyr with **⌘K**.
 2. On macOS 14 or later, pick one window or display. Caelvyr takes one snapshot. On macOS 13, select a saved screenshot. Drag over the area you need and click **Use region**.
 3. Review the text recognized on your Mac. Remove private details, fix mistakes or type missing details. **Copy text** works locally. **Retake** starts over.
-4. Check the destination shown below **Ask Screen**. In Ask Screen, Caelvyr Cloud uses text only. With a compatible direct vision model, **Include crop** shares the selected image up to 4 MiB, even if there is no readable text. **Editing text does not redact the image.** Leave the box unchecked to share text only.
-5. Type a question or choose **Explain**, **Fix error** or **Summarize** to fill it in. Click **Ask** or press Return in the question field. Rapid answers in the bubble. Fix error asks for advice and runs no commands.
+4. Check the destination below **Ask Screen**. Only your question and reviewed text go to the provider by default. **Include crop** sends the selected region to Cloud Vision as a resized JPEG up to 800 KB or to a compatible direct vision model as an image up to 4 MiB. **Editing text does not redact the image.**
+5. Choose **Read chart**, **Fix error** or **Explain**, or type a question. **…** includes **Summarize**. Suggestions change with the reviewed text. Press Return or click **Ask** to see the answer in a bubble.
+6. For help with an app, select **Agent** before pressing **⌃⇧S**. Choose the app window, review the crop and choose **Guide me**. Describe your goal. Caelvyr can explain the controls in that snapshot. It has no tools in this bubble. Retake to show a change.
+
+If Cloud Vision is unavailable before the first reply, the bubble may show local labels. That result stays out of chat and follow-ups. The cloud may already have received the crop.
 
 Each follow-up, retry or continuation includes the reviewed material, including the crop if enabled. Requests may use credits or incur provider charges. Close the bubble to discard the capture. **Save to chat** stores the text conversation on your Mac and omits the image. The answer may still describe what was visible.
 
@@ -220,12 +223,12 @@ Reopen Study with an empty Learn or Practice input. **Resume** reopens the sessi
 ## Choose what Caelvyr remembers
 
 1. Open **Memory** in the workspace sidebar, the **…** menu or the **⌘K** command palette.
-2. Write a short preference, such as “Keep replies concise and use British spelling.” Choose **Add**. You can keep up to 12 notes of 240 characters each. Edit any note in place, use its trash button to remove it or choose **Clear all**.
+2. Write a short preference, such as “Keep replies concise and use British spelling.” Choose **Add**. You can keep up to 12 notes of 240 characters each. For a project note, enter a name up to 48 characters below the note. Leave the field empty for a general preference. Edit any note in place, use its trash button to remove it or choose **Clear all**.
 3. Check the notes you want to use, review the provider shown at the top, turn on **Use in chats** and click **Save**. Leaving the switch off saves your notes without sending them.
 
-Memory starts off. Caelvyr stores notes in this Mac’s local app preferences and does not automatically learn from chats or files. Avoid passwords and other secrets. Enabling memory shares the checked notes with the selected provider on chat requests, including Agent and document requests. This can use extra tokens. Changing provider configuration requires enabling memory again.
+Memory starts off. Caelvyr stores notes in this Mac’s local app preferences and does not automatically learn from chats or files. Avoid passwords and other secrets. Enabling memory shares checked general notes with the selected provider on chat requests, including Agent and document requests. A project note is included only if the current message mentions its full name, ignoring capitalization. Attached files, Git summaries and older messages cannot trigger a match. Bubbles and photo or video analysis omit these notes. This can use extra tokens. Changing provider configuration requires enabling memory again.
 
-The violet **Memory** count below the composer opens the editor. Click the pause icon beside it to skip one message. You can resume before sending. Removing a note stops it being added to future requests. It does not erase earlier replies or copies already sent to a provider.
+The violet **Memory** count below the composer shows how many notes match your draft. Click it to open the editor. Press **⌘K** while drafting to bring a relevant action such as Ask Screen, Git status, writing or Memory near the top. Suggestions never run automatically. Click the pause icon beside it to skip one message. You can resume before sending. Removing a note stops it being added to future requests. It does not erase earlier replies or copies already sent to a provider.
 
 Hover over a reply for **Shorten** and **Continue**. Both send a follow-up without running tools or replacing your draft. In Agent mode these actions use Rapid.
 

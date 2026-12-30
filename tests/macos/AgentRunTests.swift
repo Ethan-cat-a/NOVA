@@ -94,6 +94,8 @@ enum AgentRunTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let movie = try await MediaTests.sample(in: folder, type: .mp4)
         _ = try await MediaTests.sample(in: folder, type: .mov)
+        _ = try await MediaTests.sample(in: folder, type: .mp4, brief: true)
+        print("Scene sampling caught a quarter-second change between fixed samples.")
         let report = try await Task.detached { try movie.frames[0].inspect() }.value
         // YUV conversion and color profiles can shift RGB values. Check
         // channel dominance rather than requiring an exact encoder output.
@@ -109,6 +111,27 @@ enum AgentRunTests {
         let caption = try ChatMedia.photo(fixture.tiffRepresentation!)
         let ocr = try await Task.detached { try caption.frames[0].inspect() }.value
         precondition(ocr.contains("ORANGE 739"), ocr)
+        let bubble = SelectionAnswerModel(cloudToken: { "fixture" }, client: client) { .init() }
+        let crop = ScreenRequest(question: "What next?", text: "edited", image: caption.frames.first!.jpeg, agent: true)
+        precondition(ScreenRequest.suggestions(for: "Build failed", agent: true).first?.title == "Fix error")
+        precondition(ScreenRequest.suggestions(for: "Growth 12%", agent: false).first?.title == "Read chart")
+        AgentFixture.set("text-only")
+        precondition(bubble.askScreen(.init(question: "Explain", text: "Visible", agent: true), for: .init()))
+        try await wait { !bubble.isThinking }
+        precondition(bubble.response == "text-only" && !bubble.includesCrop)
+        precondition(!AgentFixture.requests[0].contains("\"images\"") && !AgentFixture.requests[0].contains("csAgent"))
+        AgentFixture.set("cloud-answer")
+        precondition(bubble.askScreen(crop, for: .init()))
+        try await wait { !bubble.isThinking }
+        let wire = try JSONSerialization.jsonObject(with: Data(AgentFixture.requests[0].utf8)) as! [String:Any]
+        precondition(bubble.response == "cloud-answer" && wire["images"] as? [String] == caption.urls && wire["tools"] == nil)
+        precondition(AgentFixture.requests[0].contains("step-by-step guidance") && !AgentFixture.requests[0].contains("csAgent"))
+        AgentFixture.set("transport-timeout")
+        precondition(bubble.askScreen(crop, for: .init()))
+        try await wait { !bubble.isThinking }
+        precondition(!bubble.includesCrop && !bubble.canFollowUp && bubble.chatSnapshot() == nil)
+        precondition(bubble.response.contains("Local observations") && !bubble.response.contains("ORANGE 739"))
+        print("Opt-in cloud screen guidance and local fallback isolation passed.")
         print("Local Vision reads the synthetic caption and reports color without sending a request.")
         let photoURL = folder.appendingPathComponent("private-name.jpg")
         try movie.frames[0].jpeg.write(to: photoURL)
@@ -160,6 +183,13 @@ enum AgentRunTests {
         try await wait { !model.isSending }
         precondition(AgentFixture.requests.isEmpty && model.currentThread.messages.last?.content == "ORANGE 739")
         precondition(model.currentThread.messages.suffix(2).allSatisfy { $0.localMediaOnly == true })
+        precondition(ChatMedia.LocalRequest.match("What objects are in this image?") == .objects)
+        precondition(ChatMedia.LocalRequest.match("Name objects and explain their use") == nil)
+        model.input = "Identify the objects in this photo"
+        model.sendMedia(caption)
+        try await wait { !model.isSending }
+        precondition(AgentFixture.requests.isEmpty && model.currentThread.messages.last!.localMediaOnly == true)
+        precondition(!model.currentThread.messages.last!.content.isEmpty)
         model.input = "What is the average colour of each frame?"
         model.sendMedia(movie)
         try await wait { !model.isSending }
@@ -1931,6 +1961,33 @@ enum AgentRunTests {
         precondition(AgentFixture.requests[0].contains("fewer words") && AgentFixture.requests[1].contains("Continue this answer"))
         precondition(AgentFixture.requests.allSatisfy { $0.contains(shared) && !$0.contains("\"tools\"") && !$0.contains("Draft to keep") })
         precondition(model.input == "Draft to keep" && model.currentMode == .csAgent)
+        let scoped = "Private project preference 782"
+        memory.notes.append(.init(text: scoped, project: "Atlas+"))
+        precondition(model.saveMemory(memory, enabled: true, provider: local))
+        precondition(ChatMemory.load(from: defaults).matching("Review atlas+!") == [shared, scoped])
+        precondition(model.memory.matching("AtlasX and SuperAtlas+") == [shared])
+        precondition(model.memory.applying(to: "Atlas+", for: local).contains(scoped) == false)
+        precondition(model.memory.suggestedCommand(for: "Review atlas+", provider: local) == "memory")
+        precondition(model.memory.suggestedCommand(for: "Review atlas+", provider: other) == nil)
+        precondition(model.memory.suggestedCommand(for: "What is this chart?", provider: local) == "ask-screen")
+        model.setMode(.fast)
+        AgentFixture.set(reply, reply, reply, reply)
+        model.input = "Review this"
+        model.send(gitContext: "Atlas+")
+        try await wait { !model.isSending }
+        model.input = "Review Atlas+!"
+        model.send()
+        try await wait { !model.isSending }
+        model.retryResponse(model.currentThread.messages.last!.id)
+        try await wait { !model.isSending }
+        model.input = "Unrelated"
+        model.send()
+        try await wait { !model.isSending }
+        precondition(AgentFixture.requests.map { $0.contains(scoped) } == [false, true, true, false])
+        memory.notes.removeLast()
+        model.input = "Draft to keep"
+        model.setMode(.csAgent)
+        print("Literal project names, typed-only sharing, retry and contextual commands passed.")
         memory.notes[0].text = "Edited note"
         precondition(model.saveMemory(memory, enabled: true, provider: local))
         precondition(ChatMemory.load(from: defaults).selected == ["Edited note"])

@@ -596,6 +596,11 @@ struct AssistantView: View {
         result.append(contentsOf: commands.dropFirst())
         result.append(contentsOf: routineCommands)
         result.append(contentsOf: taskCommands)
+        if let suggested = model.memory.suggestedCommand(for: model.input, provider: model.memoryProvider),
+           let index = result.firstIndex(where: { $0.id == suggested }) {
+            let item = result.remove(at: index)
+            result.insert(item, at: 1)
+        }
         return result
     }
 
@@ -2434,7 +2439,7 @@ struct AssistantView: View {
                 Spacer()
                 if model.memoryCount > 0 {
                     Button { showsMemory = true } label: {
-                        Label(model.skipNextMemory ? "Memory paused" : "Memory · \(model.memoryCount)", systemImage: "brain")
+                        Label(model.skipNextMemory ? "Memory paused" : "Memory · \(model.memory.matching(model.input).count)", systemImage: "brain")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(model.skipNextMemory ? Color.secondary : CaelvyrTheme.deepViolet)
                     }
@@ -3331,6 +3336,8 @@ private struct LocalMediaInspector: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("On this Mac").font(.headline)
             Text("Apple Vision estimates · Nothing sent").font(.caption).foregroundStyle(.secondary)
+            Text("Try “What objects can you see?” or “Read the text” in chat for a local answer.")
+                .font(.caption).fixedSize(horizontal: false, vertical: true)
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {

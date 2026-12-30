@@ -792,6 +792,31 @@ for (const prefix of [delta({content:"partial"}), delta({reasoning:"thinking"}),
     assert.equal(executions,0);
   });
 }
+function freshGateway() {
+  delete require.cache[entry];
+  return require(entry);
+}
+
+test("vision skips silent models, respects non-retryable errors and returns after cooldown", () => {
+  let now = 42;
+  const routes = require(path.join(root, "vision/routes"))(() => now);
+  const first = routes.pick();
+  for (const status of [400, 429, 503]) {
+    routes.failed(first, {status, retryable:false});
+    assert.equal(routes.pick(),first);
+  }
+  const timeout = {status:504, retryable:true};
+  routes.failed(first,timeout);
+  const next = routes.pick();
+  assert.equal(next, "nvidia/nemotron-3.5-super-vl:free");
+  routes.failed(next,timeout);
+  assert.equal(routes.pick(),"google/gemma-4-26b-a4b-it:free");
+  routes.failed(routes.pick(),timeout);
+  assert.throws(() => routes.pick(),{status:503});
+  now += 60_000;
+  assert.equal(routes.pick(),first);
+});
+
 test("visual analysis isolates Agent and attaches ordered images to the final message", async t => {
   const images = ["data:image/jpeg;base64,/9j/AAAA","data:image/jpeg;base64,/9j/BBBB"];
   const {calls,res,reservation}=await chat(t,[answer],"csAgent",primaryHandler,"plan","Describe these",true,undefined,true,images);
@@ -806,15 +831,18 @@ test("visual analysis isolates Agent and attaches ordered images to the final me
 
 test("silent vision request switches only to vision models with no desktop tools", async t => {
   t.mock.timers.enable({apis:["setTimeout"]});
-  const stalled = () => t.mock.timers.tick(6001);
+  const stalled = () => t.mock.timers.tick(12001);
+  const warm = freshGateway();
   const images = ["data:image/jpeg;base64,/9j/AAAA"];
-  const {calls,res}=await chat(t,[{stalled},answer],"csAgent",primaryHandler,"test","Describe",false,undefined,false,images);
+  const {calls,res}=await chat(t,[{stalled},answer],"csAgent",warm,"test","Describe",false,undefined,false,images);
   assert.equal(res.output,"42");
   assert.equal(calls.length,2);
-  assert.equal(calls[1].model,"google/gemma-4-26b-a4b-it:free");
+  assert.equal(calls[1].model,"nvidia/nemotron-3.5-super-vl:free");
   assert.equal(calls[1].tools,undefined);
   assert.equal(calls[1].provider,undefined);
   assert.deepEqual(calls[1].messages,calls[0].messages);
+  const follow = await chat(t,[answer],"fast",warm,"test","Describe",false,undefined,false,images);
+  assert.equal(follow.calls[0].model,calls[1].model);
 });
 
 for (const [description,images] of [
@@ -854,10 +882,10 @@ for (const [code,message] of [[429,"rate limit reached"], [503,"content safety s
 test("both silent vision providers stop after one backup, under one reservation",async t => {
   t.mock.timers.enable({apis:["setTimeout"]});
   const images = ["data:image/jpeg;base64,/9j/AAAA"];
-  const {calls,res}=await chat(t,[{stalled:()=>t.mock.timers.tick(6001)}, {stalled:()=>t.mock.timers.tick(24001)}],
-    "fast",primaryHandler,"test","Describe",false,undefined,false,images);
+  const {calls,res}=await chat(t,[{stalled:()=>t.mock.timers.tick(12001)}, {stalled:()=>t.mock.timers.tick(18001)}],
+    "fast",freshGateway(),"test","Describe",false,undefined,false,images);
   assert.equal(calls.length,2);
-  assert.equal(calls[1].model,"google/gemma-4-26b-a4b-it:free");
+  assert.equal(calls[1].model,"nvidia/nemotron-3.5-super-vl:free");
   assert.equal(res.statusCode,504);
 });
 
@@ -915,11 +943,11 @@ for (const [question, images] of [
 for (const failure of [rejected("Only one image is supported",400,"Example"), rejected("temporarily unavailable",503)]) {
   test("frame sheet retry preserves sample order after " + failure.error.code, async t => {
     const question=videoPrefix+"What changes?";
-    const {calls,res}=await chat(t,[failure,answer],"csAgent",primaryHandler,"test",question,false,undefined,false,swatches);
+    const {calls,res}=await chat(t,[failure,answer],"csAgent",freshGateway(),"test",question,false,undefined,false,swatches);
     assert.equal(res.output,"42");
     assert.equal(calls.length,2);
     assert.equal(calls[0].model,"openrouter/free");
-    assert.equal(calls[1].model,"google/gemma-4-26b-a4b-it:free");
+    assert.equal(calls[1].model,"nvidia/nemotron-3.5-super-vl:free");
     assert.equal(calls[1].tools,undefined);
     const parts=calls[1].messages.at(-1).content;
     assert.equal(parts.length,2);
@@ -956,4 +984,23 @@ test("ordinary screenshot questions use cloud OCR", async t => {
     false,undefined,false,[labelImage("second-label")]);
   assert.equal(res.output,"LEMON 734");
   assert.equal(calls.length,0);
+});
+
+test("free model cooldown still allows bundled vision extraction", async t => {
+  const handler = freshGateway();
+  const failed = rejected("temporarily unavailable", 503);
+  const describe = replies => chat(t, replies, "fast", handler, "test", "Describe the image", false, undefined, false, [swatches[0]]);
+  const first = await describe([failed, failed]);
+  const second = await describe([failed]);
+  assert.deepEqual([...first.calls, ...second.calls].map(x => x.model), [
+    "openrouter/free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-26b-a4b-it:free"
+  ]);
+  const busy = await describe([]);
+  assert.equal(busy.res.statusCode, 503);
+  assert.equal(busy.calls.length, 0);
+  const extract = await chat(t, [], "fast", handler, "test",
+    videoPrefix + "Return the single dominant color of each provided image in order. Only color names separated by commas.",
+    false, undefined, false, swatches);
+  assert.equal(extract.res.output, "red, green, blue, yellow");
+  assert.equal(extract.calls.length, 0);
 });

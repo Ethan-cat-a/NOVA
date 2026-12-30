@@ -6,6 +6,18 @@ struct ChatMemory: Codable, Equatable {
         var id = UUID()
         var text: String
         var included = true
+        var project: String?
+
+        var projectName: String { project?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
+
+        func matches(_ question: String) -> Bool {
+            guard included else { return false }
+            let name = projectName
+            if name.isEmpty { return true }
+            guard !question.isEmpty else { return false }
+            let pattern = #"(?<![\p{L}\p{M}\p{N}_])"# + NSRegularExpression.escapedPattern(for: name) + #"(?![\p{L}\p{M}\p{N}_])"#
+            return question.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+        }
     }
 
     static let limit = 12
@@ -14,6 +26,21 @@ struct ChatMemory: Codable, Equatable {
     var notes: [Note] = []
     private(set) var destination: AIProviderConfiguration?
     var selected: [String] { notes.filter(\.included).map(\.text) }
+
+    // Match only the composer draft, never attached content, previous turns or model output.
+    func matching(_ question: String) -> [String] {
+        notes.filter { $0.matches(question) }.map(\.text)
+    }
+
+    func suggestedCommand(for draft: String, provider: AIProviderConfiguration) -> String? {
+        let sample = String(draft.prefix(2000))
+        guard !sample.isEmpty else { return nil }
+        if sample.range(of: #"(?i)\b(git|branch|commit|staged|uncommitted)\b"#, options: .regularExpression) != nil { return "git-status" }
+        if sample.range(of: #"(?i)\b(chart|screenshot|screen|error|traceback|dialog)\b"#, options: .regularExpression) != nil { return "ask-screen" }
+        if sample.range(of: #"(?i)\b(email|reply|draft|rewrite)\b"#, options: .regularExpression) != nil { return "write" }
+        if destination == provider && notes.contains(where: { !$0.projectName.isEmpty && $0.matches(sample) }) { return "memory" }
+        return nil
+    }
 
     static func load(from defaults: UserDefaults, scope: String = "") -> Self {
         guard let data = defaults.data(forKey: key + scope),
@@ -25,7 +52,9 @@ struct ChatMemory: Codable, Equatable {
     var valid: Bool {
         notes.count <= Self.limit && Set(notes.map(\.id)).count == notes.count &&
         notes.allSatisfy { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-            $0.text.count <= Self.noteLength && $0.text.utf8.count <= Self.noteLength * 4 }
+            $0.text.count <= Self.noteLength && $0.text.utf8.count <= Self.noteLength * 4 &&
+            ($0.project == nil || (!$0.projectName.isEmpty && $0.projectName.count <= 48 &&
+             ($0.project?.utf8.count ?? 0) <= 192 && $0.projectName.rangeOfCharacter(from: .newlines) == nil)) }
     }
 
     mutating func save(in defaults: UserDefaults, enabledFor provider: AIProviderConfiguration?, scope: String = "") -> Bool {
@@ -41,7 +70,8 @@ struct ChatMemory: Codable, Equatable {
     }
 
     // Keep preferences in the user turn, outside the system instructions and stored transcript.
-    func applying(to prompt: String, for provider: AIProviderConfiguration) -> String {
+    func applying(to prompt: String, for provider: AIProviderConfiguration, question: String = "") -> String {
+        let selected = matching(question)
         guard destination == provider, !selected.isEmpty,
               let data = try? JSONEncoder().encode(selected) else { return prompt }
         let boundary = "PREFERENCES_" + UUID().uuidString
@@ -88,7 +118,7 @@ struct MemoryEditor: View {
                 Spacer()
                 Toggle("Use in chats", isOn: $enabled).toggleStyle(.switch).controlSize(.small)
             }
-            Text("Saved on this Mac. When enabled, checked notes go to \(provider.destination) with each chat message. Ask Caelvyr bubbles never include them.")
+            Text("Saved on this Mac. Checked notes go to \(provider.destination) when enabled. Add a project name to share a note only when you type its name in chat. Bubbles never include notes.")
                 .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if provider.provider != .caelvyrCloud {
                 Text(provider.baseURL).font(.caption.monospaced()).lineLimit(2).textSelection(.enabled)
@@ -121,8 +151,15 @@ struct MemoryEditor: View {
                         HStack(alignment: .top, spacing: 8) {
                             Toggle("Include note", isOn: $note.included).toggleStyle(.checkbox).labelsHidden()
                                 .accessibilityLabel("Include \(note.text)")
-                            TextField("Note", text: $note.text, axis: .vertical).textFieldStyle(.plain)
-                                .lineLimit(1...5).accessibilityLabel("Edit note")
+                            VStack(alignment: .leading, spacing: 6) {
+                                TextField("Note", text: $note.text, axis: .vertical).textFieldStyle(.plain)
+                                    .lineLimit(1...5).accessibilityLabel("Edit note")
+                                TextField("Project name (optional)", text: Binding(
+                                    get: { note.project ?? "" },
+                                    set: { note.project = $0.isEmpty ? nil : $0 }
+                                )).textFieldStyle(.roundedBorder).controlSize(.small)
+                                    .accessibilityLabel("Only when this project is mentioned")
+                            }
                             Button {
                                 let id = note.id
                                 draft.notes.removeAll { $0.id == id }
@@ -137,7 +174,7 @@ struct MemoryEditor: View {
             }.frame(height: 165)
             if saveError || !draft.valid || !trimmed.isEmpty {
                 Text(saveError ? "Provider changed. Reopen Memory to review where notes go." :
-                     !draft.valid ? "Use 1–240 characters per note." : "Choose Add or clear the draft before saving.")
+                     !draft.valid ? "Use 1–240 characters per note and up to 48 for a project name." : "Choose Add or clear the draft before saving.")
                     .font(.caption).foregroundStyle(saveError || !draft.valid ? Color.red : Color.secondary)
             }
             HStack {

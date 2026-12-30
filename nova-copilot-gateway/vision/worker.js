@@ -79,8 +79,12 @@ async function run({ task, images }) {
   if (task === "sheet") return sheet(images);
   const inspect = task === "ocr" ? await reader() : dominant;
   const results = [];
+  // A stationary scene can repeat. Decode each identical JPEG once per
+  // request but retain every timestamp, even for repeated captions.
+  const seen = new Map();
   for (const image of images) {
-    const value = inspect(decode(image));
+    const value = seen.get(image) ?? inspect(decode(image));
+    seen.set(image, value);
     if (!value) return null; // Never claim success for an incomplete clip.
     results.push(value);
   }

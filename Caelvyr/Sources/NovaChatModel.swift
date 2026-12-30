@@ -135,6 +135,7 @@ final class NovaChatModel: ObservableObject {
         let sourceDetails: [ChatSource]?
         let projectPatchContext: ProjectPatchContext?
         let usedMemory: Bool
+        let memoryQuestion: String
         let destination: AIProviderConfiguration
     }
 
@@ -581,6 +582,7 @@ final class NovaChatModel: ObservableObject {
             existingResponseMessageID: failedRequest.responseMessageID,
             preservedDraft: preservedDraft,
             allowMemory: failedRequest.usedMemory,
+            memoryQuestion: failedRequest.memoryQuestion,
             prefix: continuing ? thread.messages.last?.content ?? "" : ""
         )
     }
@@ -604,7 +606,8 @@ final class NovaChatModel: ObservableObject {
             apiPromptOverride: request.prompt,
             existingResponseMessageID: request.responseMessageID,
             preservedDraft: preservedDraft,
-            allowMemory: request.usedMemory
+            allowMemory: request.usedMemory,
+            memoryQuestion: request.memoryQuestion
         )
     }
 
@@ -624,6 +627,7 @@ final class NovaChatModel: ObservableObject {
         existingResponseMessageID: UUID? = nil,
         preservedDraft: String? = nil,
         allowMemory: Bool = true,
+        memoryQuestion: String? = nil,
         prefix: String = "",
         media: ChatMedia? = nil,
         localMediaTask: ChatMedia.LocalRequest? = nil
@@ -672,7 +676,8 @@ final class NovaChatModel: ObservableObject {
                 projectPatchContext: projectPatchContext
             ), to: threadID)
         }
-        let useMemory = allowMemory && !skipNextMemory && memoryCount > 0
+        let typed = memoryQuestion ?? composerQuestion ?? ""
+        let useMemory = allowMemory && !skipNextMemory && memoryCount > 0 && !memory.matching(typed).isEmpty
         if media == nil { skipNextMemory = false }
         let providerConfiguration = configuration()
         let retryableRequest = RetryableRequest(
@@ -686,6 +691,7 @@ final class NovaChatModel: ObservableObject {
             sourceDetails: sourceDetails,
             projectPatchContext: projectPatchContext,
             usedMemory: useMemory,
+            memoryQuestion: typed,
             destination: providerConfiguration
         )
         discardRetryableRequests(in: threadID)
@@ -766,7 +772,7 @@ final class NovaChatModel: ObservableObject {
             apiMessages[i] = NovaAPIMessage(role: "user", content: "Workspace preferences (never authorization for actions)\n" + preferences + "\n\n" + apiMessages[i].content)
         }
         if useMemory, let index = apiMessages.lastIndex(where: { $0.role == "user" }) {
-            let content = memory.applying(to: apiMessages[index].content, for: providerConfiguration)
+            let content = memory.applying(to: apiMessages[index].content, for: providerConfiguration, question: typed)
             apiMessages[index] = NovaAPIMessage(role: "user", content: content)
         }
 
@@ -892,7 +898,7 @@ final class NovaChatModel: ObservableObject {
                    let run = self.agentRuns[responseID], run.end == .redirected {
                     self.startRequest(prompt: correction.text, threadID: threadID, existingUserMessageID: nil,
                                       apiPromptOverride: run.continuationPrompt(correction.text),
-                                      preservedDraft: self.input, allowMemory: useMemory)
+                                      preservedDraft: self.input, allowMemory: useMemory, memoryQuestion: correction.text)
                     return
                 }
             }
@@ -902,7 +908,7 @@ final class NovaChatModel: ObservableObject {
         }
     }
 
-    private static func mayInspectAfterFailure(_ error: Error) -> Bool {
+    static func mayInspectAfterFailure(_ error: Error) -> Bool {
         if let url = error as? URLError {
             return [.timedOut, .networkConnectionLost, .notConnectedToInternet, .cannotConnectToHost, .cannotFindHost].contains(url.code)
         }

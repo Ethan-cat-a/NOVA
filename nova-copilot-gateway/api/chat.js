@@ -1,5 +1,6 @@
 const https = require("node:https");
 const mediaVision = require("../vision");
+const visionRoutes = require("../vision/routes")();
 const { randomUUID } = require("node:crypto");
 const { performance } = require("node:perf_hooks");
 const { StringDecoder } = require("node:string_decoder");
@@ -556,6 +557,7 @@ async function requestOpenRouterCompletion(payload, signal, onResponse, onText, 
 function completionSender(basePayload, signal, onResponse, onText, agent = false, shortPlan = false) {
   // A media request can only fall back within its vision model list.
   const vision = Array.isArray(basePayload.messages?.at(-1)?.content);
+  const adaptiveVision = vision && !basePayload.models;
   let settings = vision ? basePayload : { ...basePayload, provider: { only: ["nvidia"] } };
   let recovered = false;
   return async (step = {}, quick = false) => {
@@ -563,6 +565,9 @@ function completionSender(basePayload, signal, onResponse, onText, agent = false
     // calculations and corrections, and drop unsupported options on a 400.
     let quickStep = quick && !recovered && settings.model === lightningModel;
     const send = async () => {
+      if (adaptiveVision) {
+        settings = { ...settings, model: visionRoutes.pick(recovered ? settings.model : undefined) };
+      }
       const payload = { ...settings, ...step, ...(quickStep ? { reasoning: MODEL_ROUTES.fast.reasoning } : {}) };
       if (!vision && (!agent || recovered)) return requestOpenRouterCompletion(payload, signal, onResponse, onText);
       // Some providers send headers and then only SSE keepalives. For
@@ -571,9 +576,8 @@ function completionSender(basePayload, signal, onResponse, onText, agent = false
       let started = false;
       let rejected = false;
       const deadline = new AbortController();
-      // Keep the existing free backup's full window. Only shorten the
-      // initial wait for a silent vision provider, before work starts.
-      const startLimit = vision ? (recovered ? 24_000 : 6_000) : (shortPlan ? 10_000 : 15_000);
+      // Keep the two start windows within 30 seconds. Exam photos use their own route.
+      const startLimit = vision ? (adaptiveVision ? (recovered ? 18_000 : 12_000) : (recovered ? 24_000 : 25_000)) : (shortPlan ? 10_000 : 15_000);
       const timer = setTimeout(() => deadline.abort(), startLimit);
       const stopTimer = () => clearTimeout(timer);
       const attempt = AbortSignal.any([signal, deadline.signal]);
@@ -599,8 +603,15 @@ function completionSender(basePayload, signal, onResponse, onText, agent = false
         clearTimeout(timer);
       }
     };
+    const runAttempt = async () => {
+      try { return await send(); }
+      catch (error) {
+        if (adaptiveVision && !signal.aborted) visionRoutes.failed(settings.model, error);
+        throw error;
+      }
+    };
     try {
-      return await send();
+      return await runAttempt();
     } catch (error) {
       if (vision) console.info("Vision upstream", settings.model, error.status || error.code, "retry", recovered);
       const reformat = vision && error.singleImageOnly && settings.messages.at(-1).content.length > 2;
@@ -614,8 +625,8 @@ function completionSender(basePayload, signal, onResponse, onText, agent = false
         if (error.status === 400 && !reformat) throw error;
         const messages = await mediaVision.singleImageMessages(settings.messages, signal);
         if (reformat && messages === settings.messages) throw error;
-        settings = { ...settings, messages, model: "google/gemma-4-26b-a4b-it:free" };
-        return send();
+        settings = { ...settings, messages };
+        return runAttempt();
       }
       if (settings.model !== lightningModel || error.status === 400) {
         const { reasoning, ...rest } = settings;

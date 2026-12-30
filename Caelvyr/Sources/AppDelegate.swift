@@ -341,7 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
         return true
     }
 
-    @objc fileprivate func askAboutScreen() { screenQuestions.start() }
+    @objc fileprivate func askAboutScreen() { screenQuestions.start(agent: chatModel.currentMode == .csAgent) }
 
     private var quickKeyReference: EventHotKeyRef?
     private var selectionGeneration = UUID()
