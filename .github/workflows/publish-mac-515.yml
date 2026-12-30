@@ -4,10 +4,12 @@ on:
     branches: [release/caelvyr-5.1.5]
 permissions:
   contents: write
-concurrency: publish-mac-515
+concurrency:
+  group: publish-mac-515
+  cancel-in-progress: true
 jobs:
   publish:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
