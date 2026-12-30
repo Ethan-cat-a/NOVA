@@ -1,0 +1,48 @@
+name: Publish Caelvyr 5.1.4 for Mac
+on:
+  push:
+    branches: [release/caelvyr-5.1.4]
+permissions:
+  contents: write
+concurrency: publish-mac-514
+jobs:
+  publish:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9aa51a7e158559160087f8de634412d9928b029c
+          persist-credentials: false
+      - name: Verify source and build the universal Mac app
+        run: |
+          test "$(git rev-parse HEAD)" = 9aa51a7e158559160087f8de634412d9928b029c
+          grep -q 'MARKETING_VERSION = 5.1.4;' Caelvyr.xcodeproj/project.pbxproj
+          bash scripts/package-macos-release.sh "$RUNNER_TEMP/nova-release" "$RUNNER_TEMP/nova-derived"
+      - name: Publish the two archives and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: Ethan-cat-a/NOVA
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
+          - **Compare plans in Account.** Open **Account → Plans** to see Free, Plus and Pro together. Checkout is coming later. You can keep using Free without making a purchase.
+          - **Plus** will cost ¥1 for 30 days and double both the five-hour and weekly allowances.
+          - **Pro** will cost ¥10 for 30 days and provide 10× Free’s weekly allowance with no five-hour cap. Pro shows a single weekly meter.
+          - **Owner access stays unlimited.** Existing refill balances and direct provider settings are unchanged.
+
+          Prices are in Chinese yuan. Purchases will not renew automatically. Short anti-spam limits still apply to all plans.
+
+          ## Install on Mac
+
+          Download **Caelvyr-5.1.4.dmg** under Assets and drag Caelvyr into Applications. The ZIP is for the Sparkle updater.
+
+          macOS 13 or later · Apple silicon and Intel · Build 110 · By Cometbound
+
+          The app is ad hoc signed and has no Apple notarization.
+          NOTES
+          gh release create v5.1.4 --target 9aa51a7e158559160087f8de634412d9928b029c --latest \
+            --title 'Caelvyr 5.1.4 for Mac — Cloud plans' \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-5.1.4.dmg" \
+            "$RUNNER_TEMP/nova-release/Caelvyr-5.1.4.zip"
+
