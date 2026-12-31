@@ -31,8 +31,8 @@ enum CloudPlan: String, CaseIterable {
     var benefits: [String] {
         switch self {
         case .free: return ["Standard 5-hour limit", "Standard weekly limit", "Rapid, Precision and Agent"]
-        case .plus: return ["2× Free’s 5-hour limit", "2× Free’s weekly limit", "Longer Rapid and Precision replies"]
-        case .pro: return ["No 5-hour cap", "10× Free’s weekly limit", "Longer Rapid, Precision and Agent replies"]
+        case .plus: return ["2× both Free limits", "Longer Rapid and Precision replies", "50 notes, styles and themes"]
+        case .pro: return ["No 5-hour cap · 10× weekly", "All Plus perks + longer Agent replies", "200 notes and 4 parallel jobs"]
         }
     }
 }
@@ -47,7 +47,20 @@ final class NovaAccountStore: ObservableObject {
     @Published private(set) var isOwner = false
     @Published private(set) var statusMessage: String?
     @Published private(set) var cloudPlan = CloudPlan.free
-    @Published private(set) var planExpiresAt: Date?
+    private var expiryRefresh: Task<Void, Never>?
+    @Published private(set) var planExpiresAt: Date? {
+        didSet {
+            expiryRefresh?.cancel()
+            guard let expiry = planExpiresAt, expiry > Date() else { return }
+            let delay = min(3_000_000, max(1, expiry.timeIntervalSinceNow + 1))
+            expiryRefresh = Task { [weak self] in
+                do { try await Task.sleep(nanoseconds: UInt64(delay * 1e9)) } catch { return }
+                guard let self, !Task.isCancelled else { return }
+                self.objectWillChange.send()
+                await self.refreshCreditBalance()
+            }
+        }
+    }
     @Published private(set) var fiveHourUsagePercent = 0
     @Published private(set) var weeklyUsagePercent = 0
     @Published private(set) var fiveHourResetAt: Date?
@@ -86,8 +99,13 @@ final class NovaAccountStore: ObservableObject {
     var usesCaelvyrCloud: Bool { aiProviderConfiguration.provider == .caelvyrCloud }
 
     private init() {
+        #if CAELVYR_TESTING
+        // Offscreen SwiftUI tests must not touch the user's login Keychain.
+        sessionLoaded = true
+        #else
         aiProviderConfiguration = loadAIProviderConfiguration()
         if usesCaelvyrCloud { restoreSessionIfNeeded() }
+        #endif
     }
 
     func restoreSessionIfNeeded(interactive: Bool = false) {
@@ -269,7 +287,7 @@ final class NovaAccountStore: ObservableObject {
     }
 
     func refreshCreditBalance() async {
-        guard usesCaelvyrCloud, session != nil else { return }
+        guard session != nil, usesCaelvyrCloud || !isGuest else { return }
         isRefreshingCreditBalance = true
         defer { isRefreshingCreditBalance = false }
 

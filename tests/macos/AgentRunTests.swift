@@ -573,6 +573,53 @@ enum AgentRunTests {
         precondition(orbit.approvals.isEmpty && AgentFixture.requests.count == 1 && orbit.jobs[0].phase == .paused)
         orbit.checkpoint()
         print("Orbit Agent approval, denial and interruption before tool execution passed.")
+        let profiles = Personalization(defaults: defaults, scope: { suite })
+        let restricted = SavedProfile(name: "Numbers", instructions: "Check arithmetic.", agent: true, tools: ["calculate"], destination: OrbitJob.fingerprint(local))
+        let writer = SavedProfile(name: "Concise", instructions: "STYLE-PROBE", destination: OrbitJob.fingerprint(local))
+        profiles.update { $0.profiles = [restricted, writer]; $0.personality = writer.id }
+        orbit.library = profiles
+        var tier = PerkTier.pro
+        orbit.tier = { tier }
+        for lowAccess in [true, false] {
+            AgentFixture.set(tool, reply)
+            orbit.prompt = "Check 12+34"
+            orbit.select(.csAgent, workflow: .custom, agent: restricted.id)
+            orbit.submit(provider: local)
+            let id = orbit.jobs[0].id
+            try await wait { orbit.approvals[id] != nil }
+            let first = try JSONSerialization.jsonObject(with: Data(AgentFixture.requests[0].utf8)) as! [String:Any]
+            precondition((first["tools"] as? [Any])?.count == 1)
+            if lowAccess { tier = .free }
+            orbit.decide(id,.allowOnce)
+            try await wait { !orbit.busy }
+            precondition(AgentFixture.requests[1].contains(lowAccess ? "declined" : "46"))
+            tier = .pro
+        }
+        AgentFixture.set(tool)
+        do {
+            try await client.stream(messages: orbit.jobs[0].messages, accessToken: nil, configuration: local,
+                                    mode: .csAgent, allowedTools: [], onToolApproval: { _ in fatalError("Unexpected tool") }) { _ in }
+            preconditionFailure("Unlisted tool request must fail")
+        } catch is ToolIssue {}
+        AgentFixture.set("cloud-tool")
+        do {
+            try await client.stream(messages: orbit.jobs[0].messages, accessToken: "fixture", configuration: .init(),
+                                    mode: .csAgent, allowedTools: ["open_app"], onToolApproval: { _ in fatalError("Unexpected tool") }) { _ in }
+            preconditionFailure("Cloud tool outside the profile")
+        } catch is ToolIssue {}
+        precondition(AgentFixture.requests[0].contains("\"agentReply\":\"plain\""))
+        let styled = NovaChatModel(defaults: defaults, client: client, workspaceScope: ".style", configuration: { local })
+        styled.personal = profiles
+        styled.tier = { tier }
+        for level in [PerkTier.plus, .free] {
+            tier = level
+            AgentFixture.set(reply)
+            styled.input = "Draft a greeting"
+            styled.send()
+            try await wait { !styled.isSending }
+            precondition(AgentFixture.requests.first!.contains("STYLE-PROBE") == (level == .plus))
+        }
+        print("Custom Agent tool filtering, expiry during approval, scoped writing style and blocked cloud/direct tools passed.")
         let plan = #"CAELVYR_PLAN [["calculate","Check the total"],["reply","Explain the result"]]"# + "\n"
         for split in 0...plan.count {
             var reader = AgentPlanReader()

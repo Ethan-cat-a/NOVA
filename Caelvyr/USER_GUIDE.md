@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.1.6 by Cometbound · macOS 13 or later**
+**Caelvyr 5.2.0 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -13,6 +13,15 @@ Pull the violet handle from the right edge of the screen to open the drawer. Cli
 - Use **Window → Open Caelvyr Window** for the full resizable window. The header or **Window** menu returns to the side drawer.
 
 Use the mode picker under the chat title to choose Rapid, Precision or Agent. In the rounded message field, use the books button for document folders and memory, or the paperclip for attachments. Press **⌘Return** to send.
+
+## Personalization
+
+Open **Preferences → General → Personalization → Customize**. Each signed-in account has its own style and profile choices in each Space on this Mac.
+
+- With **Plus** or **Pro**, choose Midnight, Sakura, Ocean or Lavender for chat accents and the conversation background. Pro also includes Prismatic. Reduce Motion keeps the gradients still. Usage bars turn orange near a limit.
+- Right-click a chat or choose **… → Customize chat** for an icon, folder or background. Type a new folder name or choose an existing one. Use the folder menu above recent chats to filter, and choose **All chats** to clear it. No files move on disk.
+- Under **Personalities**, create a named style, then select it. Change it from the chat mode menu or select **Default** to turn it off. The instructions go to the provider you reviewed with ordinary text chats. Check the destination again after changing provider settings. Never put secrets in a profile.
+- Your saved choices and notes remain on this Mac when access expires. Premium options pause until you restore the plan. With a direct provider, open Personalization to check your saved account. Chat still goes to the direct provider.
 
 ## Photos and videos
 
@@ -39,9 +48,18 @@ Drop a file onto the violet handle or press **⌘K** and type **Orbit**. Click *
 2. Enter a question or use the suggested prompt. For an email, use a plain-text .eml file or paste the subject and body. Check for private headers and remove any sensitive sources. After drafting, **Follow up** opens a separate reminder for review. Caelvyr does not send the email.
 3. Check the destination and click **Run in background**. The prompt, source names, preview text and enabled workspace instructions go to the selected provider. **Auto** chooses Rapid for short requests and Precision for longer requests, comparisons and code. Choose **Agent** to enable tool requests. Orbit asks before running desktop tools and does not inherit chat pointer control.
 
+### Pro workflows
+
+Open **Orbit** with ⌘K, then click the **Auto** or mode menu beside **Run in background**.
+
+- **Batch documents** runs one Precision request per item, with the same prompt and your workspace instructions. Add two to eight documents and review the text excerpts. Each result appears separately in Tasks. If the queue is too full, nothing starts. Each task can use credits.
+- **Deep Research** accepts a short public topic without attachments. Review the question before it goes to Vaeltrio Search, Crossref and English Wikipedia. The question and up to seven public excerpts including available research abstracts go to Precision. Workspace notes and instructions stay out of this workflow. Check the numbered references under **Public excerpts**. The app checks reference numbers. Verify important claims against the linked sources. If the draft lacks two usable references it shows excerpts instead. Search requires internet access even with Ollama.
+- **Custom Agents** are created in **Preferences → Personalization**. Name the Agent, describe its task and select the tools it can request. A tool remains blocked until you approve the specific call in Tasks. The Agent cannot control the pointer. Select the saved name in Orbit’s mode menu before submitting. Review or edit the profile after changing providers. Paused tasks retain their original profile and require it to resume.
+- Owners can enable **Early access** in Personalization, then choose **Compare Rapid and Precision** in Orbit. Both models receive the same inputs in separate requests. Open each result in Tasks.
+
 ### Tasks and privacy
 
-**Option-click** the menu bar icon for **Tasks**. A count appears while work is active. An exclamation mark indicates a pending approval. Check the tool, inputs and destination before choosing **Allow once** or **Deny**. Up to two tasks can work at once, with up to eight queued or active. You can keep using normal chat.
+**Option-click** the menu bar icon for **Tasks**. A count appears while work is active. An exclamation mark indicates a pending approval. Check the tool, inputs and destination before choosing **Allow once** or **Deny**. Up to two tasks can work at once on Free and Plus, or four on Pro and Owner, with up to eight queued or active. You can keep using normal chat.
 
 Choose **Pause** to stop a request. A resumed reply sends its original request and the end of the partial answer back to the original provider and model configuration. This uses a new request and may cost credits. Review tool activity first. A paused task cannot reverse actions already taken. After relaunch, interrupted requests wait for you to resume. Use **Scan again** to reselect a folder after a restart.
 
@@ -223,7 +241,7 @@ Reopen Study with an empty Learn or Practice input. **Resume** reopens the sessi
 ## Choose what Caelvyr remembers
 
 1. Open **Memory** in the workspace sidebar, the **…** menu or the **⌘K** command palette.
-2. Write a short preference, such as “Keep replies concise and use British spelling.” Choose **Add**. You can keep up to 12 notes of 240 characters each. For a project note, enter a name up to 48 characters below the note. Leave the field empty for a general preference. Edit any note in place, use its trash button to remove it or choose **Clear all**.
+2. Write a short preference, such as “Keep replies concise and use British spelling.” Choose **Add**. You can keep up to 12 notes on Free, 50 on Plus or 200 on Pro and Owner, each up to 240 characters. If you change plans, only the first notes up to the current limit can be shared. For a project note, enter a name up to 48 characters below the note. Leave the field empty for a general preference. Edit any note in place, use its trash button to remove it or choose **Clear all**.
 3. Check the notes you want to use, review the provider shown at the top, turn on **Use in chats** and click **Save**. Leaving the switch off saves your notes without sending them.
 
 Memory starts off. Caelvyr stores notes in this Mac’s local app preferences and does not automatically learn from chats or files. Avoid passwords and other secrets. Enabling memory shares checked general notes with the selected provider on chat requests, including Agent and document requests. A project note is included only if the current message mentions its full name, ignoring capitalization. Attached files, Git summaries and older messages cannot trigger a match. Bubbles and photo or video analysis omit these notes. This can use extra tokens. Changing provider configuration requires enabling memory again.

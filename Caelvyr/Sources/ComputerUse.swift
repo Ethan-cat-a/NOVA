@@ -415,7 +415,7 @@ private final class AppPointer {
 }
 
 enum AgentSearch {
-    private struct Page: Decodable {
+    struct Page: Decodable {
         struct Result: Decodable { let title: String?; let url: String?; let snippet: String? }
         let results: [Result]
     }
@@ -524,6 +524,12 @@ enum AgentSearch {
 
     static func search(_ query: String, homepage: Bool = false, localHomepage: Bool = false,
                        session: URLSession = NovaNetworkSession.shared) async throws -> String {
+        try await fetch(query, session: session) {
+            try format($0, homepageQuery: homepage || localHomepage ? query : nil, localHomepage: localHomepage)
+        }
+    }
+
+    static func fetch<T>(_ query: String, session: URLSession, parse: (Data) throws -> T) async throws -> T {
         for host in ["nova-os-browser.vercel.app","nova-browser-frost.vercel.app"] {
             try Task.checkCancellation()
             var url = URLComponents()
@@ -545,7 +551,7 @@ enum AgentSearch {
                     data.append(byte)
                 }
                 try Task.checkCancellation()
-                return try format(data, homepageQuery: homepage || localHomepage ? query : nil, localHomepage: localHomepage)
+                return try parse(data)
             } catch {
                 try Task.checkCancellation()
             }

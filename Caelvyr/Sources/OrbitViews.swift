@@ -92,21 +92,52 @@ struct OrbitView: View {
 private struct OrbitComposer: View {
     @ObservedObject var center: OrbitCenter
     @State private var preview: OrbitInput?
+    @ObservedObject private var account = NovaAccountStore.shared
+    @ObservedObject private var personal = Personalization.shared
+    private struct SearchReview {
+        let question: String
+        let provider: AIProviderConfiguration
+    }
+    @State private var review: SearchReview?
 
     var body: some View {
         let provider = center.configuration()
         VStack(spacing: 12) {
-            if center.inputs.isEmpty { dropArea } else { sourceList }
-            sourceControls
+            if center.inputs.isEmpty && center.workflow == .research {
+                VStack(spacing: 9) {
+                    Image(systemName: "books.vertical").font(.title).foregroundStyle(CaelvyrTheme.violet)
+                    Text("Deep Research").font(.headline)
+                    Text("Compare public excerpts in a cited report. Use a short topic without personal information.")
+                        .font(.callout).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                }.padding(22).frame(maxWidth: .infinity, maxHeight: .infinity).orbitCard()
+            } else if center.inputs.isEmpty { dropArea } else { sourceList }
+            if center.workflow != .research || !center.inputs.isEmpty { sourceControls }
             promptEditor(provider)
             Text(disclosure(provider))
                 .font(.caption).foregroundStyle(CaelvyrTheme.secondaryInk).lineLimit(2)
         }
         .popover(item: $preview) { OrbitPreview(item: $0) }
+        .confirmationDialog("Search public sources?", isPresented: Binding(get: { review != nil },
+                            set: { if !$0 { review = nil } }), presenting: review) { proposed in
+            Button("Search and prepare report") {
+                guard center.question == proposed.question, center.workflow == .research else {
+                    center.notice = "The query changed. Review it again."; return
+                }
+                center.submit(provider: proposed.provider)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { proposed in
+            Text("Send this query to Vaeltrio, Crossref and English Wikipedia, then send it and the public excerpts to \(proposed.provider.destination)?\n\n\(proposed.question)")
+        }
+        .task { await account.refreshOverviewIfNeeded() }
     }
 
     private func disclosure(_ provider: AIProviderConfiguration) -> String {
+        if center.workflow == .research { return "Query to Vaeltrio, Crossref and Wikipedia · Excerpts to " + provider.destination }
         var text = "Sends prompt"
+        if center.workflow == .batch { text = "One request per file" }
+        if center.workflow == .compare { text = "Two requests" }
+        if center.workflow == .custom { text += " + Agent instructions" }
         if !center.inputs.isEmpty { text += " + names and text" }
         if !center.preferences.isEmpty { text += " + instructions" }
         return text + " to " + provider.destination + " · Saved on this Mac"
@@ -169,24 +200,52 @@ private struct OrbitComposer: View {
     }
 
     private var routingMenu: some View {
-        let prefix = center.mode == nil ? "Auto · " : ""
         return Menu {
-            Button("Auto") { center.mode = nil }
-            ForEach(NovaMode.allCases) { mode in Button(mode.title) { center.mode = mode } }
+            Button("Auto") { center.select(nil) }
+            ForEach(NovaMode.allCases) { mode in Button(mode.title) { center.select(mode) } }
+            if center.tier() >= .pro {
+                Divider()
+                Button("Deep Research") { center.select(.thinker, workflow: .research) }
+                Button("Batch documents") { center.select(.thinker, workflow: .batch) }
+                if center.canCompare { Button("Compare Rapid and Precision") { center.select(nil, workflow: .compare) } }
+                Divider()
+                Text("Custom Agents")
+                if center.agents.isEmpty { Text("Create in Preferences → Personalization") }
+                ForEach(center.agents) { agent in
+                    Button(agent.name) { center.select(.csAgent, workflow: .custom, agent: agent.id) }
+                }
+            }
         } label: {
-            Text(prefix + center.route.providerModelKey.capitalized)
-        }.fixedSize().menuStyle(.borderlessButton)
+            Text(selectedLabel).lineLimit(1)
+        }.frame(maxWidth: 175, alignment: .leading).menuStyle(.borderlessButton)
+    }
+
+    private var selectedLabel: String {
+        if center.workflow == .custom, let agent = center.agents.first(where: { $0.id == center.agentID }) { return agent.name }
+        return center.workflow?.rawValue ?? ((center.mode == nil ? "Auto · " : "") + center.route.providerModelKey.capitalized)
+    }
+
+    private var runTitle: String {
+        switch center.workflow {
+        case .research: return "Review search…"
+        case .batch: return "Run \(center.inputs.count) tasks"
+        case .compare: return "Run 2 tasks"
+        default: return "Run in background"
+        }
     }
 
     private func promptEditor(_ provider: AIProviderConfiguration) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            TextField(center.suggestion.isEmpty ? "What should I do?" : center.suggestion, text: $center.prompt, axis: .vertical)
+            TextField(center.workflow == .research ? "Public topic, e.g. Olympus Mons on Mars" : center.suggestion.isEmpty ? "What should I do?" : center.suggestion, text: $center.prompt, axis: .vertical)
                 .textFieldStyle(.plain).font(.system(size: 14)).lineLimit(2...4)
                 .onChange(of: center.prompt) { if $0.count > 3000 { center.prompt = String($0.prefix(3000)) } }
             HStack {
                 routingMenu
                 Spacer()
-                OrbitAction("Run in background") { center.submit(provider: provider) }
+                OrbitAction(runTitle) {
+                    if center.workflow == .research && center.inputs.isEmpty { review = SearchReview(question: center.question, provider: provider) }
+                    else { center.submit(provider: provider) }
+                }
                     .disabled(center.question.isEmpty || center.reading)
             }
         }.orbitCard()
@@ -232,7 +291,7 @@ private struct OrbitTasks: View {
                                 Image(systemName: job.isLocal ? "folder" : "bubble.left")
                                     .foregroundStyle(CaelvyrTheme.deepViolet)
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(job.prompt).lineLimit(1).fontWeight(.medium)
+                                    Text(job.title).lineLimit(1).fontWeight(.medium)
                                     Text(job.destination).lineLimit(1).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
@@ -269,8 +328,19 @@ private struct OrbitDetail: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(job.prompt).font(.headline).textSelection(.enabled)
                     Text(job.destination + (job.isLocal ? "" : " · " + job.mode.title)).font(.caption).foregroundStyle(.secondary)
-                    if !job.inputs.isEmpty || !job.instructions.isEmpty {
+                    if let sources = job.sources {
+                        DisclosureGroup("Public excerpts") {
+                            ForEach(sources.indices, id: \.self) { n in
+                                Text("[\(n + 1)] " + sources[n].title + "\n" + sources[n].excerpt)
+                                    .font(.caption).textSelection(.enabled)
+                            }
+                        }
+                    }
+                    if !job.inputs.isEmpty || !job.instructions.isEmpty || job.profile != nil {
                         DisclosureGroup("Request details") {
+                            if let profile = job.profile {
+                                Text(profile.name + "\n" + profile.instructions).font(.caption)
+                            }
                             ForEach(job.inputs) { item in Button(item.name) { preview = item } }
                             if !job.instructions.isEmpty { Text(job.instructions).font(.caption) }
                         }

@@ -9,7 +9,7 @@ enum NovaNetworkSession {
     /// and a chat request to overlap; HTTP/2 can multiplex them on the same connection.
     static let shared: URLSession = {
         let configuration = URLSessionConfiguration.default
-        configuration.httpMaximumConnectionsPerHost = 2
+        configuration.httpMaximumConnectionsPerHost = 4
         return URLSession(configuration: configuration, delegate: metricsDelegate, delegateQueue: nil)
     }()
 }
@@ -108,6 +108,7 @@ final class NovaAPIClient {
         configuration: AIProviderConfiguration,
         mode: NovaMode = .fast,
         enableAgentTools: Bool = true,
+        allowedTools: Set<String>? = nil,
         studyImage: Data? = nil,
         media: ChatMedia? = nil,
         onCloudExtraction: (@MainActor () -> Void)? = nil,
@@ -145,7 +146,7 @@ final class NovaAPIClient {
                 throw NovaAPIError.providerConfiguration("Sign in to use Caelvyr Cloud.")
             }
             if enableAgentTools && mode.providerModelKey == "agent" {
-                try await streamCloudAgent(messages, accessToken, computer, composerQuestion, onPlan, onToolApproval, onToolActivity, emit)
+                try await streamCloudAgent(messages, accessToken, computer, allowedTools, composerQuestion, onPlan, onToolApproval, onToolActivity, emit)
                 finishPlan()
             } else {
                 try await streamV8(messages: messages, accessToken: accessToken, media: media, onCloudExtraction: onCloudExtraction, onText: onText)
@@ -157,6 +158,7 @@ final class NovaAPIClient {
                 messages: messages,
                 configuration: configuration,
                 computer: computer,
+                allowedTools: allowedTools,
                 onToolApproval: onToolApproval,
                 onToolActivity: onToolActivity,
                 onText: emit
@@ -446,6 +448,7 @@ final class NovaAPIClient {
     // this turn's marker can open a local approval card. Normal prose streams immediately.
     private func streamCloudAgent(
         _ messages: [NovaAPIMessage], _ token: String, _ computer: ComputerUse?,
+        _ allowedTools: Set<String>?,
         _ composerQuestion: String?,
         _ onPlan: (@MainActor ([AgentRun.TaskItem]) -> Void)?,
         _ approve: @escaping @MainActor (AgentToolApprovalRequest) async -> AgentToolApprovalDecision,
@@ -537,7 +540,7 @@ final class NovaAPIClient {
         for round in 0...limit {
             try Task.checkCancellation()
             let marker = "DESKTOP_" + UUID().uuidString
-            let ready = round < limit && !finished && !planOnly
+            let ready = round < limit && !finished && !planOnly && allowedTools?.isEmpty != true
             let instruction = planOnly
                 ? " Complete this self-contained plan in one response. Start with CAELVYR_PLAN followed by a space and a compact JSON array of two to four [\"reply\",\"step title\"] pairs on one line. Then give the complete answer on the next line. Do not call tools."
                 : ready ? """
@@ -553,7 +556,9 @@ final class NovaAPIClient {
                 var reply = CloudDesktopReply()
                 let context = ready ? first.content : base
                 let request = [NovaAPIMessage(role: first.role, content: context + "\n" + instruction + searchInstruction)] + history
-                try await streamV8(messages: request, accessToken: token, planOnly: planOnly) { chunk in
+                // The single-response path disables server plugins for restricted profiles.
+                try await streamV8(messages: request, accessToken: token, planOnly: planOnly,
+                                   replyStyle: allowedTools == nil ? nil : .plain) { chunk in
                     if let visible = reply.consume(chunk) { emit(visible) }
                 }
                 try Task.checkCancellation()
@@ -569,6 +574,9 @@ final class NovaAPIClient {
                 }
                 name = tool
                 args = arguments
+            }
+            guard allowedTools?.contains(name) != false else {
+                throw ToolIssue("The Agent requested a tool outside its profile. Nothing ran.")
             }
             let localHomepage = round == 0 && direct != nil && name == "web_search"
                 && composerQuestion.map(AgentSearch.homepageOnly) == true
@@ -649,6 +657,7 @@ final class NovaAPIClient {
         messages: [NovaAPIMessage],
         configuration: AIProviderConfiguration,
         computer: ComputerUse?,
+        allowedTools: Set<String>?,
         onToolApproval: @escaping @MainActor (AgentToolApprovalRequest) async -> AgentToolApprovalDecision,
         onToolActivity: @escaping @MainActor (AgentToolActivity) -> Void,
         onText: @escaping @MainActor (String) -> Void
@@ -670,6 +679,13 @@ final class NovaAPIClient {
                 tools.append(Self.toolDefinition("web_search", description: "Search the public web using Vaeltrio. Prefer terms typed by the user. Cite returned links.", properties: ["query": ["type":"string"]], required: ["query"]))
             }
             if computer.pointerEnabled { tools += Self.pointerDefinitions(allApps: computer.allApps) }
+        }
+        if let allowedTools {
+            tools = tools.filter { definition in
+                guard let function = definition["function"] as? [String: Any],
+                      let name = function["name"] as? String else { return false }
+                return allowedTools.contains(name)
+            }
         }
         var conversation: [[String: Any]] = messages.enumerated().map { index, message in
             ["role": index == 0 && message.role == "assistant" ? "system" : message.role, "content": message.content]
@@ -708,6 +724,9 @@ final class NovaAPIClient {
             ])
 
             for call in completion.toolCalls {
+                guard allowedTools?.contains(call.name) != false else {
+                    throw ToolIssue("The Agent requested a tool outside its profile. No such action ran.")
+                }
                 guard usedToolCount < callLimit else {
                     conversation.append(["role": "tool", "tool_call_id": call.id, "name": call.name, "content": "Caelvyr reached the tool-call limit for this reply. Continue using the results already available."])
                     continue

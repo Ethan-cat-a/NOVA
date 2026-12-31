@@ -1569,6 +1569,7 @@ private struct UpdaterPreferencesView: View {
                     set: { panelState.setLaunchAtLogin($0) }
                 ))
                 PerformanceDetails(stats: .shared)
+                PerkSettingsRow()
                 if let error = panelState.launchLoginError {
                     Text(error)
                         .font(.caption)

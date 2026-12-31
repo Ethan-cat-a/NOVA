@@ -241,6 +241,7 @@ struct ChatThread: Codable, Identifiable {
     var mode: NovaMode = .fast
     var messages: [ChatMessage] = []
     var updatedAt: Date = Date()
+    var decoration: ChatDecoration? = nil
 }
 
 struct NovaAPIMessage: Codable {

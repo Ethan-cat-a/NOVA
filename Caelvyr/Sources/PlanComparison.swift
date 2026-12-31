@@ -51,6 +51,7 @@ struct PlanComparison: View {
     let catalog: CloudStorefront?
     let busy: Bool
     let activated: CloudPlan?
+    var animateEntrance = true
     let select: (CloudPlan) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
@@ -81,7 +82,7 @@ struct PlanComparison: View {
             }
             layout {
                 ForEach(Array(CloudPlan.allCases.enumerated()), id: \.element) { index, plan in
-                    let visible = reduceMotion || appeared
+                    let visible = !animateEntrance || reduceMotion || appeared
                     PlanCard(plan: plan, offer: audience.offer(for: plan, catalog: catalog),
                              compact: compact, busy: busy) { select(plan) }
                         .opacity(visible ? 1 : 0)
@@ -122,7 +123,7 @@ private struct PlanCard: View {
                         title
                         price
                     }
-                    .frame(width: 88, alignment: .leading)
+                    .frame(width: 98, alignment: .leading)
                     .overlay(alignment: .trailing) {
                         PlanPlanet(plan: plan, lifted: moving)
                             .scaleEffect(0.35).frame(width: 35, height: 40)
@@ -171,9 +172,24 @@ private struct PlanCard: View {
         .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.8), value: hovered)
     }
 
+    @State private var details = false
     private var title: some View {
-        Text(plan.title).font(.system(size: compact ? 16 : 21, weight: .bold, design: .rounded))
-            .foregroundStyle(plus ? CaelvyrTheme.deepViolet : ink)
+        HStack(spacing: 4) {
+            Text(plan.title).font(.system(size: compact ? 16 : 21, weight: .bold, design: .rounded))
+                .foregroundStyle(plus ? CaelvyrTheme.deepViolet : ink)
+            if plus || pro {
+                Button { details = true } label: { Image(systemName: "info.circle").font(.caption) }
+                    .buttonStyle(.plain).accessibilityLabel("Show all " + plan.title + " perks")
+                    .popover(isPresented: $details) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(plan.title + " on Mac").font(.headline)
+                            Text("Personalities, chat folders, icons, themes, backgrounds and an animated usage bar.")
+                            if pro { Text("Also includes Prismatic, custom Agents, Deep Research and batch documents in Orbit.") }
+                            Text("Open Preferences → Personalization to get started.").foregroundStyle(.secondary)
+                        }.font(.callout).frame(width: 240, alignment: .leading).padding(16).foregroundStyle(.primary)
+                    }
+            }
+        }
     }
 
     private var price: some View {

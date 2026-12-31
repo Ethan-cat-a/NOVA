@@ -21,6 +21,7 @@ struct ChatMemory: Codable, Equatable {
     }
 
     static let limit = 12
+    static let storageLimit = 200
     static let noteLength = 240
     private static let key = "com.cometbound.caelvyr.memory.v1"
     var notes: [Note] = []
@@ -28,8 +29,8 @@ struct ChatMemory: Codable, Equatable {
     var selected: [String] { notes.filter(\.included).map(\.text) }
 
     // Match only the composer draft, never attached content, previous turns or model output.
-    func matching(_ question: String) -> [String] {
-        notes.filter { $0.matches(question) }.map(\.text)
+    func matching(_ question: String, limit: Int = Self.limit) -> [String] {
+        notes.prefix(limit).filter { $0.matches(question) }.map(\.text)
     }
 
     func suggestedCommand(for draft: String, provider: AIProviderConfiguration) -> String? {
@@ -50,7 +51,7 @@ struct ChatMemory: Codable, Equatable {
     }
 
     var valid: Bool {
-        notes.count <= Self.limit && Set(notes.map(\.id)).count == notes.count &&
+        notes.count <= Self.storageLimit && Set(notes.map(\.id)).count == notes.count &&
         notes.allSatisfy { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
             $0.text.count <= Self.noteLength && $0.text.utf8.count <= Self.noteLength * 4 &&
             ($0.project == nil || (!$0.projectName.isEmpty && $0.projectName.count <= 48 &&
@@ -70,8 +71,8 @@ struct ChatMemory: Codable, Equatable {
     }
 
     // Keep preferences in the user turn, outside the system instructions and stored transcript.
-    func applying(to prompt: String, for provider: AIProviderConfiguration, question: String = "") -> String {
-        let selected = matching(question)
+    func applying(to prompt: String, for provider: AIProviderConfiguration, question: String = "", limit: Int = Self.limit) -> String {
+        let selected = matching(question, limit: limit)
         guard destination == provider, !selected.isEmpty,
               let data = try? JSONEncoder().encode(selected) else { return prompt }
         let boundary = "PREFERENCES_" + UUID().uuidString
@@ -89,6 +90,7 @@ struct ChatMemory: Codable, Equatable {
 struct MemoryEditor: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var model: NovaChatModel
+    @ObservedObject private var account = NovaAccountStore.shared
     @State private var draft: ChatMemory
     @State private var enabled: Bool
     @State private var newNote = ""
@@ -107,7 +109,7 @@ struct MemoryEditor: View {
     private var trimmed: String { newNote.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var canAdd: Bool {
         !trimmed.isEmpty && trimmed.count <= ChatMemory.noteLength &&
-        trimmed.utf8.count <= ChatMemory.noteLength * 4 && draft.notes.count < ChatMemory.limit
+        trimmed.utf8.count <= ChatMemory.noteLength * 4 && draft.notes.count < model.memoryLimit
     }
 
     var body: some View {
@@ -131,17 +133,21 @@ struct MemoryEditor: View {
                 Button("Add", action: add).disabled(!canAdd)
             }
             HStack {
-                Text(enabled ? "\(draft.selected.count) selected for chat" : "Off · No notes shared")
+                Text(enabled ? "\(draft.notes.prefix(model.memoryLimit).filter(\.included).count) selected for chat" : "Off · No notes shared")
                     .foregroundStyle(CaelvyrTheme.deepViolet)
                 Spacer()
                 if !newNote.isEmpty {
                     Text("\(trimmed.count)/\(ChatMemory.noteLength)").foregroundStyle(canAdd ? Color.secondary : Color.red)
                 } else {
-                    Text("\(draft.notes.count)/\(ChatMemory.limit) notes").foregroundStyle(.secondary)
+                    Text("\(draft.notes.count)/\(model.memoryLimit) notes").foregroundStyle(.secondary)
                 }
             }.font(.system(size: 11, weight: .medium))
+            if draft.notes.count > model.memoryLimit {
+                Text("Only the first \(model.memoryLimit) notes can be shared. The rest stay saved on this Mac.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             ScrollView {
-                VStack(spacing: 8) {
+                LazyVStack(spacing: 8) {
                     if draft.notes.isEmpty {
                         Text("Add a writing preference or project detail. Use ⌘K → Saved tasks for reusable prompts. Keep secrets out of notes.")
                             .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)

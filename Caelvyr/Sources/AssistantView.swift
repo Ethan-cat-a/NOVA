@@ -102,7 +102,14 @@ struct AssistantView: View {
     @StateObject private var accountStore = NovaAccountStore.shared
     @StateObject private var documentLibrary = DocumentLibraryStore.shared
 
-    private let accent = CaelvyrTheme.deepViolet
+    @ObservedObject private var personal = Personalization.shared
+    @State private var styling: ChatThread?
+    @State private var folderFilter: String?
+    private var palette: ChatPalette {
+        let theme = personal.value.theme
+        return theme.allowed(accountStore.perks) ? theme : .classic
+    }
+    private var accent: Color { palette.accent }
     private let ink = Color.primary
     private let muted = CaelvyrTheme.secondaryInk
     private let selectedTextDefaultPrompt = "Explain this selected text in plain language, define key terms, and give one short example."
@@ -227,6 +234,8 @@ struct AssistantView: View {
                     state.isSearchingDocumentLibrary || state.isPreparingProjectPatch || state.wordDraftReview != nil
             }
         }
+        .sheet(item: $styling) { ChatStyleEditor(model: model, thread: $0) }
+        .onChange(of: accountStore.perks) { if $0 == .free { folderFilter = nil } }
         .onDisappear { streamingAutoScroll.cancel(); isUserScrollingConversation = false }
         .fileImporter(
             isPresented: $viewState.showsContextImporter,
@@ -373,8 +382,9 @@ struct AssistantView: View {
 
     private var matchingWorkspaceThreads: [ChatThread] {
         let query = workspaceSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return model.threads }
-        return model.threads.filter { thread in
+        let visible = folderFilter.map { name in model.threads.filter { $0.decoration?.folder == name } } ?? model.threads
+        guard !query.isEmpty else { return visible }
+        return visible.filter { thread in
             thread.title.localizedCaseInsensitiveContains(query)
                 || thread.messages.contains { message in
                     (message.displayContent ?? message.content).localizedCaseInsensitiveContains(query)
@@ -689,14 +699,17 @@ struct AssistantView: View {
             .padding(.horizontal, 4)
             .padding(.top, 4)
 
-            Button { model.newChat() } label: {
+            Button { folderFilter = nil; model.newChat() } label: {
                 Label("New chat", systemImage: "square.and.pencil")
                     .font(.system(size: 12, weight: .semibold))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 19)
                     .padding(.vertical, 11)
+                    .foregroundStyle(.white)
+                    .background(PerkGradient(palette: palette, animated: palette == .prism)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)))
             }
-            .buttonStyle(SendActionStyle(shape: RoundedRectangle(cornerRadius: 18, style: .continuous)))
+            .buttonStyle(.plain)
             .accessibilityLabel("Start a new chat")
 
             HStack(spacing: 7) {
@@ -712,10 +725,18 @@ struct AssistantView: View {
             .overlay(RoundedRectangle(cornerRadius: 13).stroke(CaelvyrTheme.rule, lineWidth: 1))
 
             HStack {
-                Text("RECENT CHATS")
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(0.8)
-                    .foregroundStyle(accent)
+                if accountStore.perks >= .plus && (!model.folders.isEmpty || folderFilter != nil) {
+                    Menu {
+                        Button("All chats") { folderFilter = nil }
+                        ForEach(model.folders, id: \.self) { folder in
+                            Button(folder) { folderFilter = folder }
+                        }
+                    } label: {
+                        Label(folderFilter ?? "All chats", systemImage: "folder").lineLimit(1)
+                    }.menuStyle(.borderlessButton)
+                } else {
+                    Text("RECENT CHATS").font(.system(size: 10, weight: .bold)).tracking(0.8).foregroundStyle(accent)
+                }
                 Spacer()
                 Text("\(matchingWorkspaceThreads.count)")
                     .font(.system(size: 9, weight: .medium))
@@ -870,16 +891,18 @@ struct AssistantView: View {
         }
         .padding(14)
         .frame(width: 250)
-        .background(LinearGradient(colors: [CaelvyrTheme.lavender.opacity(0.68), .white, CaelvyrTheme.control],
+        .background(LinearGradient(colors: [palette == .classic ? CaelvyrTheme.lavender.opacity(0.68) : accent.opacity(0.12),
+                                            .white, palette == .classic ? CaelvyrTheme.control : accent.opacity(0.04)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 
     private func workspaceThreadRow(_ thread: ChatThread) -> some View {
         Button { model.switchThread(thread.id) } label: {
             HStack(alignment: .top, spacing: 8) {
-                Image(systemName: thread.id == model.activeThreadID ? "checkmark.circle.fill" : "bubble.left")
+                Image(systemName: (accountStore.perks >= .plus ? thread.decoration?.symbol : nil) ??
+                      (thread.id == model.activeThreadID ? "checkmark.circle.fill" : "bubble.left"))
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(thread.id == model.activeThreadID ? CaelvyrTheme.violet : muted)
+                    .foregroundStyle(thread.id == model.activeThreadID ? accent : muted)
                     .frame(width: 15)
                     .padding(.top, 2)
 
@@ -899,12 +922,13 @@ struct AssistantView: View {
             .padding(.vertical, 7)
             .contentShape(RoundedRectangle(cornerRadius: 13))
             .background(
-                thread.id == model.activeThreadID ? CaelvyrTheme.lavender : Color.clear,
+                thread.id == model.activeThreadID ? (palette == .classic ? CaelvyrTheme.lavender : accent.opacity(0.12)) : Color.clear,
                 in: RoundedRectangle(cornerRadius: 13)
             )
         }
         .buttonStyle(.plain)
         .contextMenu {
+            if accountStore.perks >= .plus { Button("Customize chat…") { styling = thread } }
             Button("Rename…") {
                 renameTitle = thread.title
                 renameRequest = thread
@@ -1094,6 +1118,9 @@ struct AssistantView: View {
                 }
                 Divider()
                 Toggle("Launch at Login", isOn: Binding(get: { panelState.launchAtLogin }, set: { panelState.setLaunchAtLogin($0) }))
+                if accountStore.perks >= .plus {
+                    Button("Customize chat…") { styling = model.currentThread }
+                }
                 Button { onShowPreferences() } label: { Label("Preferences…", systemImage: "slider.horizontal.3") }
                 Button(action: onTogglePresentation) {
                     Label(
@@ -1211,6 +1238,19 @@ struct AssistantView: View {
                 }
                 .help(mode.subtitle)
             }
+            if accountStore.perks >= .plus {
+                let styles = personal.value.profiles.filter { !$0.agent && $0.available(accountStore.perks, model.memoryProvider) }
+                let selected = personal.value.selected(accountStore.perks, model.memoryProvider)
+                Divider()
+                Menu("Personality · " + (selected?.name ?? "Default")) {
+                    Button("Default") { personal.update { $0.personality = nil } }
+                    ForEach(styles) { style in
+                        Button(style.name) { personal.update { $0.personality = style.id } }
+                    }
+                    Divider()
+                    Button("Manage in Preferences…") { onShowPreferences() }
+                }
+            }
         } label: {
             ModeLabel(mode: model.currentMode)
         }
@@ -1308,8 +1348,12 @@ struct AssistantView: View {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.primary.opacity(0.10))
-                    Capsule()
-                        .fill(percent >= 90 ? Color.orange : accent)
+                    Group {
+                        if percent >= 90 { Capsule().fill(Color.orange) }
+                        else if accountStore.perks >= .plus {
+                            PerkGradient(palette: palette == .prism ? .prism : .lavender, animated: true).clipShape(Capsule())
+                        } else { Capsule().fill(accent) }
+                    }
                         .frame(width: geometry.size.width * CGFloat(percent) / 100)
                         .animation(.easeOut(duration: 0.24), value: percent)
                 }
@@ -1358,6 +1402,7 @@ struct AssistantView: View {
                             ForEach(model.currentThread.messages) { message in
                                 MessageBubble(
                                     message: message,
+                                    palette: palette,
                                     accent: accent,
                                     isStreaming: model.streamingMessageID == message.id,
                                     streamBuffer: model.responseStreamBuffer(for: message.id),
@@ -1480,8 +1525,8 @@ struct AssistantView: View {
                 }
             }
         }
-            // Keep the conversation canvas consistent with the rest of the panel.
-            .background(CaelvyrTheme.canvas)
+            .background(ConversationBackdrop(palette: palette, background:
+                accountStore.perks >= .plus ? (model.currentThread.decoration?.background ?? "Theme") : "Theme"))
     }
 
     private func updateConversationScrollPosition() {
@@ -2455,7 +2500,7 @@ struct AssistantView: View {
                 Spacer()
                 if model.memoryCount > 0 {
                     Button { showsMemory = true } label: {
-                        Label(model.skipNextMemory ? "Memory paused" : "Memory · \(model.memory.matching(model.input).count)", systemImage: "brain")
+                        Label(model.skipNextMemory ? "Memory paused" : "Memory · \(model.matchingNotes(model.input).count)", systemImage: "brain")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(model.skipNextMemory ? Color.secondary : CaelvyrTheme.deepViolet)
                     }
@@ -3598,6 +3643,7 @@ private final class ConversationScrollObserverView: NSView {
 
 private struct MessageBubble: View {
     let message: ChatMessage
+    let palette: ChatPalette
     let accent: Color
     let isStreaming: Bool
     let streamBuffer: NovaResponseStreamBuffer?
@@ -3794,7 +3840,7 @@ private struct MessageBubble: View {
             .background {
                 let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
                 if isUser {
-                    shape.fill(CaelvyrTheme.action)
+                    shape.fill(palette.bubble)
                 } else {
                     shape.fill(CaelvyrTheme.wash)
                         .overlay(shape.strokeBorder(CaelvyrTheme.rule))

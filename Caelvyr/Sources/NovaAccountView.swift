@@ -233,8 +233,18 @@ struct NovaAccountView: View {
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .monospacedDigit()
             }
-            ProgressView(value: Double(percentage), total: 100)
-                .tint(percentage >= 90 ? .orange : CaelvyrTheme.deepViolet)
+            if store.perks >= .plus && percentage < 90 {
+                GeometryReader { bounds in
+                    Capsule().fill(CaelvyrTheme.lavender)
+                        .overlay(alignment: .leading) {
+                            PerkGradient(palette: .lavender, animated: true)
+                                .frame(width: bounds.size.width * CGFloat(percentage) / 100).clipShape(Capsule())
+                        }
+                }.frame(height: 5).accessibilityHidden(true)
+            } else {
+                ProgressView(value: Double(percentage), total: 100)
+                    .tint(percentage >= 90 ? .orange : CaelvyrTheme.deepViolet)
+            }
             Text(resetAt.map { "Next usage expires \(relativeResetText($0))" } ?? "No recent usage")
                 .font(.system(size: 9)).foregroundStyle(.secondary)
         }

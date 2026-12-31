@@ -38,6 +38,7 @@ struct Reliability {
         try await testGitSummary()
         try await ClipboardTests.run()
         try await OrbitTests.run()
+        try await PerkTests.run()
         try await CaptureTests.run()
         for granted in [false, true] {
             for explicit in [false, true] {
