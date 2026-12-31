@@ -1,8 +1,10 @@
 # Caelvyr Product Ideas
 
-Updated December 30, 2026. Ideas below may change as people try the app.
+Updated December 31, 2026. Ideas below may change as people try the app.
 
 ## Everyday desktop assistant
+
+[Caelvyr 5.1.6 for Mac](Caelvyr/RELEASE_NOTES_v5.1.6.md) puts **Plans & billing** in the chat header. Compare Free, Plus and Pro before signing in, resume a pending Alipay checkout or check recent orders in **History**. In the drawer, click **Plans**.
 
 [Caelvyr 5.1.5 for Mac](Caelvyr/RELEASE_NOTES_v5.1.5.md) adds Alipay checkout in **Account → Plans**. Plus costs ¥1 and Pro costs ¥10 for one calendar month. Neither plan renews automatically. Free and Owner access continue as before.
 

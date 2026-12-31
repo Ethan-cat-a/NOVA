@@ -7,24 +7,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.1.5</title>
-      <pubDate>Wed, 30 Dec 2026 14:31:54 GMT</pubDate>
-      <sparkle:version>111</sparkle:version>
-      <sparkle:shortVersionString>5.1.5</sparkle:shortVersionString>
+      <title>Version 5.1.6</title>
+      <pubDate>Thu, 31 Dec 2026 03:07:33 GMT</pubDate>
+      <sparkle:version>112</sparkle:version>
+      <sparkle:shortVersionString>5.1.6</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.1.5.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.1.6.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Buy a cloud plan from your Mac. Sign in with a verified account, open Account → Plans, choose Plus or Pro and scan the QR code with Alipay. Check the merchant and price before paying.
-• Plus costs ¥1 and doubles Free’s five-hour and weekly allowances. Rapid and Precision can give longer replies.
-• Pro costs ¥10 and gives you 10× Free’s weekly allowance with no five-hour cap. Rapid, Precision and Agent can give longer replies.
-• Check payment status in Plans or review Recent checkouts. If you already paid, refresh before trying again. Your next cloud chat also checks for a pending payment.
-
-Each purchase lasts one calendar month and does not renew automatically. Free stays available. Owner access remains unlimited. Short anti-spam limits still apply.
+• Compare plans from chat. Open Plans & billing in the window header or Plans in the side drawer. You can also search for billing with ⌘K.
+• Browse before signing in. See Free, Plus (¥1) and Pro (¥10) together. Sign in to return to the comparison, then choose a plan to open Alipay. Each purchase covers one calendar month with no automatic renewal.
+• Track a payment. Return from the QR code to check status, resume a pending checkout or review recent orders in History. Caelvyr confirms access after verification. If you’ve paid, refresh before trying again.
+• Reduce Motion in macOS turns off card movement and hover animations.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.5/Caelvyr-5.1.5.zip" length="11301832" type="application/octet-stream" sparkle:edSignature="f8jncEM72slA3DLw8Q//lIR358UPI/xsvtDqTcNelhEDtCx5VZEx1t0C/3IdqdB3NtuJfapbpQMT7HN8bqKpBQ=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.6/Caelvyr-5.1.6.zip" length="11544790" type="application/octet-stream" sparkle:edSignature="Emjd3Ql3Mc1Heafqpz6n25Z3L+wqnAZpzWNlYy86bbtZv/5zlPz1W1gqWM9RvymQlv+RNphUgXBBXQiTBPmKBw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: z9FJnZdjYySOw5iKhSRCqBHXYF0CYwnpMQ5BIJZUYYaho9U2QefVx8tUHWdF0ID96aO+XSRxLRtp+f6CBkiwDw==
-length: 2165
+edSignature: Oaq/xZEiHeVHfTUD5pZeyHPSTu5XQ1eL97MfBSnMbuQCNx5r5L+zSUwxoRXFMpmJxh+PMi+KyFefvPwVTVBjBw==
+length: 2032
 -->
