@@ -7,22 +7,23 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Caelvyr software updates</description>
     <language>en</language>
     <item>
-      <title>Version 5.1.6</title>
-      <pubDate>Thu, 31 Dec 2026 03:07:33 GMT</pubDate>
-      <sparkle:version>112</sparkle:version>
-      <sparkle:shortVersionString>5.1.6</sparkle:shortVersionString>
+      <title>Version 5.2.0</title>
+      <pubDate>Thu, 31 Dec 2026 05:08:17 GMT</pubDate>
+      <sparkle:version>113</sparkle:version>
+      <sparkle:shortVersionString>5.2.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.1.6.md</sparkle:fullReleaseNotesLink>
+      <sparkle:fullReleaseNotesLink>https://github.com/Ethan-cat-a/NOVA/blob/main/Caelvyr/RELEASE_NOTES_v5.2.0.md</sparkle:fullReleaseNotesLink>
       <description sparkle:descriptionFormat="plain-text"><![CDATA[
-• Compare plans from chat. Open Plans & billing in the window header or Plans in the side drawer. You can also search for billing with ⌘K.
-• Browse before signing in. See Free, Plus (¥1) and Pro (¥10) together. Sign in to return to the comparison, then choose a plan to open Alipay. Each purchase covers one calendar month with no automatic renewal.
-• Track a payment. Return from the QR code to check status, resume a pending checkout or review recent orders in History. Caelvyr confirms access after verification. If you’ve paid, refresh before trying again.
-• Reduce Motion in macOS turns off card movement and hover animations.
+• Plus adds four chat themes, named writing styles, chat folders, icons and backgrounds. Open Preferences → Personalization to get started. Plus now stores 50 memory notes.
+• Pro includes Plus and adds Prismatic, 200 notes and up to four simultaneous Orbit jobs. Choose Batch documents in Orbit’s mode menu to process up to eight sources separately.
+• Custom Agents in Pro can request tools you select. Each call waits for your approval. Deep Research compares public excerpts and gives you the sources to check.
+• Owner includes all perks and an optional early preview of Rapid and Precision working side by side in the task list.
+• Free keeps its existing features. Prices, renewal terms and cloud allowances are unchanged. Paid preferences stay on this Mac after expiry.
       ]]></description>
-      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.1.6/Caelvyr-5.1.6.zip" length="11544790" type="application/octet-stream" sparkle:edSignature="Emjd3Ql3Mc1Heafqpz6n25Z3L+wqnAZpzWNlYy86bbtZv/5zlPz1W1gqWM9RvymQlv+RNphUgXBBXQiTBPmKBw=="></enclosure>
+      <enclosure url="https://github.com/Ethan-cat-a/NOVA/releases/download/v5.2.0/Caelvyr-5.2.0.zip" length="12068361" type="application/octet-stream" sparkle:edSignature="mjuSxlSEPuGayxe8VMT+Y0oRzMIjkq+e1Ck8jVFOldtwFiquFmw8r0ZLaSuVOfXSsT90+yAe0r13i9zlgha+Cg=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: Oaq/xZEiHeVHfTUD5pZeyHPSTu5XQ1eL97MfBSnMbuQCNx5r5L+zSUwxoRXFMpmJxh+PMi+KyFefvPwVTVBjBw==
-length: 2032
+edSignature: IVeqee3qsVfPUi9s2enGC8U6lwWAW0WM9QEArwflPDreU990AT8roY3hQjX5N4mVAqm+dBKnBdqqCyiTcyc+BA==
+length: 2174
 -->
