@@ -24,10 +24,12 @@ struct NovaAccountView: View {
     @State private var showsExistingAccountOptions = true
     @State private var ownerBarShimmers = false
     @State private var isRefillActionInProgress = false
+    let compact: Bool
     @State private var showsPlans = false
     @State private var generatedRefillCode: String?
 
-    init(store: NovaAccountStore) {
+    init(store: NovaAccountStore, compact: Bool) {
+        self.compact = compact
         self.store = store
         _form = StateObject(wrappedValue: NovaAccountForm(email: store.email ?? ""))
     }
@@ -44,6 +46,10 @@ struct NovaAccountView: View {
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
+                PlansButton(compact: true) { showsPlans = true }
+            }
+            .sheet(isPresented: $showsPlans) {
+                CloudPlansView(store: store, compact: compact)
             }
 
             if store.hasSession {
@@ -65,9 +71,6 @@ struct NovaAccountView: View {
                                   (store.hasVerifiedCreditBalance ? "Caelvyr \(store.cloudPlan.title)" : "Usage"),
                                   systemImage: store.isOwner ? "star.circle.fill" : "checkmark.seal.fill")
                             Spacer()
-                            Button("Plans") { showsPlans = true }
-                                .buttonStyle(.plain)
-                                .popover(isPresented: $showsPlans) { CloudPlansView(store: store) }
                         }
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(CaelvyrTheme.deepViolet)
@@ -124,7 +127,7 @@ struct NovaAccountView: View {
                     ownerCodeSection
                     refillCodeSection
                     if store.isGuest {
-                        DisclosureGroup("Restore owner access across devices", isExpanded: $showsExistingAccountOptions) {
+                        DisclosureGroup("Sign in to Caelvyr", isExpanded: $showsExistingAccountOptions) {
                             existingAccountSection
                                 .padding(.top, 8)
                         }
@@ -205,43 +208,19 @@ struct NovaAccountView: View {
             else { await store.refreshOwnerStatus() }
         }
         .onChange(of: store.hasSession) { signedIn in
-            if signedIn && !store.isGuest { dismiss() }
+            if signedIn && !store.isGuest && !showsPlans { dismiss() }
         }
         .onChange(of: store.isGuest) { isGuest in
-            if store.hasSession && !isGuest { dismiss() }
+            if store.hasSession && !isGuest && !showsPlans { dismiss() }
         }
     }
 
     private var existingAccountSection: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Button {
-                form.errorMessage = nil
-                do {
-                    try store.beginGoogleSignIn()
-                } catch {
-                    form.errorMessage = error.localizedDescription
-                }
-            } label: {
-                Label("Continue with Google", systemImage: "globe")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(LavenderButtonStyle())
-            .disabled(store.isWorking || store.isGoogleSignInInProgress)
-
+        VStack(alignment: .leading, spacing: 6) {
+            AccountSignInFields(store: store, form: form)
             Text("If your one-time owner code was used on another device, sign in with the Google account registered as the Caelvyr owner. Owner access follows that account across Macs and app updates.")
                 .font(.system(size: 10)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            TextField("Email address", text: $form.email)
-                .textFieldStyle(.roundedBorder)
-                .autocorrectionDisabled()
-            SecureField("Password", text: $form.password)
-                .textFieldStyle(.roundedBorder)
-            HStack {
-                Spacer()
-                Button("Sign in") { Task { await submit() } }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(store.isWorking || store.isGoogleSignInInProgress || form.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || form.password.isEmpty)
-            }
         }
     }
 
@@ -452,17 +431,6 @@ struct NovaAccountView: View {
     }
 
     @MainActor
-    private func submit() async {
-        form.errorMessage = nil
-        do {
-            try await store.signIn(email: form.email, password: form.password)
-            dismiss()
-        } catch {
-            form.errorMessage = error.localizedDescription
-        }
-    }
-
-    @MainActor
     private func redeemOwnerCode() async {
         form.errorMessage = nil
         do {
@@ -506,217 +474,73 @@ struct NovaAccountView: View {
     }
 }
 
-enum CloudCheckoutError: Error { case unavailable }
+@MainActor
+private struct AccountSignInFields: View {
+    @ObservedObject var store: NovaAccountStore
+    @ObservedObject var form: NovaAccountForm
 
-struct CloudStorefront: Decodable {
-    struct Checkout: Decodable {
-        let id: String
-        let qr: URL
-        let until: String
-        let tier: String
-        let amountFen: Int
-        let currency: String
-        let period: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Button {
+                form.errorMessage = nil
+                do {
+                    try store.beginGoogleSignIn()
+                } catch {
+                    form.errorMessage = error.localizedDescription
+                }
+            } label: {
+                Label("Continue with Google", systemImage: "globe")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(LavenderButtonStyle())
+            .disabled(store.isWorking || store.isGoogleSignInInProgress)
 
-        @MainActor func matches(_ plan: CloudPlan, now: Date = Date()) -> Bool {
-            guard let expiry = NovaAccountStore.parseServerDate(until) else { return false }
-            return !id.isEmpty && plan != .free && tier == plan.rawValue &&
-                currency == "CNY" && period == "MONTH" && amountFen == plan.priceFen &&
-                expiry > now && qr.scheme == "https" && qr.host?.hasSuffix(".alipay.com") == true &&
-                qr.user == nil && qr.password == nil && qr.port == nil
+            TextField("Email address", text: $form.email)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+            SecureField("Password", text: $form.password)
+                .textFieldStyle(.roundedBorder)
+            HStack {
+                Spacer()
+                Button("Sign in") { Task { await submit() } }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(store.isWorking || store.isGoogleSignInInProgress || form.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || form.password.isEmpty)
+            }
         }
     }
-    struct Order: Decodable, Identifiable {
-        let id: String
-        let tier: String
-        let status: String
-        let created_at: String
+
+    @MainActor
+    private func submit() async {
+        form.errorMessage = nil
+        do {
+            try await store.signIn(email: form.email, password: form.password)
+            form.password = ""
+        } catch {
+            form.errorMessage = error.localizedDescription
+        }
     }
-    let plan: String
-    let available: [String]
-    let pending: String?
-    let checkout: Checkout?
-    let orders: [Order]
 }
 
 @MainActor
-private struct CloudPlansView: View {
+struct PlanSignIn: View {
     @ObservedObject var store: NovaAccountStore
-    @State private var catalog: CloudStorefront?
-    @State private var checkout: CloudStorefront.Checkout?
-    @State private var busy = false
-    @State private var message: String?
-    @State private var command = "catalog"
-    @State private var revision = 0
-    @State private var history = false
+    let plan: CloudPlan
+    @StateObject private var form = NovaAccountForm(email: "")
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Caelvyr Cloud").font(.headline)
-                Spacer()
-                if busy { ProgressView().controlSize(.small) }
+        VStack(spacing: 18) {
+            CaelvyrLogo(size: 52)
+            Text("Sign in for \(plan.title)").font(.title.bold())
+            Text("Your plan follows your account. You’ll return to plans before opening Alipay.")
+                .multilineTextAlignment(.center).foregroundStyle(CaelvyrTheme.secondaryInk)
+            if store.needsSessionUnlock {
+                Button("Unlock saved profile…") { store.restoreSessionIfNeeded(interactive: true) }
             }
-            if let checkout, let selected = CloudPlan(rawValue: checkout.tier) {
-                Text("Caelvyr \(selected.title) · ¥\(checkout.amountFen / 100)")
-                    .font(.subheadline.bold())
-                Text("Scan with Alipay · One month · No auto-renewal")
-                if let email = store.email {
-                    Text("For \(email)").foregroundStyle(.secondary).lineLimit(1)
-                }
-                AsyncImage(url: checkout.qr) { phase in
-                    if let image = phase.image {
-                        image.resizable().interpolation(.none).scaledToFit()
-                    } else if phase.error != nil {
-                        Link("View Alipay QR code", destination: checkout.qr)
-                    } else {
-                        ProgressView()
-                    }
-                }
-                .frame(width: 210, height: 210).background(Color.white)
-                .frame(maxWidth: .infinity)
-                if let end = NovaAccountStore.parseServerDate(checkout.until) {
-                    Text("Code expires \(end.formatted(date: .abbreviated, time: .shortened))")
-                }
-                Text("After payment, check your plan here. If confirmation takes a moment, avoid paying again.")
-                Button("Check payment") { run("refresh") }.disabled(busy)
-            } else {
-                ForEach(CloudPlan.allCases, id: \.rawValue) { plan in
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Text(plan.title).fontWeight(.semibold)
-                            if !store.isOwner && (catalog?.plan ?? (store.hasVerifiedCreditBalance ? store.cloudPlan.rawValue : "")) == plan.rawValue {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(CaelvyrTheme.violet).accessibilityLabel("Current plan")
-                            }
-                            Spacer()
-                            Text(plan.price).fontWeight(.medium)
-                        }
-                        Text(plan.allowance).foregroundStyle(.secondary)
-                        if catalog?.available.contains(plan.rawValue) == true {
-                            Button(catalog?.pending == plan.rawValue ? "Resume Alipay checkout" : "Buy \(plan.title) with Alipay") {
-                                run(plan.rawValue)
-                            }.disabled(busy)
-                        }
-                    }
-                }
-                Text("CNY · One calendar month · No auto-renewal. Short anti-spam limits apply. You can buy again after expiry.")
-                    .foregroundStyle(.secondary)
-                Divider()
-                if store.isGuest || !store.hasSession {
-                    Text("Sign in with a verified account to buy a plan.")
-                } else if store.isOwner {
-                    Text("Your owner account already includes all benefits.")
-                } else {
-                    if catalog?.pending != nil {
-                        Text("A checkout is pending. Refresh after paying or resume the same checkout.")
-                    } else if catalog?.plan == "free", catalog?.available.isEmpty == true {
-                        Text("No plans are on sale right now.")
-                    }
-                    HStack {
-                        Button("Refresh") { run("catalog") }.disabled(busy)
-                        if let orders = catalog?.orders, !orders.isEmpty {
-                            Button(history ? "Hide history" : "Recent checkouts") { history.toggle() }
-                        }
-                    }
-                    if history {
-                        ForEach(catalog?.orders ?? []) { order in
-                            HStack {
-                                Text(order.tier.capitalized)
-                                if let date = NovaAccountStore.parseServerDate(order.created_at) {
-                                    Text(date, style: .date)
-                                }
-                                Spacer()
-                                Text(order.status)
-                            }.help("Checkout reference " + order.id)
-                        }
-                    }
-                }
-            }
-            if let message { Text(message).foregroundStyle(.secondary) }
-        }
-        .font(.caption)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(16).frame(width: 346)
-        .task(id: revision) { await execute(command) }
-    }
-
-    private func run(_ action: String) {
-        busy = true
-        command = action
-        revision += 1
-    }
-
-    private func execute(_ action: String) async {
-        guard store.hasSession, !store.isGuest, !store.isOwner else { return }
-        busy = true
-        message = nil
-        defer { busy = false }
-        do {
-            let tier = CloudPlan(rawValue: action)
-            let result = try await request(tier == nil ? action : "checkout", tier)
-            catalog = result
-            if let entry = result.checkout { checkout = entry }
-            if result.plan != "free" || result.pending == nil {
-                checkout = nil
-                await store.refreshCreditBalance()
-                if result.plan != "free" { message = "Your \(result.plan.capitalized) access is verified." }
-                if action == "refresh" && result.plan == "free" { run("catalog") }
-                return
-            }
-            if checkout == nil { return }
-            busy = false
-            message = "Waiting for Alipay confirmation…"
-            for delay in [4, 5, 7, 10, 15, 20] {
-                try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
-                let check = try await request("refresh", nil)
-                if check.plan != "free" || check.pending == nil {
-                    checkout = nil
-                    catalog = check
-                    await store.refreshCreditBalance()
-                    if check.plan == "free" { run("catalog") }
-                    else { message = "Your \(check.plan.capitalized) access is verified." }
-                    return
-                }
-            }
-            message = "Still pending. Use Check payment again later."
-        } catch {
-            guard !Task.isCancelled else { return }
-            catalog = nil
-            checkout = nil
-            message = error is CloudCheckoutError
-                ? "Alipay checkout isn’t available yet. You can continue using your current plan."
-                : "Unable to confirm Alipay status. Refresh before trying another payment."
-        }
-    }
-
-    private func request(_ action: String, _ tier: CloudPlan?) async throws -> CloudStorefront {
-        let token = try await store.accessTokenForRequest()
-        guard store.hasSession, !store.isGuest else { throw URLError(.userAuthenticationRequired) }
-        var request = URLRequest(url: URL(string: "https://nova-v8.vercel.app/api/billing")!)
-        request.httpMethod = "POST"
-        request.timeoutInterval = 35
-        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        var body = ["action": action]
-        body["tier"] = tier?.rawValue
-        request.httpBody = try JSONEncoder().encode(body)
-        let (data, response) = try await NovaNetworkSession.shared.data(for: request)
-        try Task.checkCancellation()
-        guard store.session?.accessToken == token, let http = response as? HTTPURLResponse else {
-            throw URLError(.badServerResponse)
-        }
-        if http.statusCode == 404 || (http.statusCode == 503 &&
-            (try? JSONDecoder().decode([String: String].self, from: data))?["code"] == "CHECKOUT_UNAVAILABLE") {
-            throw CloudCheckoutError.unavailable
-        }
-        guard http.statusCode == 200 else { throw URLError(.badServerResponse) }
-        let result = try JSONDecoder().decode(CloudStorefront.self, from: data)
-        if let entry = result.checkout {
-            guard let tier, result.plan == "free", result.pending == tier.rawValue, entry.matches(tier) else {
-                throw URLError(.badServerResponse)
+            AccountSignInFields(store: store, form: form)
+            if let message = form.errorMessage ?? store.statusMessage {
+                Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
             }
         }
-        return result
+        .frame(maxWidth: 310)
     }
 }

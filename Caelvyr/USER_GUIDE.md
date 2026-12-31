@@ -1,6 +1,6 @@
 # Caelvyr for macOS — User Guide
 
-**Caelvyr 5.1.5 by Cometbound · macOS 13 or later**
+**Caelvyr 5.1.6 by Cometbound · macOS 13 or later**
 This guide is reviewed and updated with each Caelvyr release. Open it in the app from **Help → Caelvyr Quick Start Guide**.
 
 ## Start Caelvyr
@@ -293,9 +293,9 @@ Edits, summaries and [Quick Reply](#quick-reply) drafts use Rapid. Explain, Quiz
 
 ## Cloud plans and Alipay
 
-Open **Account → Plans** to compare Caelvyr Cloud plans. Plus costs ¥1 for one calendar month, doubles both allowances and supports longer Rapid and Precision replies. Pro costs ¥10 for one calendar month, gives you ten times Free’s weekly allowance with no five-hour cap and adds longer Agent replies. Purchases do not renew automatically.
+Click **Plans & billing** in the window header or **Plans** in the side drawer or Account. You can also press **⌘K** and search for “billing”. Compare all three Caelvyr Cloud plans before signing in. Plus costs ¥1 for one calendar month, doubles both allowances and supports longer Rapid and Precision replies. Pro costs ¥10 for one calendar month, gives you ten times Free’s weekly allowance with no five-hour cap and adds longer Agent replies. Purchases do not renew automatically.
 
-Sign in with a verified account. Choose **Buy Plus with Alipay** or **Buy Pro with Alipay** and scan the code. Check the merchant and amount before paying. Return to **Plans** and choose **Check payment** or **Refresh**. If you already paid, wait for confirmation before trying again. Open **Recent checkouts** for the latest attempts. Your Alipay order history contains the payment receipts. You can choose a new plan when your current one expires.
+Sign in with a verified account. Choose **Get Plus with Alipay** or **Get Pro with Alipay** and scan the code. Check the merchant and amount before paying. Return to **Plans** and choose **Check payment** or **Refresh**. If you already paid, wait for confirmation before trying again. Choose **All plans** to return to the comparison, then open **History** for recent checkouts. Your Alipay order history contains the payment receipts. You can choose a new plan when your current one expires.
 
 Owners keep unlimited usage. Brief anti-spam limits still apply. Direct providers and Ollama bypass Cloud allowances.
 

@@ -92,7 +92,11 @@ struct AssistantView: View {
     @State private var renameRequest: ChatThread?
     @State private var renameTitle = ""
     @State private var deleteRequest: ChatThread?
-    @State private var showsAccountSheet = false
+    private enum AccountDestination: String, Identifiable {
+        case account, plans
+        var id: String { rawValue }
+    }
+    @State private var accountDestination: AccountDestination?
     @State private var projectPatchPresentation: ProjectPatchPresentation?
     @StateObject private var viewState = AssistantViewState()
     @StateObject private var accountStore = NovaAccountStore.shared
@@ -249,7 +253,7 @@ struct AssistantView: View {
         }
         .onChange(of: model.showsAccountSheet) { value in
             if value {
-                showsAccountSheet = true
+                accountDestination = .account
                 model.showsAccountSheet = false
             }
         }
@@ -421,6 +425,9 @@ struct AssistantView: View {
                     inputFocused = true
                 }
             ),
+            AssistantPaletteCommand(id: "plans", title: "Plans & billing", subtitle: "Compare Free, Plus and Pro",
+                                    symbol: "creditcard", searchTerms: "upgrade pricing subscription alipay payments orders",
+                                    action: { accountDestination = .plans }),
             AssistantPaletteCommand(id: "orbit", title: "Orbit", subtitle: "Drop files or start a background task",
                                     symbol: "circle.hexagongrid.fill", searchTerms: "compare documents files paste",
                                     action: { OrbitCenter.shared.open() }),
@@ -922,7 +929,7 @@ struct AssistantView: View {
     }
 
     private var header: some View {
-        HStack(spacing: isWindowPresentation ? 8 : 5) {
+        HStack(spacing: isWindowPresentation ? 8 : 4) {
             if isWindowPresentation && !isWorkspaceSidebarVisible {
                 Button {
                     withAnimation(.easeInOut(duration: 0.18)) { isWorkspaceSidebarVisible = true }
@@ -966,12 +973,14 @@ struct AssistantView: View {
                 }
             }
             .frame(minWidth: 68, maxWidth: .infinity, alignment: .leading)
+            PlansButton(compact: !isWindowPresentation) { accountDestination = .plans }
             Button(action: onCheckForUpdates) {
                 HStack(spacing: 5) {
                     Image(systemName: updateStatus.isChecking ? "arrow.triangle.2.circlepath" : "arrow.down.circle")
                         .font(.system(size: 11, weight: .semibold))
-                    Text("Updates")
-                        .font(.system(size: 10, weight: .semibold))
+                    if isWindowPresentation {
+                        Text("Updates").font(.system(size: 10, weight: .semibold))
+                    }
                 }
                 .foregroundStyle(accent)
                 .padding(.horizontal, 8)
@@ -1041,7 +1050,7 @@ struct AssistantView: View {
                 Text("\(deleteRequest?.title ?? "This chat") and its messages will be removed from this Mac.")
             }
 
-            Button { showsAccountSheet = true } label: {
+            Button { accountDestination = .account } label: {
                 Image(systemName: accountStore.hasSession ? "person.crop.circle.badge.checkmark" : "person.crop.circle")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(accent)
@@ -1133,8 +1142,11 @@ struct AssistantView: View {
         .padding(.top, 14)
         .padding(.bottom, 6)
         .background(LinearGradient(colors: [CaelvyrTheme.control, .white], startPoint: .top, endPoint: .bottom))
-        .sheet(isPresented: $showsAccountSheet) {
-            NovaAccountView(store: accountStore)
+        .sheet(item: $accountDestination) { destination in
+            switch destination {
+            case .account: NovaAccountView(store: accountStore, compact: !isWindowPresentation)
+            case .plans: CloudPlansView(store: accountStore, compact: !isWindowPresentation)
+            }
         }
     }
 
@@ -1214,7 +1226,7 @@ struct AssistantView: View {
 
     private var creditMeter: some View {
         Button {
-            if accountStore.usesCaelvyrCloud { showsAccountSheet = true }
+            if accountStore.usesCaelvyrCloud { accountDestination = .account }
             else { onShowPreferences() }
         } label: {
             HStack(spacing: 7) {

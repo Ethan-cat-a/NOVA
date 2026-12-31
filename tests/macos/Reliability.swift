@@ -90,7 +90,31 @@ struct Reliability {
                 tier: plan.rawValue, amountFen: other.priceFen, currency: "CNY", period: "MONTH")
             precondition(!mismatch.matches(plan, now: instant))
         }
-        print("Cloud plans, verified checkout amounts, expiry, Pro weekly-only status and legacy defaults passed.")
+        let customer = BillingAudience.account("billing@example.invalid")
+        func offers(_ plan: String, pending: String? = nil) -> CloudStorefront {
+            CloudStorefront(expires: nil, plan: plan, available: ["free", "plus", "pro"],
+                            pending: pending, checkout: nil, orders: [])
+        }
+        let open = offers("free")
+        precondition(customer.offer(for: .free, catalog: open) == .current)
+        precondition(BillingAudience.guest.offer(for: .free, catalog: open) == .stayFree)
+        for tier in [CloudPlan.plus, .pro] {
+            let other = tier == .plus ? CloudPlan.pro : .plus
+            precondition(customer.offer(for: tier, catalog: nil) == .unknown)
+            precondition(customer.offer(for: tier, catalog: open) == .buy)
+            precondition(customer.offer(for: tier, catalog: offers(tier.rawValue)) == .current)
+            precondition(customer.offer(for: tier, catalog: offers("free", pending: tier.rawValue)) == .resume)
+            precondition(BillingAudience.guest.offer(for: tier, catalog: open) == .signIn)
+            for restricted in [BillingAudience.direct, .owner] {
+                precondition(!restricted.canCheck)
+                guard case .status = restricted.offer(for: tier, catalog: open) else { fatalError("Unexpected offer") }
+            }
+            for blocked in [offers("free", pending: other.rawValue), offers("owner"), offers(other.rawValue), offers("unknown")] {
+                let action = customer.offer(for: tier, catalog: blocked)
+                precondition(action != .buy && action != .resume)
+            }
+        }
+        print("Cloud plan actions, checkout amounts, expiry, Pro weekly-only status and legacy defaults passed.")
 
         let status = UpdaterStatus()
         status.beginCheck()

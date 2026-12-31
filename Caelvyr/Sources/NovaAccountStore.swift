@@ -28,11 +28,11 @@ enum CloudPlan: String, CaseIterable {
     var price: String {
         self == .free ? "¥0" : "¥\(priceFen / 100) / month"
     }
-    var allowance: String {
+    var benefits: [String] {
         switch self {
-        case .free: return "Standard 5-hour and weekly limits"
-        case .plus: return "2× Free’s 5-hour and weekly limits · Longer Rapid and Precision replies"
-        case .pro: return "No 5-hour cap · 10× Free’s weekly limit · Longer Rapid, Precision and Agent replies"
+        case .free: return ["Standard 5-hour limit", "Standard weekly limit", "Rapid, Precision and Agent"]
+        case .plus: return ["2× Free’s 5-hour limit", "2× Free’s weekly limit", "Longer Rapid and Precision replies"]
+        case .pro: return ["No 5-hour cap", "10× Free’s weekly limit", "Longer Rapid, Precision and Agent replies"]
         }
     }
 }
